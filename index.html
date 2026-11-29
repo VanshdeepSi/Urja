@@ -61,7 +61,7 @@
       .pl__meta, .pl__stage { display: none }
       .pl__err { z-index: 5 }
       .tv { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 40%, #151210, #050404 70%);
-        transition: opacity .7s ease .35s }
+        transition: opacity .85s cubic-bezier(.4, 0, .2, 1) .2s }
       .tv__bezel { position: relative; width: min(94vw, 150vh); aspect-ratio: 16 / 10; max-height: 92vh; padding: 1.6%;
         border-radius: 4.2% / 6.4%; background: linear-gradient(160deg, #2a2522, #120f0e 45%, #1c1816);
         box-shadow: 0 0 0 1px #000, inset 0 2px 1px rgb(255 255 255 / .08), inset 0 -3px 6px rgb(0 0 0 / .8), 0 40px 120px rgb(0 0 0 / .8);
@@ -80,6 +80,7 @@
         animation: tv-grain .5s steps(6) infinite }
       @keyframes tv-grain { 0% { transform: translate(0, 0) } 20% { transform: translate(-6%, 4%) } 40% { transform: translate(5%, -7%) } 60% { transform: translate(-3%, 8%) } 80% { transform: translate(7%, 2%) } 100% { transform: translate(-4%, -5%) } }
       .tv__static.burst { opacity: .75 }
+      .tv__static { transition: opacity .12s ease-out }
       .tv__in { position: absolute; inset: 0 }
       .tv__in.roll { animation: tv-roll .35s steps(4) 2 }
       @keyframes tv-roll { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-12%) skewX(2deg) } }
@@ -258,7 +259,7 @@
         var TICKS = innerWidth < 768 ? 36 : 72, tickEls = [], ticksOn = -1, tvT0 = performance.now()
         for (var ti = 0; ti < TICKS; ti++) { var tk = d.createElement('i'); tvTicks.appendChild(tk); tickEls.push(tk) }
         function pad2(n) { return (n < 10 ? '0' : '') + n }
-        function burst(ms) { tvStatic.classList.add('burst'); tvPic.classList.add('roll'); setTimeout(function () { tvStatic.classList.remove('burst'); tvPic.classList.remove('roll') }, ms) }
+        function burst(ms, roll) { tvStatic.classList.add('burst'); if (roll) tvPic.classList.add('roll'); setTimeout(function () { tvStatic.classList.remove('burst'); tvPic.classList.remove('roll') }, ms) }
         var bars = [], dist = []
         function buildBars(n) {
           barsEl.textContent = ''; bars = []; dist = []
@@ -323,16 +324,19 @@
           fading = true
           if (reduced || returning) { // a plain crossfade
             el.classList.add('is-out')
-            setTimeout(function () { gone = true; el.remove(); if (resolveDone) resolveDone() }, 650)
+            if (resolveDone) resolveDone()
+            setTimeout(function () { gone = true; el.remove() }, 650)
             return
           }
           // channel locked: static burst, the URJA ident holds, another burst, then push through the glass onto the site
           tvLabel.textContent = 'Channel locked'
-          burst(260)
+          burst(260, true)
           setTimeout(function () { tvIdent.classList.add('show') }, 240)
-          setTimeout(function () { burst(300) }, 1700)
-          setTimeout(function () { el.classList.add('is-open') }, 1950)
-          setTimeout(function () { gone = true; el.remove(); if (resolveDone) resolveDone() }, 3150)
+          setTimeout(function () { burst(220, false) }, 1730) // a clean flash, no roll, straight into the push
+          // the hero starts its own intro (wall flip-in, cover copy) as the camera pushes through, so it is already
+          // revealing behind the dissolving glass instead of waiting until the set is gone
+          setTimeout(function () { el.classList.add('is-open'); if (resolveDone) resolveDone() }, 1950)
+          setTimeout(function () { gone = true; el.remove() }, 3150)
         }
         function loop(now) {
           frame(Math.min(.05, (now - last) / 1000)); last = now
