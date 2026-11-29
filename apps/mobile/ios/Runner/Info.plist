@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Urja</string>
+	<string>URJA</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -66,5 +66,20 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.556131763938-ujvm8ambe3tftvk1st3drjghtd781oic</string>
+			</array>
+		</dict>
+	</array>
+	<key>GIDClientID</key>
+	<string>556131763938-ujvm8ambe3tftvk1st3drjghtd781oic.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>556131763938-4hjd601fpt5kfe92ctt2varslql06oso.apps.googleusercontent.com</string>
 </dict>
 </plist>

@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
+import 'auth.dart';
 import 'theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.instance.load();
+  await Auth.init();
   runApp(const UrjaApp());
 }
 
@@ -248,45 +250,115 @@ class _LivePageState extends State<LivePage> {
       );
 }
 
-// ---------------------------------------------------------------- pass
-class PassPage extends StatelessWidget {
+// ---------------------------------------------------------------- pass: your account, points and stamp card
+class PassPage extends StatefulWidget {
   const PassPage({super.key});
   @override
-  Widget build(BuildContext context) => SafeArea(
-        bottom: false,
+  State<PassPage> createState() => _PassPageState();
+}
+
+class _PassPageState extends State<PassPage> {
+  Map<String, dynamic>? me;
+  bool busy = false;
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    if (!Api.instance.signedIn) { setState(() => me = null); return; }
+    try {
+      final m = await Api.instance.me();
+      if (mounted) setState(() => me = m);
+    } on ApiException catch (e) {
+      if (e.status == 401) await Auth.signOut();
+      if (mounted) setState(() => me = null);
+    } catch (_) {}
+  }
+
+  Future<void> _signIn() async {
+    if (!Auth.available) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign in with Google from the URJA app on your phone, or on urja.athrv.dev.')));
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      if (await Auth.signIn()) await _load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign-in didn’t go through. Please try again.')));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = me?['user'] as Map<String, dynamic>?;
+    final stamps = ((me?['stamps'] as List?) ?? const []).cast<String>();
+    final regs = (me?['registrations'] as List?) ?? const [];
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(20), children: [
           Text('COLLECT\nALL FOUR.', style: U.display(46)),
           const SizedBox(height: 10),
-          Text('Your fest pass and stamp card. A volunteer scans it at each era to stamp it.', style: U.body(15, color: U.muted)),
+          Text(user == null ? 'Your fest pass and stamp card. A volunteer scans it at each era to stamp it.' : 'Hi ${user['name'].toString().split(' ').first}. Show this pass at each era to collect its stamp.',
+              style: U.body(15, color: U.muted)),
           const SizedBox(height: 22),
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(color: const Color(0xFFF1ECDC), borderRadius: BorderRadius.circular(18)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [const _Mark(size: 18, dark: true), const SizedBox(width: 8), Text('URJA 2027', style: U.display(20, color: U.ink))]),
+              Row(children: [
+                const _Mark(size: 18, dark: true), const SizedBox(width: 8), Text('URJA 2027', style: U.display(20, color: U.ink)),
+                const Spacer(),
+                if (me != null) Text('${me!['points']} PTS', style: U.display(20, color: U.ink)),
+              ]),
+              if (user != null) ...[
+                const SizedBox(height: 14),
+                Text('HOLDER', style: U.mono(10, color: U.ink.withValues(alpha: .55))),
+                Text(user['name'].toString().toUpperCase(), style: U.display(28, color: U.ink)),
+                if (user['isThapar'] == true) Text('Thapar Institute', style: U.body(12, color: U.ink.withValues(alpha: .6))),
+              ],
               const SizedBox(height: 18),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 for (final e in U.eras)
-                  Container(
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 400),
                     width: 62, height: 62,
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: U.ink.withValues(alpha: .3), width: 1.5)),
+                    decoration: BoxDecoration(shape: BoxShape.circle,
+                        color: stamps.contains(e.id) ? e.color.withValues(alpha: .18) : null,
+                        border: Border.all(color: stamps.contains(e.id) ? e.color : U.ink.withValues(alpha: .3), width: stamps.contains(e.id) ? 3 : 1.5)),
                     alignment: Alignment.center,
-                    child: Text(e.name, style: U.label(10, color: U.ink.withValues(alpha: .45))),
+                    child: Text(e.name, style: U.label(10, color: stamps.contains(e.id) ? e.color : U.ink.withValues(alpha: .45))),
                   ),
               ]),
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: U.ink, foregroundColor: U.paper, padding: const EdgeInsets.symmetric(vertical: 16), shape: const StadiumBorder()),
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Google sign-in is connected once the OAuth client ids are added.'))),
-                  child: Text('SIGN IN WITH GOOGLE', style: U.label(14, color: U.paper)),
-                ),
+                child: user == null
+                    ? FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: U.ink, foregroundColor: U.paper, padding: const EdgeInsets.symmetric(vertical: 16), shape: const StadiumBorder()),
+                        onPressed: busy ? null : _signIn,
+                        child: Text(busy ? 'SIGNING IN…' : 'SIGN IN WITH GOOGLE', style: U.label(14, color: U.paper)),
+                      )
+                    : OutlinedButton(
+                        style: OutlinedButton.styleFrom(foregroundColor: U.ink, side: BorderSide(color: U.ink.withValues(alpha: .4)), padding: const EdgeInsets.symmetric(vertical: 14), shape: const StadiumBorder()),
+                        onPressed: () async { await Auth.signOut(); await _load(); },
+                        child: Text('SIGN OUT', style: U.label(13, color: U.ink)),
+                      ),
               ),
             ]),
           ),
+          if (regs.isNotEmpty) ...[
+            const SizedBox(height: 26),
+            _SectionTitle('Registered for', color: U.indigo),
+            for (final r in regs)
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6), child: Text((r['sportId'] as String).toUpperCase(), style: U.display(22))),
+          ],
         ]),
-      );
+      ),
+    );
+  }
 }
 
 // ---------------------------------------------------------------- shared pieces
