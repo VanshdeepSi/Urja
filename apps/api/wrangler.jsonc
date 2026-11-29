@@ -1,14 +1,28 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "urja-api",
+  "name": "urja-api-dev",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-29",
   "compatibility_flags": ["nodejs_compat"],
+  // ---- local development (wrangler dev --local): local SQLite, dev sign-in enabled ----
   "vars": {
     "ENVIRONMENT": "development",
     "ALLOWED_ORIGINS": "https://urja.athrv.dev,http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5400",
     "GOOGLE_CLIENT_IDS": ""
   },
-  // Local development uses a local SQLite copy; the remote database is created when we go to staging.
-  "d1_databases": [{ "binding": "DB", "database_name": "urja", "database_id": "local-dev-placeholder", "migrations_dir": "migrations" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "urja", "database_id": "local-dev-placeholder", "migrations_dir": "migrations" }],
+  "env": {
+    // ---- production: npm run deploy:prod ----
+    "production": {
+      "name": "urja-api",
+      "routes": [{ "pattern": "api.urja.athrv.dev", "custom_domain": true }],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "ALLOWED_ORIGINS": "https://urja.athrv.dev,https://app.urja.athrv.dev",
+        "GOOGLE_CLIENT_IDS": ""
+      },
+      "d1_databases": [{ "binding": "DB", "database_name": "urja-prod", "database_id": "cf11f5c7-8b45-4ec0-a697-e2abe63f2a23", "migrations_dir": "migrations" }],
+      "observability": { "enabled": true }
+    }
+  }
 }

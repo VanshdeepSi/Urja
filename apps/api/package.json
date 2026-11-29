@@ -5,10 +5,12 @@
   "scripts": {
     "dev": "wrangler dev --local --port 8787",
     "db:migrate:local": "wrangler d1 migrations apply urja --local",
-    "db:seed:local": "wrangler d1 execute urja --local --file=migrations/seed.sql",
+    "db:seed:local": "wrangler d1 execute urja --local --file=seeds/dev.sql",
     "typecheck": "tsc --noEmit -p .",
     "contract": "node scripts/contract.mjs",
-    "deploy": "wrangler deploy"
+    "db:migrate:prod": "wrangler d1 migrations apply urja-prod --remote --env production",
+    "db:seed:prod": "wrangler d1 execute urja-prod --remote --env production --file=seeds/prod.sql",
+    "deploy:prod": "wrangler deploy --env production"
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",

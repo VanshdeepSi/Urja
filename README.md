@@ -13,7 +13,7 @@ The sports festival of Thapar Institute of Engineering & Technology, Patiala: we
 
 ```sh
 # API on :8787 with a local database
-cd apps/api && npm install && npm run db:migrate:local && npm run db:seed:local && npm run dev
+cd apps/api && npm install && npm run db:migrate:local && npm run db:seed:local && npm run dev   # sample fixtures: seeds/dev.sql
 
 # website on :5173
 cd apps/web && npm install && npm run dev
@@ -28,5 +28,6 @@ The contract lives at `GET /v1/openapi.json`. Refresh `packages/contract/openapi
 ## Deploy
 
 - Website: `cd apps/web && npm run deploy` (Cloudflare Worker `urja-2027`, custom domain urja.athrv.dev).
-- API: staging and production environments are set up next; they need a D1 database, `SESSION_SECRET`, and Google OAuth
-  client IDs.
+- API: `cd apps/api && npm run deploy:prod`. This is Cloudflare Worker `urja-api` at https://api.urja.athrv.dev, with D1 database `urja-prod`.
+  Schema changes go in `apps/api/migrations/` and are applied with `npm run db:migrate:prod`. Seed data lives in `apps/api/seeds/`, never in
+  `migrations/`. `SESSION_SECRET` is a Cloudflare secret. `GOOGLE_CLIENT_IDS` is set under `env.production.vars` in `wrangler.jsonc`.
