@@ -1,6 +1,24 @@
+# monorepo-wide
 node_modules/
 dist/
-.backup/
 .wrangler/
+.backup/
 *.log
 .DS_Store
+.env
+.env.*
+.dev.vars
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+# native signing material never goes in git
+*.jks
+*.keystore
+key.properties
+*.p8
+*.p12
+*.mobileprovision

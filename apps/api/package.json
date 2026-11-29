@@ -1,0 +1,27 @@
+{
+  "name": "@urja/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "db:migrate:local": "wrangler d1 migrations apply urja --local",
+    "db:seed:local": "wrangler d1 execute urja --local --file=migrations/seed.sql",
+    "typecheck": "tsc --noEmit -p .",
+    "contract": "node scripts/contract.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^1.6.3",
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.169.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261127.1": true
+  }
+}

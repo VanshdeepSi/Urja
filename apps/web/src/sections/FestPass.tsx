@@ -85,11 +85,15 @@ export function FestPass() {
     const cr = cardEl.getBoundingClientRect(), sr = slot.getBoundingClientRect()
     const x = sr.left - cr.left + sr.width / 2, y = sr.top - cr.top + sr.height / 2
     t.style.setProperty('--ink', INK[i])
+    t.style.setProperty('--d', `${(sr.width * .92).toFixed(1)}px`) // the disc matches the slot's dashed circle exactly
     const tl = gsap.timeline({ onComplete: () => { animating.current = false } })
-    // 1 · the stamp swings in above the slot, 2 · slams down, 3 · impact: ink squashes on, card jolts, flecks fly
-    tl.set(t, { x, y, yPercent: -50, xPercent: -50, opacity: 1, rotation: TILT[i] - 14, scale: 1.18, translateY: -180 })
-      .to(t, { translateY: -70, rotation: TILT[i] - 4, duration: .32, ease: 'power2.out' })
-      .to(t, { translateY: 0, rotation: TILT[i], scale: 1, duration: .13, ease: 'power4.in' })
+    // 1 · the stamp rises big from the centre of the screen (close to the viewer), 2 · swoops over the slot,
+    // 3 · slams down, 4 · impact: ink squashes on, card jolts, flecks fly, 5 · it lifts and returns toward the centre
+    const cx = innerWidth / 2 - cr.left, cy = innerHeight / 2 - cr.top
+    tl.set(t, { x: cx, y: cy, yPercent: -50, xPercent: -50, opacity: 0, rotation: -18, scale: 2.1 })
+      .to(t, { opacity: 1, scale: 1.75, rotation: -10, duration: .22, ease: 'power2.out' })
+      .to(t, { x, y: y - 70, rotation: TILT[i] - 4, scale: 1.12, duration: .5, ease: 'power3.inOut' })
+      .to(t, { y, rotation: TILT[i], scale: 1, duration: .13, ease: 'power4.in' })
       .add(() => {
         commit()
         if (ink) gsap.fromTo(ink, { scale: 1.22, opacity: 0 }, { scale: 1, opacity: 1, duration: .5, ease: 'elastic.out(1, .45)' })
@@ -101,7 +105,8 @@ export function FestPass() {
         })
       })
       .to(t, { scale: .94, duration: .08, ease: 'power1.out' })                       // the rubber squashes
-      .to(t, { translateY: -160, rotation: TILT[i] + 10, scale: 1.1, opacity: 0, duration: .45, ease: 'power3.in', delay: .12 })
+      .to(t, { y: y - 90, rotation: TILT[i] + 6, scale: 1.15, duration: .2, ease: 'power2.out', delay: .1 })
+      .to(t, { x: cx, y: cy, rotation: -14, scale: 1.8, opacity: 0, duration: .45, ease: 'power3.in' })
   }
   const stampNext = () => { const i = stamps.findIndex(v => !v); if (i >= 0) stamp(i) }
   const reset = () => { const s = [false, false, false, false]; setStamps(s); persist(s); setNote('Card cleared on this device') }

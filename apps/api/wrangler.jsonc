@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "urja-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ENVIRONMENT": "development",
+    "ALLOWED_ORIGINS": "https://urja.athrv.dev,http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5400",
+    "GOOGLE_CLIENT_IDS": ""
+  },
+  // Local development uses a local SQLite copy; the remote database is created when we go to staging.
+  "d1_databases": [{ "binding": "DB", "database_name": "urja", "database_id": "local-dev-placeholder", "migrations_dir": "migrations" }]
+}

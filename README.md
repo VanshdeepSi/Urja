@@ -1,20 +1,32 @@
-# URJA 2027 · The Evolution of Indian Sports
+# URJA 2027
 
-Website for URJA, the annual sports festival of Thapar Institute of Engineering & Technology, Patiala.
+The sports festival of Thapar Institute of Engineering & Technology, Patiala: website, backend and native app.
 
-- `/` is the home page: an animated URJA loader, then a 3D journey through four eras of Indian sport (React Three Fiber),
-  then the match desk, predictions, the fest stamp card and the record.
-- `/events`, `/gallery`, `/team`, `/faq`, `/contact` and `/register` are lightweight inner pages with no 3D.
+| Path | What | Stack |
+|---|---|---|
+| `apps/web` | The website (urja.athrv.dev): 3D home, events, gallery, team, FAQs, contact, register | Vite, React, React Three Fiber, GSAP |
+| `apps/api` | The backend: accounts, registrations, fixtures and live scores, predictions and points, stamps, contact | Cloudflare Workers, D1, Hono, Zod/OpenAPI |
+| `apps/mobile` | The native app for Android and iOS | Flutter |
+| `packages/contract` | `openapi.json`, generated from the API; the web and Flutter clients follow it | OpenAPI 3.1 |
 
-## Develop
+## Run locally
 
 ```sh
-npm install
-npm run dev        # http://127.0.0.1:5173
-npm test           # node tests
-npm run build      # typecheck + production build into dist/
-npm run deploy     # build + deploy to Cloudflare (urja.athrv.dev)
+# API on :8787 with a local database
+cd apps/api && npm install && npm run db:migrate:local && npm run db:seed:local && npm run dev
+
+# website on :5173
+cd apps/web && npm install && npm run dev
+
+# app (web build for development; Android needs the Android SDK, iOS needs macOS or CI)
+cd apps/mobile && flutter pub get && flutter run -d chrome --dart-define=URJA_API=http://127.0.0.1:8787
 ```
 
-URJA 2027 dates, fees, fixtures and team are to be announced. The interactive features use sample data, and nothing is
-submitted to a server. Photo credits and licences are listed in the site footer.
+In development, `POST /v1/auth/dev` signs in a test user without Google. It is disabled outside `ENVIRONMENT=development`.
+The contract lives at `GET /v1/openapi.json`. Refresh `packages/contract/openapi.json` whenever routes change.
+
+## Deploy
+
+- Website: `cd apps/web && npm run deploy` (Cloudflare Worker `urja-2027`, custom domain urja.athrv.dev).
+- API: staging and production environments are set up next; they need a D1 database, `SESSION_SECRET`, and Google OAuth
+  client IDs.
