@@ -1,0 +1,248 @@
+/* M4 overlay: the Line's leader labels, the Throw's grip / coaching / result / phone strip, and the no-WebGL SVG marking.
+   Everything here is positioned from the loop ('dom' phase) with translate3d; CSS only styles, and only opacity /
+   transform ever change per frame. Colours follow the blended palette through F's -rgb variables. */
+
+/* ---- leader labels ------------------------------------------------------------------------------------------ */
+.mlabels { position: absolute; inset: 0; z-index: var(--z-labels); pointer-events: none; contain: layout style }
+.mlabel { position: absolute; left: 0; top: 0; will-change: transform }
+.mlabel__svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; max-width: none; overflow: visible }
+.mlabel__lead {
+  fill: none; stroke: rgb(var(--paper-rgb) / .66); stroke-width: 1; stroke-linejoin: round;
+  stroke-dasharray: 1 1; stroke-dashoffset: 1; /* pathLength 1: drawn on by the label's weight (Labels.tsx) */
+}
+.mlabel__dot { fill: rgb(var(--paper-rgb)) }
+.mlabel__text {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  font-family: var(--f-mono); font-size: var(--fs-mono); font-weight: 500; line-height: 1.25; letter-spacing: .08em;
+  color: rgb(var(--paper-rgb));
+}
+/* one label style on both devices: an ink plate, so the text keeps its contrast over a floodlit pitch or a crowd */
+.mlabel:not(.mlabel--you) .mlabel__text {
+  padding: 3px 8px 2px; border-radius: 3px; background: rgb(var(--ink-rgb) / .6); text-shadow: none;
+}
+.mlabel__arrow { display: none; margin-right: .55em; transform-origin: 50% 55% }
+.mlabel--record .mlabel__text { color: rgb(var(--accent-rgb)) }
+.mlabel--record .mlabel__lead { stroke: rgb(var(--accent-rgb) / .85) }
+.mlabel--record .mlabel__dot { fill: rgb(var(--accent-rgb)) }
+.mlabel--you .mlabel__text {
+  color: rgb(var(--ink-rgb)); background: rgb(var(--accent-rgb)); padding: 3px 8px 2px; border-radius: 2px; text-shadow: none;
+}
+.mlabel--you .mlabel__lead { stroke: rgb(var(--accent-rgb)) }
+.mlabel--you .mlabel__dot { fill: rgb(var(--accent-rgb)) }
+.mlabel.is-pinned .mlabel__svg { display: none }
+.mlabel.is-pinned:not(.mlabel--you) .mlabel__text {
+  padding: 4px 10px 3px; border-radius: 999px; background: rgb(var(--ink-rgb) / .8); text-shadow: none;
+}
+
+/* ---- the throw -------------------------------------------------------------------------------------------- */
+.throw { position: absolute; inset: 0; z-index: calc(var(--z-labels) + 1); pointer-events: none }
+.throw-grip {
+  position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: inherit; cursor: grab; touch-action: none; pointer-events: none; transform-origin: 50% 50%;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; will-change: transform, opacity;
+}
+/* phone: a 48 px target around the tip, so ordinary swipes over the photo mostly miss it (the grip still classifies
+   every gesture and hands non-throws back to the stage) */
+@media (max-width: 767px) and (orientation: portrait) { .throw-grip { width: 48px; height: 48px } }
+.throw-grip[data-live] { pointer-events: auto }
+.throw-grip:active { cursor: grabbing }
+.throw-grip:focus-visible { outline: var(--ring); outline-offset: 2px }
+.throw-grip svg { display: block; width: 100%; height: 100%; overflow: visible }
+.throw-grip__halo { fill: rgb(var(--ink-rgb) / .3) }
+.throw-grip__ring { fill: none; stroke: rgb(var(--paper-rgb) / .92); stroke-width: 1.5 }
+.throw-grip__charge {
+  fill: none; stroke: rgb(var(--accent-rgb)); stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 1 1; stroke-dashoffset: 1; transform: rotate(-90deg); transform-origin: 32px 32px;
+}
+.throw-grip__dot { fill: rgb(var(--accent-rgb)) }
+
+.throw-aim { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; --aim: -132deg }
+.throw-aim__line {
+  position: absolute; left: 0; top: -1px; width: 92px; height: 2px; transform-origin: 0 50%; transform: rotate(var(--aim));
+  background: repeating-linear-gradient(90deg, rgb(var(--accent-rgb)) 0 6px, transparent 6px 10px);
+  -webkit-mask: linear-gradient(90deg, transparent 0 36px, #000 36px); mask: linear-gradient(90deg, transparent 0 36px, #000 36px);
+}
+.throw-aim__deg {
+  position: absolute; left: 30px; top: 24px; white-space: nowrap;
+  font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .08em; color: rgb(var(--accent-rgb));
+  text-shadow: 0 1px 10px rgb(var(--ink-rgb) / .9);
+}
+
+/* coaching pills, at the grip. Each shows on its own class (ThrowUI): the pointer pill on a first arrival (2.5 s) or
+   when "Take the throw" coaches; the keys pill only while the grip has keyboard focus */
+.throw-hint { position: absolute; left: 0; top: 0; margin: 0; pointer-events: none }
+.throw-hint span {
+  position: absolute; right: 42px; white-space: nowrap; font-family: var(--f-mono); font-size: var(--fs-mono);
+  letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--paper-rgb));
+  /* an ink pill like the pinned labels: the hint sits on the VIJAY photo (a crowd), where a shadow alone is not enough */
+  padding: 3px 9px 2px; border-radius: 999px; background: rgb(var(--ink-rgb) / .62);
+  text-shadow: 0 0 2px rgb(var(--ink-rgb) / .8);
+  opacity: 0; transition: opacity .3s var(--ease-reveal);
+}
+.throw-hint.is-ptr .throw-hint__pointer, .throw-hint.is-keys .throw-hint__keys { opacity: 1; transition-duration: .4s }
+.throw-hint__pointer { top: -24px }
+/* the keys pill (keyboard focus only) sits above the grip, over the stands, nudged right of the arc that leaves the tip
+   up-left — away from the landing reserve and the 87.58 label. Beats `.throw-hint span { right: 42px }` (0,1,1) */
+.throw-hint .throw-hint__keys { right: auto; left: 0; top: -64px; translate: -14% 0; color: rgb(var(--paper-rgb) / .86) }
+@media (max-width: 767px) and (orientation: portrait) {
+  /* phone: the pointer pill above the grip too (never across the athlete) */
+  .throw-hint .throw-hint__pointer { right: auto; left: 0; top: -64px; translate: -14% 0 }
+}
+
+/* toasts ("Flick harder", the coach): placed above the grip by the loop, clamped into the frame */
+.throw-toast {
+  position: absolute; left: 0; top: 0; margin: 0; pointer-events: none; white-space: nowrap; opacity: 0;
+  font-family: var(--f-display); font-weight: 700; font-size: var(--fs-btn); letter-spacing: .06em; text-transform: uppercase;
+  color: rgb(var(--ink-rgb)); background: rgb(var(--accent-rgb)); padding: 6px 12px 5px; border-radius: 999px;
+  transition: opacity .25s var(--ease-reveal);
+}
+/* the coach (phone, "Take the throw"): an ink pill like the hints, lime-lettered, two compact lines */
+.throw-toast--coach {
+  white-space: normal; max-width: min(228px, calc(100vw - 24px)); text-align: center; border-radius: 12px; line-height: 1.15;
+  font-size: .8125rem; padding: 6px 12px 5px; color: rgb(var(--accent-rgb)); background: rgb(var(--ink-rgb) / .86);
+  box-shadow: 0 0 0 1px rgb(var(--accent-rgb) / .55) inset;
+}
+.throw-toast.is-on { opacity: 1 }
+
+/* result (and the static record without WebGL): under the wall on desktop, a bottom sheet on phone */
+.throw-result {
+  position: absolute; left: var(--wall-cx, 50%); top: calc(var(--wall-bottom, 70svh) + 22px); width: min(var(--wall-w, 420px), 440px);
+  translate: -50% 0; margin: 0; padding: 0; text-align: center; pointer-events: auto;
+  animation: throw-in .55s var(--ease-reveal) both;
+}
+.throw-result:focus { outline: none }
+.throw-result:focus-visible { outline: var(--ring); outline-offset: 6px }
+.throw-result p { margin: 0 }
+.throw-result__kicker {
+  font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--paper-rgb) / .75);
+}
+.throw-result__num {
+  font-family: var(--f-mark); font-size: clamp(2.25rem, 3.6vw, 3.25rem); line-height: 1; letter-spacing: -.01em;
+  color: rgb(var(--accent-rgb)); margin-top: 6px !important; text-shadow: 0 2px 24px rgb(var(--ink-rgb) / .8);
+}
+.throw-result__num span { font-size: .5em; letter-spacing: .02em }
+.throw-result__cmp {
+  font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .06em; color: rgb(var(--paper-rgb)); margin-top: 8px !important;
+  text-shadow: 0 1px 10px rgb(var(--ink-rgb) / .9);
+}
+.throw-result__ctas { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px }
+.throw-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; margin: 0;
+  border: 1px solid rgb(var(--paper-rgb) / .55); border-radius: 999px; background: rgb(var(--ink-rgb) / .55);
+  font-family: var(--f-display); font-weight: 700; font-size: var(--fs-btn); letter-spacing: .06em; text-transform: uppercase;
+  color: rgb(var(--paper-rgb)); text-decoration: none; cursor: pointer; touch-action: manipulation;
+  transition: background-color .2s var(--ease-reveal), border-color .2s var(--ease-reveal), color .2s var(--ease-reveal);
+}
+.throw-btn:hover { border-color: rgb(var(--paper-rgb)) }
+.throw-btn--primary { background: rgb(var(--accent-rgb)); border-color: rgb(var(--accent-rgb)); color: rgb(var(--ink-rgb)) }
+.throw-btn--primary:hover { background: rgb(var(--paper-rgb)); border-color: rgb(var(--paper-rgb)) }
+.throw-btn:focus-visible { outline: var(--ring); outline-offset: 3px }
+@keyframes throw-in { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) {
+  .throw-result { animation-name: throw-fade; animation-duration: .25s }
+  @keyframes throw-fade { from { opacity: 0 } to { opacity: 1 } }
+}
+.throw--static .throw-result { animation: none }
+.throw-record__ctas { display: none }
+
+/* short side-by-side viewports (a landscape phone, a short window): there is no room under the wall, so the panel is a
+   compact ink card at the bottom of the gap between the copy column (journey.css --jr-copy-w) and the rail, over the
+   wall's lower edge, never over the copy (the phone layout's bottom sheet below wins there) */
+@media (max-height: 560px) {
+  .throw-result {
+    left: calc(var(--margin) + var(--jr-copy-w, 40%) + 12px); translate: none;
+    width: min(300px, calc(100% - 2 * var(--margin) - var(--jr-copy-w, 40%) - 72px));
+    top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 14px 12px; border-radius: 14px; background: rgb(var(--ink-rgb) / .92);
+    box-shadow: 0 0 0 1px rgb(var(--paper-rgb) / .1) inset, 0 16px 40px -14px rgb(var(--ink-rgb) / .9);
+  }
+  .throw-result__num { font-size: 2rem; margin-top: 2px !important }
+  .throw-result__cmp { margin-top: 4px !important }
+  .throw-result__ctas { margin-top: 10px; gap: 8px }
+  .throw-btn { flex: 1 1 auto; min-height: 40px; padding: 0 12px } /* one row where they fit, else stacked */
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .throw-result {
+    left: 12px; right: 12px; top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: auto; translate: none;
+    padding: 16px 16px 14px; border-radius: 14px; background: rgb(var(--ink-rgb));
+    /* the feather: opaque ink for ~50 px above the sheet (a line of copy the sheet's edge would slice is hidden whole),
+       then a soft 40 px fade */
+    box-shadow: 0 0 0 1px rgb(var(--paper-rgb) / .08) inset, 0 -56px 40px 24px rgb(var(--ink-rgb));
+  }
+  .throw-result__ctas { flex-wrap: nowrap }
+  .throw-btn { flex: 1 1 0; padding: 0 12px }
+  /* no WebGL: the static record is a sheet over the chapter copy and its CTAs, so on phone it opens only when asked
+     ("Take the throw") and closes with its button, Esc, or by leaving VIJAY */
+  .throw--static:not(.is-open) .throw-result { display: none }
+  .throw--static .throw-record__ctas { display: flex }
+}
+
+/* ---- phone: the distance strip (a broadcast graphic in the photo's bottom band) ------------------------------- */
+.throw-strip {
+  position: absolute; left: 0; top: 0; width: 300px; translate: 0 -100%; box-sizing: border-box;
+  padding: 6px 12px 5px; border-radius: 8px; background: rgb(var(--ink-rgb) / .7); pointer-events: none;
+  font-family: var(--f-mono); font-size: 9.5px; line-height: 1; letter-spacing: .06em; text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / .78);
+}
+.throw-strip__scale { position: relative; height: 32px }
+/* the line at 16 px, a tick every 10 m (the 100 m end included) */
+.throw-strip__scale::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 16px; height: 1px; background: rgb(var(--paper-rgb) / .6);
+}
+.throw-strip__scale::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 7px;
+  border-right: 1px solid rgb(var(--paper-rgb) / .5);
+  background: repeating-linear-gradient(90deg, rgb(var(--paper-rgb) / .5) 0 1px, transparent 1px 10%);
+}
+.throw-strip__n { position: absolute; left: 0; top: 22px }
+.throw-strip__rec {
+  position: absolute; left: 87.58%; top: 10px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px;
+  background: rgb(var(--accent-rgb));
+}
+.throw-strip__rec span { position: absolute; right: 5px; top: 12px; white-space: nowrap; color: rgb(var(--accent-rgb)) }
+.throw-strip__mark { position: absolute; left: 0; top: 16px; width: 0; height: 0; will-change: transform }
+/* the javelin glyph: its tip at the mark (transform-origin), the shaft trailing behind it */
+.throw-strip__jav {
+  position: absolute; right: -1px; top: -1px; width: 26px; height: 2px; transform-origin: 100% 50%;
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0), rgb(var(--accent-rgb)) 40%, rgb(var(--paper-rgb)) 88%);
+  clip-path: polygon(0 25%, 82% 0, 100% 50%, 82% 100%, 0 75%);
+}
+.throw-strip__dust { position: absolute; left: 0; top: 0 }
+.throw-strip__dust i {
+  position: absolute; left: -1.5px; top: -1.5px; width: 3px; height: 3px; border-radius: 50%; opacity: 0;
+  background: rgb(var(--paper-rgb) / .85);
+}
+.throw-strip__dust.is-puff i { animation: strip-puff .65s cubic-bezier(.16, .84, .3, 1) both }
+.throw-strip__dust i:nth-child(1) { --dx: -9px; --dy: -5px }
+.throw-strip__dust i:nth-child(2) { --dx: -4px; --dy: -8px; animation-delay: .02s }
+.throw-strip__dust i:nth-child(3) { --dx: 2px; --dy: -9px; animation-delay: .04s }
+.throw-strip__dust i:nth-child(4) { --dx: 7px; --dy: -6px; animation-delay: .01s }
+.throw-strip__dust i:nth-child(5) { --dx: 10px; --dy: -2px; animation-delay: .03s }
+@keyframes strip-puff {
+  0% { opacity: .9; transform: translate(0, 0) scale(1) }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.35) }
+}
+.throw-strip__you {
+  position: absolute; left: 0; top: -2px; white-space: nowrap; padding: 2px 5px 1px; border-radius: 2px;
+  color: rgb(var(--ink-rgb)); background: rgb(var(--accent-rgb)); font-weight: 600; opacity: 0; text-transform: none;
+  transition: opacity .3s var(--ease-reveal);
+}
+.throw-strip__you.is-on { opacity: 1 }
+@media (prefers-reduced-motion: reduce) { .throw-strip__you { transition: none } }
+
+/* ---- no-WebGL marking ------------------------------------------------------------------------------------------ */
+/* its own compositing layer above the CSS wall, clipped to the stage (sharing a layer with the preserve-3d wall made
+   the masked chalk composite into stray arcs) */
+.svgmark {
+  position: absolute; left: 0; top: 0; z-index: 1; overflow: hidden; pointer-events: none;
+  isolation: isolate; will-change: transform;
+}
+.svgmark__chalk {
+  fill: none; stroke: rgb(var(--paper-rgb) / .88); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1 1; stroke-dashoffset: var(--draw, 0);
+}
+.svgmark__glow {
+  fill: none; stroke: rgb(var(--accent-rgb)); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1 1; stroke-dashoffset: 1;
+}

@@ -1,0 +1,34 @@
+/* The no-WebGL wall (M2, CssWall.tsx). Sits in F's fixed .gl--fallback box above the palette sky and the DOM "URJA".
+   .cw__pos is sized to the chapter slot once and moved / scaled to store.slots.wall each frame (transform only). */
+.cw { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.cw__pos { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform }
+.cw__persp { position: absolute; inset: 0; perspective: var(--persp, 1500px); perspective-origin: 50% 46% }
+.cw__slats { position: absolute; inset: 0; transform-style: preserve-3d }
+.cw__slat {
+  position: absolute; top: 0; width: var(--w); height: 100%;
+  transform-style: preserve-3d; transform-origin: 50% 50%; will-change: transform;
+}
+.cw__face {
+  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background-repeat: no-repeat; background-color: rgb(var(--ink-rgb));
+}
+.cw__face--0 { transform: translateZ(calc(var(--w) / 2)) }
+.cw__face--1 { transform: rotateY(90deg) translateZ(calc(var(--w) / 2)) }
+.cw__face--2 { transform: rotateY(180deg) translateZ(calc(var(--w) / 2)) }
+.cw__face--3 { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)) }
+/* turn shading + the intro's dark faces: an unrevealed face is the prism body (ink), never a dim photo, like the 3D
+   barcode; it lifts to the photo as the slat is revealed */
+.cw__face::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: rgb(var(--ink-rgb));
+  opacity: max(var(--sh, 0), calc(1 - var(--rv, 1)));
+}
+/* lit bevels of the intro barcode (fade out as each slat is revealed) and a hairline seam at rest */
+.cw__face::before {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg,
+    rgb(var(--paper-rgb) / calc(.82 * (1 - var(--rv, 1)) + .05)) 0, transparent 5%, transparent 95%,
+    rgb(var(--paper-rgb) / calc(.82 * (1 - var(--rv, 1)) + .05)) 100%);
+}
+.cw__fade { position: absolute; inset: 0; background-repeat: no-repeat; opacity: 0 }
+.cw--reduced .cw__face--1, .cw--reduced .cw__face--2, .cw--reduced .cw__face--3 { visibility: hidden }

@@ -1,0 +1,113 @@
+/* The stage (F): 4U + 1 viewport of scroll, a sticky 100svh DOM layer over a fixed 100lvh canvas (DESIGN.md §3.1).
+   Slots are invisible measuring boxes (layout.ts reads them on resize). Horizontal positions use % of the sticky
+   layer (= canvas width, scrollbar excluded), vertical ones svh.
+   Layout: the stacked phone layout needs a narrow PORTRAIT viewport, @media (max-width: 767px) and (orientation:
+   portrait) (layout.ts phoneLayout); a narrow landscape one (a landscape phone, 200% zoom) is side by side. The header,
+   the sections and the tokens stay width-based. Short mode, @media (max-height: 560px) (landscape phones, short
+   windows): the copy runs to 16 px above the bottom (journey.css drops the chips and records from view there). */
+.stage { position: relative; height: calc(4 * var(--u) + var(--vhpx)) }
+.stage__sticky { position: sticky; top: 0; height: 100svh; overflow: clip }
+.gl { position: fixed; inset: 0 0 auto 0; height: 100lvh; z-index: var(--z-gl); pointer-events: none }
+.gl-off .gl { visibility: hidden } /* past the stage (sRaw ≥ 5.02) and no throw in flight */
+
+.slot { position: absolute; pointer-events: none; visibility: hidden }
+/* Desktop · wallHero: 50svh tall (aspect .85), centred at (62%, 58svh) */
+.slot--hero { height: var(--hero-h); aspect-ratio: .85; left: 62%; top: 58svh; translate: -50% -50% }
+/* Desktop · wallChapter: 60svh tall (aspect .85), centred at (64%, 42svh) → x 692–1151, y 108–648 at 1440×900. On a
+   short viewport it shrinks to fit under the header (tokens.css --chapter-h) and its centre drops just enough that the
+   top keeps 14 px below the bar (844×390: y 86–320). */
+.slot--chapter {
+  height: var(--chapter-h); aspect-ratio: .85; left: 64%;
+  top: max(42svh, calc(var(--header) + env(safe-area-inset-top, 0px) + 14px + var(--chapter-h) / 2)); translate: -50% -50%;
+}
+/* Desktop · copy: 5 of 12 columns from the left margin, 48svh → 88svh (x 72–598 at 1440) */
+.slot--copy {
+  left: var(--margin); width: calc((100% - 2 * var(--margin) - 11 * var(--gutter)) * 5 / 12 + 4 * var(--gutter));
+  top: 48svh; bottom: 12svh;
+}
+/* Short (≤ 560 px tall): the copy runs to 16 px above the bottom, and widens up to 32 px short of the chapter wall
+   (844×390: x 72–409), so the line wraps less and the CTAs share one row. journey.css --jr-copy-w matches. */
+@media (max-height: 560px) {
+  .slot--copy {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: max(calc((100% - 2 * var(--margin) - 11 * var(--gutter)) * 5 / 12 + 4 * var(--gutter)),
+      calc(64% - var(--chapter-h) * .425 - var(--margin) - 32px));
+  }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  /* Phone · wallHero: 62% wide, centred at (50%, 52svh) */
+  .slot--hero { height: auto; width: 62%; left: 50%; top: 52svh }
+  /* Phone · wallChapter: 80% wide → x 39–351, y 78–445 at 390×844 */
+  .slot--chapter { height: auto; width: 80%; left: 50%; top: calc(var(--header) + 22px + env(safe-area-inset-top, 0px)); translate: -50% 0 }
+  /* Phone · copy: y 452–820 */
+  .slot--copy {
+    left: var(--margin); right: var(--margin); width: auto;
+    top: calc(var(--header) + 29px + env(safe-area-inset-top, 0px) + 80vw / .85);
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Scrim: ink over the canvas behind the copy. Desktop: 82% → 0 across the left 46%; on the cover it rises from the
+   bottom instead (0 → 70% from 60svh), crossfaded by --cover. Phone: 0 → 92% across 50–66svh from the bottom.
+   Eased stops (no banding). Fades with --out as the copy leaves. */
+.scrim { position: absolute; inset: 0; pointer-events: none }
+.scrim::before, .scrim::after { content: ''; position: absolute; inset: 0 }
+.scrim::before {
+  opacity: var(--cover);
+  background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0) 60%, rgb(var(--ink-rgb) / .09) 68%,
+    rgb(var(--ink-rgb) / .3) 78%, rgb(var(--ink-rgb) / .52) 88%, rgb(var(--ink-rgb) / .7) 100%);
+}
+.scrim::after {
+  opacity: calc((1 - var(--cover)) * var(--out));
+  background: linear-gradient(to right, rgb(var(--ink-rgb) / .82) 0%, rgb(var(--ink-rgb) / .74) 10%,
+    rgb(var(--ink-rgb) / .55) 22%, rgb(var(--ink-rgb) / .3) 33%, rgb(var(--ink-rgb) / .1) 41%, rgb(var(--ink-rgb) / 0) 46%);
+}
+/* short: the wider copy column keeps its scrim (to 48%: still short of the wall's left edge, 48.1% at 720×450 and
+   ≈ 49.6% on landscape phones, so the photo stays untouched) */
+@media (max-height: 560px) {
+  .scrim::after {
+    background: linear-gradient(to right, rgb(var(--ink-rgb) / .82) 0%, rgb(var(--ink-rgb) / .76) 12%,
+      rgb(var(--ink-rgb) / .58) 25%, rgb(var(--ink-rgb) / .34) 35%, rgb(var(--ink-rgb) / .12) 43%, rgb(var(--ink-rgb) / 0) 48%);
+  }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .scrim::before { display: none }
+  .scrim::after {
+    opacity: var(--out);
+    background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0) 50svh, rgb(var(--ink-rgb) / .2) 54svh,
+      rgb(var(--ink-rgb) / .55) 59svh, rgb(var(--ink-rgb) / .82) 63svh, rgb(var(--ink-rgb) / .92) 66svh);
+  }
+}
+
+/* No-WebGL stage (Fallback.tsx): palette gradient + DOM "URJA"; CssWall / SvgMarking position themselves.
+   Sky: the horizon peaks behind the wall (33svh desktop, 31svh phone) and eases down to ink by the top of the copy
+   column (48svh desktop, 49svh phone: the eyebrow, rail, chips and records sit on the darkest sky, so they keep
+   >= 4.5:1 on their worst pixel); the band is a soft glow centred on the wall, alpha <= .16, not a stripe behind the
+   text.
+   The word belongs to the cover only: it sinks 6svh as it fades and is gone by s ~ .55 (--cover), like the 3D
+   monument letters toppling into the clay. */
+.gl--fallback { overflow: hidden }
+.fallback__sky {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(36% 30% at 62% 46%, rgb(var(--band-rgb) / .16), rgb(var(--band-rgb) / .06) 55%, rgb(var(--band-rgb) / 0)),
+    linear-gradient(to bottom, rgb(var(--sky-z-rgb)) 0%, rgb(var(--sky-h-rgb)) 33svh,
+      color-mix(in srgb, rgb(var(--sky-h-rgb)) 56%, rgb(var(--ink-rgb))) 38svh,
+      color-mix(in srgb, rgb(var(--sky-h-rgb)) 22%, rgb(var(--ink-rgb))) 43svh, rgb(var(--ink-rgb)) 48svh);
+}
+.fallback__word {
+  position: absolute; left: 62%; top: 40svh; translate: -50% calc(-50% + (1 - var(--cover)) * 6svh);
+  font-family: var(--f-mark); font-size: min(22vw, 36svh); line-height: .8; letter-spacing: -.02em;
+  color: rgb(var(--paper-rgb)); opacity: calc(.24 * var(--cover) * var(--out)); white-space: nowrap;
+  user-select: none;
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .fallback__sky {
+    background:
+      radial-gradient(60% 24% at 50% 30%, rgb(var(--band-rgb) / .16), rgb(var(--band-rgb) / .06) 55%, rgb(var(--band-rgb) / 0)),
+      linear-gradient(to bottom, rgb(var(--sky-z-rgb)) 0%, rgb(var(--sky-h-rgb)) 31svh,
+        color-mix(in srgb, rgb(var(--sky-h-rgb)) 56%, rgb(var(--ink-rgb))) 37svh,
+        color-mix(in srgb, rgb(var(--sky-h-rgb)) 22%, rgb(var(--ink-rgb))) 43svh, rgb(var(--ink-rgb)) 49svh);
+  }
+  .fallback__word { left: 50%; top: 30svh; font-size: 30vw }
+}

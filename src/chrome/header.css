@@ -1,0 +1,232 @@
+/* M5 · Header (DESIGN.md §2.2, §2.3, §7). Fixed at z var(--z-header); 72 px desktop, 56 px phone (+ safe area).
+   The container is pointer-transparent so a drag that starts under the bar still reaches the stage; only its controls
+   take pointers. --hdr-k (0 → 1, written by Header.tsx from scroll) crossfades the top scrim into a solid bar;
+   --hdr-scrim (measured) ends the scrim 4 px above the wall's chapter slot so the photo is never tinted at rest.
+   Transitions use the UI spring's own step response as a CSS linear() curve (--m5-spring, .55 s). */
+:root {
+  --m5-spring: linear(0, 0.053, 0.177, 0.332, 0.492, 0.639, 0.764, 0.863, 0.937, 0.988, 1.021, 1.039, 1.046, 1.046,
+    1.042, 1.035, 1.028, 1.021, 1.014, 1.009, 1.005, 1.003, 1.001, 1, 0.999, 0.999, 0.999, 1, 1);
+  --m5-spring-t: .55s;
+  --m5-brush: linear(0, 0.102, 0.333, 0.6, 0.838, 1.014, 1.119, 1.161, 1.156, 1.123, 1.081, 1.039, 1.007, 0.986, 0.975,
+    0.974, 0.978, 0.985, 0.992, 0.998, 1.002, 1.004, 1.005, 1.004, 1.003, 1.002, 1.001, 1, 1);
+  --m5-brush-t: 1.15s;
+}
+
+.hdr {
+  --hdr-k: 0; --hdr-b: 0;
+  position: fixed; inset: 0 0 auto 0; z-index: var(--z-header);
+  height: calc(var(--header) + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px);
+  pointer-events: none; color: var(--paper);
+}
+/* over the stage: an ink scrim for legibility; past it: a solid, blurred bar with a hairline */
+.hdr::before, .hdr::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1 }
+.hdr::before {
+  /* --fade: desktop 1440×900: wall top 108 − header 72 − 4 = 32 px; phone: 78 − 56 − 4 = 18 px (Header.tsx measures it) */
+  --bar: calc(env(safe-area-inset-top, 0px) + var(--header)); --fade: var(--hdr-scrim, 32px);
+  bottom: calc(-1 * var(--fade)); opacity: calc(1 - var(--hdr-k));
+  /* The horizon band can sit right behind the bar (AADI's haze, VIJAY's lime), so the labels need a real floor: ink .82 at
+     the top → .6 at the bar's lower edge (≈ .7 behind the labels: ≥ 4.5:1 at the band's brightest pixel), then a
+     smoothstep fall-off to 0 across --fade (no kink at the bar edge, no line where it ends), 4 px above the wall slot. */
+  background: linear-gradient(to bottom, rgb(var(--ink-rgb) / .82) 0, rgb(var(--ink-rgb) / .6) var(--bar),
+    rgb(var(--ink-rgb) / .538) calc(var(--bar) + var(--fade) * .2), rgb(var(--ink-rgb) / .389) calc(var(--bar) + var(--fade) * .4),
+    rgb(var(--ink-rgb) / .211) calc(var(--bar) + var(--fade) * .6), rgb(var(--ink-rgb) / .062) calc(var(--bar) + var(--fade) * .8),
+    rgb(var(--ink-rgb) / 0) 100%);
+}
+.hdr::after {
+  opacity: var(--hdr-k);
+  background: rgb(14 12 11 / .86); /* neutral, never the era green */
+  box-shadow: inset 0 -1px 0 rgb(var(--paper-rgb) / .1);
+  /* while it fades in over the stage's last frames its lower edge is feathered (no straight line across the sky);
+     the feather closes as k → 1, leaving a hard edge with its hairline only once the desk is under the bar */
+  -webkit-mask-image: linear-gradient(#000 calc(55% + var(--hdr-k) * 45%), transparent calc(100% + var(--hdr-k) * 1px));
+  mask-image: linear-gradient(#000 calc(55% + var(--hdr-k) * 45%), transparent calc(100% + var(--hdr-k) * 1px));
+}
+/* the blur only exists once the bar is nearly solid (k > .85, over the desk, not the live 3D), scrubbed by --hdr-b */
+.hdr.is-solid::after {
+  -webkit-backdrop-filter: blur(calc(var(--hdr-b) * 14px)) saturate(calc(1 + var(--hdr-b) * .2));
+  backdrop-filter: blur(calc(var(--hdr-b) * 14px)) saturate(calc(1 + var(--hdr-b) * .2));
+}
+.hdr__bar {
+  position: relative; height: var(--header); padding: 0 var(--margin);
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  /* a soft ink halo under every label: the scrim's floor at the glyphs themselves (invisible on the solid bar) */
+  text-shadow: 0 1px 10px rgb(var(--ink-rgb) / .7);
+}
+.hdr__bar > * { pointer-events: auto }
+/* focus over the live 3D: the ring sits on a dark halo that runs past it on both sides, so it clears 3:1 against its
+   neighbours even where the band behind the bar has the accent's own luminance (AADI: orange on orange); the ring is
+   the accent lifted toward paper, so it also clears 3:1 against what was there before it appeared */
+.hdr__bar :is(a, button) { border-radius: 6px }
+.hdr__bar :is(a, button):focus-visible {
+  outline-color: color-mix(in oklab, var(--accent) 60%, var(--paper)); outline-offset: 2px;
+  box-shadow: 0 0 0 8px rgb(var(--ink-rgb) / .62);
+}
+
+/* brand */
+.hdr__brand {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding-right: 6px;
+  color: inherit; text-decoration: none; white-space: nowrap;
+}
+.hdr__mark { width: 26px; height: 26px; color: var(--accent); flex: none }
+.hdr__word { font-family: var(--f-mark); font-size: 19px; letter-spacing: .02em; line-height: 1 }
+.hdr__year {
+  font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .08em; line-height: 1; color: rgb(var(--paper-rgb) / .82);
+  padding-top: 2px;
+}
+
+/* nav + scrubbed indicator */
+.hdr__nav { position: relative; height: 100%; display: flex; align-items: center }
+.hdr__nav ul { list-style: none; display: flex; gap: clamp(18px, 2.4vw, 36px); height: 100% }
+.hdr__nav li { display: flex; align-items: center }
+/* every link is full paper (the band behind the bar leaves no room for a dimmed state); the current section is the
+   accent bar, and hover draws a paper hairline in the same place on the UI spring's curve */
+.hdr__nav a {
+  position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px;
+  font-family: var(--f-display); font-weight: 700; font-size: var(--fs-btn); letter-spacing: .07em; text-transform: uppercase;
+  color: var(--paper); text-decoration: none;
+}
+.hdr__nav a::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 3px; height: 2px; border-radius: 2px; pointer-events: none;
+  background: rgb(var(--paper-rgb) / .6); box-shadow: 0 1px 6px rgb(var(--ink-rgb) / .5);
+  transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--m5-spring-t) var(--m5-spring);
+}
+.hdr__nav a:hover::after { transform: scaleX(1) }
+.hdr__nav a[aria-current]::after { visibility: hidden } /* the accent indicator already sits there */
+.hdr__ind {
+  position: absolute; left: 0; bottom: calc(50% - 19px); width: 100px; height: 2px; border-radius: 2px;
+  background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none;
+}
+
+/* menu button (phone) */
+.hdr__menu {
+  display: none; align-items: center; gap: 12px; min-height: 44px; min-width: 44px; padding: 0 4px 0 14px;
+  border: 0; background: none; color: inherit;
+  font-family: var(--f-display); font-weight: 700; font-size: var(--fs-btn); letter-spacing: .08em; text-transform: uppercase;
+}
+.hdr__burger { position: relative; width: 22px; height: 12px; display: inline-block }
+.hdr__burger i {
+  position: absolute; left: 0; right: 0; height: 2px; border-radius: 2px; background: currentColor;
+  transition: transform var(--m5-spring-t) var(--m5-spring);
+}
+.hdr__burger i:first-child { top: 0 }
+.hdr__burger i:last-child { bottom: 0; left: 6px }
+.hdr__menu:hover .hdr__burger i:last-child { transform: translateX(-6px) }
+
+/* skip links: off-canvas until focused */
+.skip {
+  position: absolute; left: var(--margin); top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 2;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px;
+  background: var(--paper); color: var(--ink); pointer-events: auto;
+  font-family: var(--f-display); font-weight: 700; font-size: var(--fs-btn); letter-spacing: .07em; text-transform: uppercase;
+  text-decoration: none; transform: translateY(-180%); opacity: 0;
+  transition: transform var(--m5-spring-t) var(--m5-spring), opacity .2s var(--ease-reveal);
+}
+.skip + .skip { left: calc(var(--margin) + 200px) }
+.skip:focus, .skip:focus-visible { transform: none; opacity: 1 }
+
+/* ---- phone ---------------------------------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .hdr::before { --fade: var(--hdr-scrim, 18px) }
+  .hdr__nav { display: none }
+  .hdr__menu { display: inline-flex }
+  .hdr__word { font-size: 17px }
+  .hdr__mark { width: 24px; height: 24px }
+  .skip + .skip { left: var(--margin); top: calc(env(safe-area-inset-top, 0px) + 64px) }
+}
+
+/* the menu: a modal <dialog>, full screen; Header.tsx springs opacity / clip and the items' wave */
+.menu {
+  position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0;
+  padding: env(safe-area-inset-top, 0px) var(--margin) calc(28px + env(safe-area-inset-bottom, 0px));
+  border: 0; background: rgb(var(--ink-rgb)); color: var(--paper); overscroll-behavior: contain; overflow: auto;
+  opacity: 0; pointer-events: auto; /* the header container is pointer-transparent; the dialog must not inherit that */
+}
+.menu[open] { display: flex; flex-direction: column }
+.menu::backdrop { background: transparent }
+.menu__top { display: flex; align-items: center; justify-content: space-between; height: var(--header); flex: none }
+.menu__close {
+  display: inline-flex; align-items: center; gap: 12px; min-height: 44px; min-width: 44px; padding: 0 4px 0 14px;
+  border: 0; background: none; color: inherit;
+  font-family: var(--f-display); font-weight: 700; font-size: var(--fs-btn); letter-spacing: .08em; text-transform: uppercase;
+}
+.menu__x { position: relative; width: 18px; height: 18px }
+.menu__x::before, .menu__x::after {
+  content: ''; position: absolute; left: -1px; right: -1px; top: 8px; height: 2px; border-radius: 2px; background: currentColor;
+}
+.menu__x::before { transform: rotate(45deg) }
+.menu__x::after { transform: rotate(-45deg) }
+/* The four eras, straight to a chapter: four tall photo tiles, each era's own photograph cover-fitted at its focus point
+   under an ink fade, marked with the era's accent (clay · indigo · stadium blue · lime). The nav stays low in thumb
+   reach (a bounded gap above it); the eras block takes the rest of the height and its tiles grow into it from 128 px up
+   to min(240px, 30svh), so the dialog only scrolls on a screen too short for 128 px tiles. Any height left over sits
+   above the block, under the bar. */
+.menu__eras {
+  flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
+  padding-top: clamp(16px, 4svh, 40px);
+}
+.menu__k { font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
+.menu__eras ul {
+  list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  flex: 1 1 auto; min-height: 128px; max-height: min(240px, 30svh);
+}
+.menu__eras li { display: grid; min-width: 0 }
+.menu__eras a {
+  position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: end; gap: 3px; min-width: 0;
+  padding: 10px 8px 11px; border-radius: 6px; text-decoration: none; color: var(--paper); background: rgb(var(--paper-rgb) / .06);
+  font-family: var(--f-display); font-weight: 700; font-size: min(.95rem, 4vw); letter-spacing: .04em; text-transform: uppercase;
+}
+.menu__img {
+  position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover;
+  pointer-events: none; user-select: none; transition: transform var(--m5-spring-t) var(--m5-spring);
+}
+/* the ink fade the label sits on, and (above the photo) the era's accent rule and a hairline edge */
+.menu__eras a::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0) 34%, rgb(var(--ink-rgb) / .58) 62%, rgb(var(--ink-rgb) / .92));
+}
+.menu__eras a::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 3px 0 var(--era), inset 0 0 0 1px rgb(var(--paper-rgb) / .12);
+}
+.menu__eras a:active .menu__img { transform: scale(1.06) } /* the photo gives under the thumb */
+.menu__en { font-family: var(--f-mono); font-size: .6875rem; font-weight: 500; letter-spacing: .08em; color: var(--era) }
+.menu__name { overflow-wrap: anywhere }
+.menu nav { flex: none; margin-top: clamp(20px, 4.5svh, 44px) } /* the links sit low, in thumb reach */
+.menu__list { list-style: none; padding: 8px 0 28px; display: grid; gap: 2px }
+.menu__list a {
+  display: flex; align-items: baseline; gap: 14px; padding: 8px 0; min-height: 44px;
+  font-family: var(--f-display); font-weight: 800; font-size: clamp(2.6rem, 12.5vw, 4.25rem); line-height: .92;
+  text-transform: uppercase; letter-spacing: -.005em; color: var(--paper); text-decoration: none;
+  border-bottom: 1px solid rgb(var(--paper-rgb) / .1);
+}
+.menu__list a:active { color: var(--accent) }
+.menu__n { font-family: var(--f-mono); font-size: var(--fs-mono); font-weight: 500; letter-spacing: .08em; color: var(--accent); min-width: 2.2em }
+.menu__note {
+  font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); line-height: 1.7; flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hdr__nav a::after, .hdr__burger i, .skip, .menu__img { transition-duration: .01s }
+}
+
+/* forced colours: the current-section bar and the hover hairline are fills, so they take system colours */
+@media (forced-colors: active) {
+  .hdr__ind { forced-color-adjust: none; background: Highlight }
+  .hdr__nav a::after { forced-color-adjust: none; background: LinkText; box-shadow: none }
+}
+
+/* page tabs + Register CTA (the header links to the site's pages) */
+.hdr__nav a[aria-current='page'] { color: var(--paper) }
+.hdr__nav a[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--accent) }
+.hdr__nav li { position: relative }
+.hdr__nav .hdr__cta {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; margin-left: 8px; border-radius: 999px;
+  background: var(--accent); color: var(--ink) !important; font-weight: 800;
+}
+.hdr__nav .hdr__cta:hover { background: var(--paper) }
+
+/* the URJA mark: three strokes, three eras; Register wears all four */
+.hdr__mark path:nth-child(1) { fill: #D9733B } .hdr__mark path:nth-child(2) { fill: #7C7FE6 } .hdr__mark path:nth-child(3) { fill: #E3AC4F }
+.hdr__nav .hdr__cta { background: linear-gradient(100deg, #D9733B, #D9536A 35%, #7C7FE6 68%, #5B9BF2); color: #fff !important }
+.hdr__nav .hdr__cta:hover { background: var(--paper); color: var(--ink) !important }

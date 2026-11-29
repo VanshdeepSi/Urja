@@ -1,0 +1,78 @@
+{
+ "aadi": {
+  "hd": {
+   "file": "/photos/aadi-hd.webp",
+   "width": 1741,
+   "height": 2048,
+   "kb": 317
+  },
+  "sd": {
+   "file": "/photos/aadi-sd.webp",
+   "width": 870,
+   "height": 1024,
+   "kb": 62
+  },
+  "focus": [
+   0.45,
+   0.45
+  ],
+  "aspect": 0.8499
+ },
+ "virasat": {
+  "hd": {
+   "file": "/photos/virasat-hd.webp",
+   "width": 1517,
+   "height": 1785,
+   "kb": 484
+  },
+  "sd": {
+   "file": "/photos/virasat-sd.webp",
+   "width": 870,
+   "height": 1024,
+   "kb": 252
+  },
+  "focus": [
+   0.5,
+   0.55
+  ],
+  "aspect": 0.8499
+ },
+ "udaan": {
+  "hd": {
+   "file": "/photos/udaan-hd.webp",
+   "width": 1445,
+   "height": 1700,
+   "kb": 221
+  },
+  "sd": {
+   "file": "/photos/udaan-sd.webp",
+   "width": 870,
+   "height": 1024,
+   "kb": 96
+  },
+  "focus": [
+   0.6,
+   0.55
+  ],
+  "aspect": 0.85
+ },
+ "vijay": {
+  "hd": {
+   "file": "/photos/vijay-hd.webp",
+   "width": 1741,
+   "height": 2048,
+   "kb": 432
+  },
+  "sd": {
+   "file": "/photos/vijay-sd.webp",
+   "width": 870,
+   "height": 1024,
+   "kb": 109
+  },
+  "focus": [
+   0.55,
+   0.6
+  ],
+  "aspect": 0.85
+ }
+}

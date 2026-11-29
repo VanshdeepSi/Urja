@@ -1,0 +1,63 @@
+/* Base (F): reset, page colours, focus, Lenis, utilities. */
+*, *::before, *::after { box-sizing: border-box }
+html {
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  background: var(--ink); color-scheme: dark; overscroll-behavior-x: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0; min-height: 100%; background: var(--ink); color: var(--paper);
+  font-family: var(--f-body); font-size: var(--fs-body); line-height: 1.55; font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+img, svg, video, canvas { display: block; max-width: 100% }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit }
+button { cursor: pointer }
+a { color: inherit }
+h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ul, ol { margin: 0 }
+ul, ol { padding: 0 }
+::selection { background: var(--accent); color: var(--ink) }
+
+/* Palette blend (bus.ts cssVarsSystem, DESIGN.md §2.1): the palette's colours are rewritten every frame while they
+   blend, and a colour transition would restart on each of those frames and trail .2–.45 s behind. While the palette's
+   colours move (.pal-blend, set on the live layers: .stage__sticky, .hdr, .gl) and while :root is rewritten (.pal-root,
+   set on the sections and the footer), transitions are limited to motion properties, so colours track the palette
+   exactly. The classes sit on those layers rather than on <html>, which would restyle the whole document. No
+   pseudo-element there transitions a colour, so the rule leaves pseudo-elements alone (a universal *::before rule
+   would make every element compute a ::before style while the class is on). */
+.pal-blend *, .pal-root * {
+  transition-property: opacity, transform, translate, scale, clip-path !important;
+}
+
+/* Focus: 2 px accent ring everywhere (DESIGN.md §5.4) */
+:focus-visible { outline: var(--ring); outline-offset: 3px }
+:focus:not(:focus-visible) { outline: none }
+
+/* Everything in the page flow sits above the fixed canvas (.gl, z 0). Sections below the stage must be opaque. */
+main, #root > footer { position: relative; z-index: 1 }
+
+/* Lenis (lenis/dist/lenis.css) */
+html.lenis, html.lenis body { height: auto }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip }
+.lenis [data-lenis-prevent], .lenis [data-lenis-prevent-wheel], .lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-vertical], .lenis [data-lenis-prevent-horizontal] { overscroll-behavior: contain }
+.lenis.lenis-smooth iframe { pointer-events: none }
+
+/* Utilities */
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* ?debug HUD (F) */
+.debughud {
+  position: fixed; left: 8px; bottom: 8px; z-index: 200; padding: 8px 10px; border-radius: 6px;
+  background: rgb(0 0 0 / .72); color: #e8e8e8; font: 11px/1.35 ui-monospace, monospace; pointer-events: auto;
+  max-width: calc(100vw - 16px);
+}
+.debughud pre { margin: 0 0 6px; white-space: pre }
+.debughud label { display: flex; gap: 6px; align-items: center }
+.debughud input[type=range] { width: 220px; max-width: 60vw }
+.debughud__tiers { display: flex; gap: 4px; margin-top: 6px }
+.debughud button { padding: 2px 8px; border: 1px solid #666; border-radius: 4px; background: #222; color: #eee; font: inherit }

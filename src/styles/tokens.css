@@ -1,0 +1,35 @@
+/* Design tokens (DESIGN.md §6.6). F's 'dom' system (bus.ts cssVarsSystem) writes the blended palette triples
+   --ink-rgb / --paper-rgb / --accent-rgb (and the sky twins), --cover and --out on the live layers (.stage__sticky,
+   .hdr, .gl) every frame they change, and on :root only once the stage settles or from s 4 on (the sections).
+   --ink / --paper / --accent derive from the triples. To re-theme a subtree (e.g. the light Record section), set both
+   the -rgb triple and the colour vars on that subtree, as the live-layer rule at the end of this file does. */
+:root {
+  --ink-rgb: 11 9 8; --paper-rgb: 243 234 219; --accent-rgb: 229 138 85;
+  --sky-z-rgb: 13 10 14; --sky-h-rgb: 74 42 34; --band-rgb: 201 119 74; --glow-rgb: 255 178 122;
+  --ink: rgb(var(--ink-rgb)); --paper: rgb(var(--paper-rgb)); --accent: rgb(var(--accent-rgb));
+  --muted: color-mix(in oklab, var(--paper) 62%, var(--ink));
+  --light-paper: #F1E6D2; --light-ink: #120E0B; --light-accent: #A8481C;
+  --f-display: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-mark: 'Archivo Black', 'Arial Black', sans-serif;
+  --f-serif: 'Instrument Serif', Georgia, serif; --f-body: 'DM Sans', system-ui, sans-serif; --f-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --fs-era: clamp(4.5rem, 11.2vw, 11rem); --fs-display: clamp(3rem, 7.2vw, 7rem); --fs-num: clamp(2.5rem, 6vw, 5.5rem);
+  --fs-tagline: clamp(1.875rem, 3.9vw, 3.5rem); --fs-sub: clamp(1.75rem, 3.4vw, 3.25rem); --fs-body: clamp(.97rem, .9rem + .25vw, 1.0625rem);
+  --fs-btn: clamp(.875rem, .84rem + .15vw, 1rem); --fs-mono: clamp(.6875rem, .66rem + .12vw, .8125rem);
+  --margin: 72px; --gutter: 24px; --cols: 12; --header: 72px; --u: 900px; --vhpx: 900px;
+  --z-gl: 0; --z-hit: 10; --z-copy: 20; --z-labels: 25; --z-header: 50; --z-preloader: 100; --ring: 2px solid var(--accent);
+  /* motion.ts EASE as CSS curves (time-driven UI only; input-driven motion uses springs) */
+  --ease-reveal: cubic-bezier(.16, .84, .3, 1); --ease-travel: cubic-bezier(.7, 0, .3, 1);
+  /* written by F each frame (only on change): cover scrim weight, and 1→0 as the copy leaves (s 4.05–4.45) */
+  --cover: 1; --out: 1;
+  /* slot geometry (stage.css + the preloader bars in index.html use the same numbers). The chapter wall never reaches
+     under the header: at most the viewport less the bar and 14 px above and below it (short / landscape viewports) */
+  --hero-h: min(50svh, 40vw);
+  --chapter-h: min(60svh, 47vw, calc(100svh - var(--header) - env(safe-area-inset-top, 0px) - 28px));
+}
+@media (max-width: 767px) { :root { --margin: 20px; --gutter: 12px; --cols: 4; --header: 56px } }
+/* The live layers: their triples are written inline per frame (bus.ts), so the derived colours must resolve here, not
+   at :root (a custom property's var() references resolve where it is declared). */
+.stage__sticky, .hdr, .gl {
+  --ink: rgb(var(--ink-rgb)); --paper: rgb(var(--paper-rgb)); --accent: rgb(var(--accent-rgb));
+  --muted: color-mix(in oklab, var(--paper) 62%, var(--ink)); --ring: 2px solid var(--accent);
+  color: var(--paper);
+}
