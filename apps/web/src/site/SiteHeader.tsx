@@ -2,6 +2,7 @@
 // once the page scrolls, and a full-screen menu on phones (Esc and backdrop close it; focus returns to the button).
 import { useEffect, useRef, useState } from 'react'
 import { NAV, REGISTER } from './data'
+import { Account } from './Account'
 
 export function Mark({ className = '' }: { className?: string }) {
   return (
@@ -39,6 +40,7 @@ export function SiteHeader({ current }: { current: string }) {
             <a key={p.id} href={p.href} aria-current={p.id === current ? 'page' : undefined}>{p.label}</a>
           ))}
         </nav>
+        <Account />
         <a className={'sh__cta' + (current === 'register' ? ' is-on' : '')} href={REGISTER.href}>{REGISTER.label}<span aria-hidden="true">→</span></a>
         <button ref={btn} type="button" className="sh__menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
           Menu<span className="sh__burger" aria-hidden="true"><i /><i /></span>
@@ -50,6 +52,7 @@ export function SiteHeader({ current }: { current: string }) {
           <span className="sh__brand"><Mark className="sh__mark" /><span className="sh__word">URJA</span><span className="sh__year">2027</span></span>
           <button type="button" className="sm__close" onClick={() => setOpen(false)}>Close</button>
         </div>
+        <div className="sm__acct"><Account compact /></div>
         <nav className="sm__nav" aria-label="Main">
           {[...NAV, REGISTER].map((p, i) => (
             <a key={p.id} href={p.href} aria-current={p.id === current ? 'page' : undefined} style={{ '--i': i } as React.CSSProperties}>

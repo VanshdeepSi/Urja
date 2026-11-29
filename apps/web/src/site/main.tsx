@@ -17,6 +17,7 @@ const PAGES: Record<string, { title: string; C: React.LazyExoticComponent<() => 
   faq: { title: 'FAQs', C: lazy(() => import('./pages/Faq')) },
   contact: { title: 'Contact', C: lazy(() => import('./pages/Contact')) },
   register: { title: 'Register', C: lazy(() => import('./pages/Register')) },
+  privacy: { title: 'Privacy', C: lazy(() => import('./pages/Privacy')) },
 }
 
 function Site() {

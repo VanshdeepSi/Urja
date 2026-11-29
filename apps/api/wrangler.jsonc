@@ -8,7 +8,7 @@
   "vars": {
     "ENVIRONMENT": "development",
     "ALLOWED_ORIGINS": "https://urja.athrv.dev,http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5400",
-    "GOOGLE_CLIENT_IDS": ""
+    "GOOGLE_CLIENT_IDS": "556131763938-4hjd601fpt5kfe92ctt2varslql06oso.apps.googleusercontent.com"
   },
   "d1_databases": [{ "binding": "DB", "database_name": "urja", "database_id": "local-dev-placeholder", "migrations_dir": "migrations" }],
   "env": {
@@ -19,7 +19,7 @@
       "vars": {
         "ENVIRONMENT": "production",
         "ALLOWED_ORIGINS": "https://urja.athrv.dev,https://app.urja.athrv.dev",
-        "GOOGLE_CLIENT_IDS": ""
+        "GOOGLE_CLIENT_IDS": "556131763938-4hjd601fpt5kfe92ctt2varslql06oso.apps.googleusercontent.com"
       },
       "d1_databases": [{ "binding": "DB", "database_name": "urja-prod", "database_id": "cf11f5c7-8b45-4ec0-a697-e2abe63f2a23", "migrations_dir": "migrations" }],
       "observability": { "enabled": true }

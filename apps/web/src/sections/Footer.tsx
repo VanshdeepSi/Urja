@@ -41,7 +41,7 @@ export function Footer() {
         <div className="foot__row">
           <p className="foot__line">See you at the ground.<br /><em>Four eras, one festival.</em></p>
           <nav className="foot__nav" aria-label="Footer">
-            {[['/events', 'Events'], ['/gallery', 'Gallery'], ['/team', 'Team'], ['/faq', 'FAQs'], ['/contact', 'Contact'], ['/register', 'Register']].map(([h, l]) =>
+            {[['/events', 'Events'], ['/gallery', 'Gallery'], ['/team', 'Team'], ['/faq', 'FAQs'], ['/contact', 'Contact'], ['/register', 'Register'], ['/privacy', 'Privacy']].map(([h, l]) =>
               <a key={h} href={h}>{l}</a>)}
           </nav>
           <button type="button" className="foot__up" onClick={top} aria-label="Back to top">

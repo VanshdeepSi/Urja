@@ -4,6 +4,8 @@
 //   prints out of a slot; Download as PNG via canvas; Edit).
 // Steps slide in the direction of travel (Web Animations API) while the stage animates its height; the progress bar
 // fills; focus moves to each step's heading. Reduced motion: instant swaps, no print animation.
+import { Account } from '../Account'
+import { getSession, onSession, syncDevice } from '../auth'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { PageHero } from '../PageHero'
@@ -16,7 +18,7 @@ interface Saved extends Data { id: string; savedAt: string }
 const EMPTY: Data = { name: '', thapar: '', college: '', email: '', phone: '', sports: [], madness: [] }
 const KEY = 'urja2027:interest', DRAFT = 'urja2027:interest-draft'
 const STEPS = ['Your details', 'Pick sports', 'Review', 'Done'] as const
-const NOTE = 'Saved on this device. We’ll open registration when URJA 2027 dates are announced — nothing is sent yet.'
+const NOTE = 'Saved on this device. Sign in with Google to save it to your URJA account too.'
 
 const read = <T,>(k: string): T | null => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) as T : null } catch { return null } }
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch { return false } }
@@ -73,6 +75,9 @@ export default function Register() {
   const [tried, setTried] = useState<boolean[]>([false, false, false])
   const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [storageOk, setStorageOk] = useState(true)
+  const [signedIn, setSignedIn] = useState(() => !!getSession())
+  const [synced, setSynced] = useState(false)
+  useEffect(() => onSession(x => { setSignedIn(!!x); if (x) void syncDevice().then(() => setSynced(true)) }), [])
   const busy = useRef(false)
   const stage = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -119,6 +124,7 @@ export default function Register() {
       const rec: Saved = { ...d, name: d.name.trim(), college: d.college.trim(), email: d.email.trim(), phone: d.phone.trim(), id: passId(d), savedAt: new Date().toISOString() }
       const ok = write(KEY, rec); setStorageOk(ok)
       drop(DRAFT); setSaved(rec)
+      if (getSession()) void syncDevice().then(() => setSynced(true))
     }
     void go(step + 1)
   }
@@ -310,6 +316,11 @@ export default function Register() {
                   <div className="rg-step rg-done">
                     <StepHead n={4} title={`All set, ${saved.name.split(' ')[0]}`} sub="Your interest pass is saved on this device. It is not a ticket; registration opens when the dates are announced." />
                     <Pass rec={saved} />
+                    <div className={'rg-acct' + (signedIn ? ' is-in' : '')}>
+                      {signedIn
+                        ? <p>{synced ? 'Saved to your URJA account. You’ll find it on any device you sign in on.' : 'Saving to your URJA account…'}</p>
+                        : <><p><b>Keep it in your account.</b> Sign in with Google and this registration is saved to URJA, not just this device.</p><Account /></>}
+                    </div>
                     <div className="rg-done__acts">
                       <DownloadBtn rec={saved} />
                       <button type="button" className="rg-btn rg-btn--ghost" onClick={() => go(0)}>Edit</button>

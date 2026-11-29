@@ -254,3 +254,8 @@ button.rg-steps__b:hover .rg-steps__n { box-shadow: inset 0 0 0 2px var(--accent
   .rg-pass__shine { display: none }
   .rg-steps__bar span, .rg-sport__check, .rg-sport__check svg, .rg-chip, .rg-chip__plus, .rg-btn, .rg-btn span { transition: none }
 }
+
+.rg-acct { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 18px 0 6px; padding: 14px 16px;
+  border-radius: 14px; border: 1px solid rgb(var(--paper-rgb) / .14); background: rgb(var(--paper-rgb) / .04) }
+.rg-acct p { margin: 0; max-width: 44ch; line-height: 1.5; color: rgb(var(--paper-rgb) / .82) }
+.rg-acct.is-in { border-color: rgb(var(--c-gold) / .5); background: rgb(var(--c-gold) / .08) }

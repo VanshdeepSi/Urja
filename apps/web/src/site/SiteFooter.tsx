@@ -17,6 +17,7 @@ export function SiteFooter() {
           <p className="foot__line">See you at the ground.<br /><em>{FEST.host}, {FEST.city}.</em></p>
           <nav className="foot__nav" aria-label="Footer">
             {[...NAV, REGISTER].map(p => <a key={p.id} href={p.href}>{p.label}</a>)}
+            <a href="/privacy">Privacy</a>
           </nav>
           <button type="button" className="foot__up" aria-label="Back to top"
             onClick={() => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
