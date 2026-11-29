@@ -136,6 +136,7 @@ class _HomePageState extends State<HomePage> {
                   for (final f in live) _FixtureCard(f: f, onTap: widget.onOpenLive),
                   const SizedBox(height: 18),
                   _SectionTitle('Up next', color: U.blue),
+                  if (next.isEmpty) Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text('The URJA 2027 schedule will appear here once it’s published.', style: U.body(15, color: U.muted))),
                   for (final f in next) _FixtureCard(f: f),
                 ]);
               },
@@ -245,6 +246,11 @@ class _LivePageState extends State<LivePage> {
           Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 16), child: Text('Scores update by themselves while you watch.', style: U.body(14, color: U.muted))),
           if (error != null && list == null) const _Offline(),
           if (list == null && error == null) const _Loading(),
+          if (list != null && list!.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+              child: Text('No fixtures yet. The schedule appears here as soon as the organisers publish it, and scores update live.', style: U.body(15, color: U.muted)),
+            ),
           for (final f in list ?? <Fixture>[]) _FixtureCard(f: f, big: f.isLive),
         ]),
       );

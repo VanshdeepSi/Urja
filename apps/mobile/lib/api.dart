@@ -1,10 +1,11 @@
 // Client for the URJA API (apps/api). The models mirror packages/contract/openapi.json; when the contract changes,
-// regenerate or update these together. Base URL: --dart-define=URJA_API=https://api.urja.athrv.dev
+// regenerate or update these together.
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-const apiBase = String.fromEnvironment('URJA_API', defaultValue: 'http://127.0.0.1:8787');
+// Production by default; for local development pass --dart-define=URJA_API=http://127.0.0.1:8787
+const apiBase = String.fromEnvironment('URJA_API', defaultValue: 'https://api.urja.athrv.dev');
 
 class Sport {
   Sport({required this.id, required this.name, required this.kind, required this.venue, required this.blurb});
