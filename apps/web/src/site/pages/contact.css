@@ -55,7 +55,7 @@
 .ct-lower { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(14px, 2vw, 24px); margin-top: clamp(14px, 2vw, 24px); align-items: start }
 .ct-venue { border-radius: 22px; overflow: clip; background: var(--paper); color: var(--ink); display: grid }
 .ct-venue__art { position: relative; background: #1b1815; border-bottom: 1px solid rgb(var(--ink-rgb) / .2) }
-.ct-venue__scale { position: absolute; right: 14px; top: 12px; font-family: var(--f-mono); font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: rgb(var(--paper-rgb) / .45) }
+.ct-venue__scale { position: absolute; right: 14px; top: 12px; font-family: var(--f-mono); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: rgb(var(--paper-rgb) / .55) }
 .ct-venue__body { display: grid; gap: 12px; justify-items: start; padding: clamp(22px, 3vw, 36px) }
 .ct-venue .ct-card__k { color: #8a3f17 }
 .ct-venue__h { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: clamp(2rem, 2.8vw, 2.8rem); line-height: .92 }
@@ -95,7 +95,7 @@
 .ct-form { display: grid; gap: 22px }
 .ct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 22px }
 .ct-field { display: grid; gap: 8px; position: relative; align-content: start }
-.ct-field label { font-family: var(--f-mono); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); transition: color .25s }
+.ct-field label { font-family: var(--f-mono); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); transition: color .25s }
 .ct-field:focus-within label { color: var(--accent) }
 .ct-field input, .ct-field select, .ct-field textarea {
   width: 100%; min-height: 54px; padding: 14px 16px; border: 0; border-radius: 12px; outline: 0; background: rgb(var(--paper-rgb) / .06);
@@ -114,7 +114,7 @@
 .ct-err:empty { display: none }
 .ct-err.is-on { animation: ct-shake .4s, ct-note .4s var(--ease-out) }
 @keyframes ct-shake { 20% { transform: translateX(-4px) } 40% { transform: translateX(4px) } 60% { transform: translateX(-2px) } 80% { transform: translateX(2px) } }
-.ct-hint { position: absolute; right: 12px; top: 0; font-family: var(--f-mono); font-size: .7rem; color: var(--muted) }
+.ct-hint { position: absolute; right: 12px; top: 0; font-family: var(--f-mono); font-size: .75rem; color: var(--muted) }
 .ct-note { padding: 12px 14px; border-radius: 10px; background: rgb(var(--paper-rgb) / .06); box-shadow: inset 3px 0 0 var(--accent); font-size: .92rem; line-height: 1.5;
   animation: ct-note .5s var(--ease-out) }
 @keyframes ct-note { from { opacity: 0; transform: translateY(-6px) } }

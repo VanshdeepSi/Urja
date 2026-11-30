@@ -1,17 +1,13 @@
-// M5 · Fest pass — a stamp card (DEMO). Every era earns a rubber stamp: a stamp drops, slams onto its slot (ink
-// squash, card jolt, ink flecks) and lifts away. Four stamps fill the card and unlock the demo goodie.
-// Saved on this device only. Keyboard: every slot is a button; "Stamp next" stamps the first empty slot.
-// Reduced motion: the ink simply fades in, no slam or shake. PNG download draws the same card on a canvas.
+// M5 · Fest pass — a tactile 3D-tilt specular foil stamp card (DEMO) stamped with the approved Concept 1 URJA logo.
 import { useEffect, useId, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { store } from '../core/store'
 import { ERAS } from '../core/content'
 import { SectionHead } from './Record'
-import { Mark } from '../chrome/Header'
 import { GLYPHS } from '../journey/railGlyphs'
 
-const INK = ['#B5461F', '#3B3FA8', '#1F5FC4', '#9A6A12'] // stamp inks: clay, indigo, stadium blue, antique gold
-const TILT = [-9, 6, -4, 11]                                // each stamp lands a little crooked, like a real one
+const INK = ['#B5461F', '#3B3FA8', '#1F5FC4', '#9A6A12']
+const TILT = [-9, 6, -4, 11]
 const KEY = 'urja27.demo.stamps'
 const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32)
 
@@ -22,7 +18,6 @@ function loadStamps(): boolean[] {
   } catch { return [false, false, false, false] }
 }
 
-/** The stamp face: a double ring, the era's name on the ring, its chalk motif and number in the middle. */
 function StampFace({ i, idp }: { i: number; idp: string }) {
   const e = ERAS[i], g = GLYPHS[i]
   return (
@@ -47,7 +42,7 @@ function StampFace({ i, idp }: { i: number; idp: string }) {
           <path d={g.outline} />
           {g.marks && <path d={g.marks} />}
         </g>
-        <text x="60" y="88" textAnchor="middle" fill="currentColor" stroke="none" fontFamily="var(--f-mono)" fontSize="8" letterSpacing="1.5">0{e.n} / 04</text>
+        <text x="60" y="88" textAnchor="middle" fill="currentColor" stroke="none" fontFamily="var(--f-mono)" fontSize="9" letterSpacing="1.5">0{e.n} / 04</text>
       </g>
     </svg>
   )
@@ -70,6 +65,26 @@ export function FestPass() {
   const count = stamps.filter(Boolean).length
   const full = count === 4
 
+  const onCardMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = card.current
+    if (!el || store.flags.reduced || e.pointerType !== 'mouse') return
+    const r = el.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width
+    const y = (e.clientY - r.top) / r.height
+    el.style.setProperty('--rx', `${((0.5 - y) * 7).toFixed(2)}deg`)
+    el.style.setProperty('--ry', `${((x - 0.5) * 9).toFixed(2)}deg`)
+    el.style.setProperty('--fx', `${(x * 100).toFixed(1)}%`)
+    el.style.setProperty('--fy', `${(y * 100).toFixed(1)}%`)
+    el.classList.add('is-tilted')
+  }
+  const onCardLeave = () => {
+    const el = card.current
+    if (!el) return
+    el.classList.remove('is-tilted')
+    el.style.setProperty('--rx', '0deg')
+    el.style.setProperty('--ry', '0deg')
+  }
+
   const stamp = (i: number) => {
     if (stamps[i] || animating.current) return
     const next = stamps.slice(); next[i] = true
@@ -85,10 +100,8 @@ export function FestPass() {
     const cr = cardEl.getBoundingClientRect(), sr = slot.getBoundingClientRect()
     const x = sr.left - cr.left + sr.width / 2, y = sr.top - cr.top + sr.height / 2
     t.style.setProperty('--ink', INK[i])
-    t.style.setProperty('--d', `${(sr.width * .92).toFixed(1)}px`) // the disc matches the slot's dashed circle exactly
+    t.style.setProperty('--d', `${(sr.width * .92).toFixed(1)}px`)
     const tl = gsap.timeline({ onComplete: () => { animating.current = false } })
-    // 1 · the stamp rises big from the centre of the screen (close to the viewer), 2 · swoops over the slot,
-    // 3 · slams down, 4 · impact: ink squashes on, card jolts, flecks fly, 5 · it lifts and returns toward the centre
     const cx = innerWidth / 2 - cr.left, cy = innerHeight / 2 - cr.top
     tl.set(t, { x: cx, y: cy, yPercent: -50, xPercent: -50, opacity: 0, rotation: -18, scale: 2.1 })
       .to(t, { opacity: 1, scale: 1.75, rotation: -10, duration: .22, ease: 'power2.out' })
@@ -104,7 +117,7 @@ export function FestPass() {
           gsap.fromTo(f, { x: 0, y: 0, scale: 1, opacity: .9 }, { x: Math.cos(a) * d, y: Math.sin(a) * d, scale: .3, opacity: 0, duration: .55, ease: 'power3.out' })
         })
       })
-      .to(t, { scale: .94, duration: .08, ease: 'power1.out' })                       // the rubber squashes
+      .to(t, { scale: .94, duration: .08, ease: 'power1.out' })
       .to(t, { y: y - 90, rotation: TILT[i] + 6, scale: 1.15, duration: .2, ease: 'power2.out', delay: .1 })
       .to(t, { x: cx, y: cy, rotation: -14, scale: 1.8, opacity: 0, duration: .45, ease: 'power3.in' })
   }
@@ -130,8 +143,8 @@ export function FestPass() {
     <section id="pass" className="sec sec--pass" aria-labelledby="pass-h">
       <div className="sec__in pass">
         <div className="pass__copy">
-          <SectionHead id="pass-h" eyebrow={<>Fest pass</>} lines={['Collect', 'all four.']}
-            lede="Every era you live at the fest earns a stamp. Fill the card and the goodie is yours." />
+          <SectionHead id="pass-h" lines={['Collect', 'all four.']}
+            lede="Every era you live at the fest earns a stamp. Fill the card and the URJA wristband goodie is yours." />
           <div className="pass__form">
             <label className="field" htmlFor={nameId}>
               <span className="seg__label">Name on the card</span>
@@ -140,7 +153,10 @@ export function FestPass() {
             </label>
             <div className="pass__actions">
               <button type="button" className="btn btn--accent" onClick={stampNext} disabled={full}>
-                {full ? 'Card full' : `Stamp ${ERAS[stamps.findIndex(v => !v)]?.name ?? ''}`}
+                <span className="roll-lbl">
+                  <span>{full ? 'Card full' : `Stamp ${ERAS[stamps.findIndex(v => !v)]?.name ?? ''}`}</span>
+                  <span aria-hidden="true">{full ? 'Card full' : `Stamp ${ERAS[stamps.findIndex(v => !v)]?.name ?? ''}`}</span>
+                </span>
               </button>
               <button type="button" className="btn btn--ghost" onClick={download} aria-busy={busy}>
                 Download PNG<span className="btn__arrow" aria-hidden="true">↓</span>
@@ -152,12 +168,21 @@ export function FestPass() {
         </div>
 
         <div className="pass__stage">
-          <div className={'scard' + (full ? ' is-full' : '')} ref={card}>
+          <div
+            className={'scard' + (full ? ' is-full' : '')}
+            ref={card}
+            onPointerMove={onCardMove}
+            onPointerLeave={onCardLeave}
+          >
+            <div className="scard__foil" aria-hidden="true" />
             <div className="scard__stub" aria-hidden="true"><span>Admit one · all eras</span></div>
             <div className="scard__body">
               <header className="scard__head">
-                <span className="scard__brand"><Mark className="scard__mark" /> URJA 2027</span>
-                <span className="scard__kind">Fest pass · Stamp card</span>
+                <span className="scard__brand">
+                  <img className="scard__logo" src="/images/urja-logo-dark.png" width={520} height={210} alt="URJA" loading="lazy" decoding="async" />
+                  <span>2027</span>
+                </span>
+                <span className="scard__kind">Fest pass · Demo — not a ticket</span>
               </header>
               <div className="scard__name">
                 <span className="scard__k">Holder</span>
@@ -182,14 +207,14 @@ export function FestPass() {
             <div className="scard__done" aria-hidden="true">Complete</div>
             <div className="scard__tool" ref={tool} aria-hidden="true"><span className="scard__handle" /><span className="scard__rubber" /></div>
           </div>
-          <p className="pass__hint">Tap a slot, or use the button, to stamp it</p>
+          <p className="pass__hint">Move pointer to inspect foil · Tap a slot to stamp it</p>
         </div>
       </div>
     </section>
   )
 }
 
-/** Renders the card (with the inked stamps) to a 1600×1000 PNG on a canvas. */
+/** Renders the card (with the Concept 1 dark-ink URJA logo + inked stamps) to a 1600×1000 PNG. */
 async function renderStampPng(name: string, stamps: boolean[], idp: string): Promise<Blob> {
   const W = 1600, H = 1000, c = document.createElement('canvas')
   c.width = W; c.height = H
@@ -197,11 +222,20 @@ async function renderStampPng(name: string, stamps: boolean[], idp: string): Pro
   await document.fonts.ready
   g.fillStyle = '#141210'; g.fillRect(0, 0, W, H)
   g.fillStyle = '#F1ECDC'; g.beginPath(); g.roundRect(80, 80, W - 160, H - 160, 22); g.fill()
-  g.fillStyle = '#E4DcC6'; g.fillRect(80, 80, 180, H - 160)
+  g.fillStyle = '#E4DCC6'; g.fillRect(80, 80, 180, H - 160)
+
+  const logoImg = new Image()
+  logoImg.src = '/images/urja-logo-dark.png'
+  await logoImg.decode().catch(() => undefined)
+  if (logoImg.complete && logoImg.naturalWidth > 0) {
+    g.drawImage(logoImg, 316, 120, 164, 66)
+    g.fillStyle = '#11160F'; g.font = '800 32px "Barlow Condensed"'; g.fillText('2027', 490, 174)
+  } else {
+    g.fillStyle = '#11160F'; g.font = '800 54px "Barlow Condensed"'; g.fillText('URJA 2027', 320, 175)
+  }
   g.fillStyle = '#11160F'
-  g.font = '800 54px "Barlow Condensed"'; g.fillText('URJA 2027', 320, 175)
-  g.font = '500 22px "IBM Plex Mono"'; g.fillText('FEST PASS · STAMP CARD · DEMO, NOT A TICKET', 320, 215)
-  g.font = '800 72px "Barlow Condensed"'; g.fillText((name || 'YOUR NAME').toUpperCase(), 320, 310)
+  g.font = '500 22px "IBM Plex Mono"'; g.fillText('FEST PASS · STAMP CARD · DEMO, NOT A TICKET', 320, 222)
+  g.font = '800 72px "Barlow Condensed"'; g.fillText((name || 'YOUR NAME').toUpperCase(), 320, 315)
   const svgs = document.querySelectorAll<SVGSVGElement>('.stamp__ink svg')
   for (let i = 0; i < 4; i++) {
     const cx = 420 + i * 300, cy = 610
@@ -219,7 +253,7 @@ async function renderStampPng(name: string, stamps: boolean[], idp: string): Pro
     const img = new Image(); img.src = url
     await img.decode().catch(() => undefined)
     g.save(); g.translate(cx, cy); g.rotate(TILT[i] * Math.PI / 180); g.globalAlpha = .9
-    try { g.drawImage(img, -130, -130, 260, 260) } catch { /* fonts in SVG images may fail; the slot stays */ }
+    try { g.drawImage(img, -130, -130, 260, 260) } catch { /* fallback if font fails */ }
     g.restore()
   }
   return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('toBlob'))), 'image/png'))

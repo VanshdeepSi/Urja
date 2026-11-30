@@ -147,7 +147,7 @@ export default function Team() {
       </section>
 
       <section className="tm-band" aria-labelledby="tm-band-h">
-        <img className="tm-band__bg" src={photo(14)} alt="" loading="lazy" decoding="async" />
+        <img className="tm-band__bg" src={photo(14)} width={1067} height={1600} alt="" loading="lazy" decoding="async" />
         <div className="wrap tm-band__in">
           <h2 id="tm-band-h" className="tm-band__h">Want to volunteer<br />for <em className="tm-serif">URJA 2027?</em></h2>
           <p className="tm-band__p">Games, events, logistics, hospitality, design, media and tech: every team needs hands. Tell us where you would fit.</p>

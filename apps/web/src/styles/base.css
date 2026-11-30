@@ -1,31 +1,30 @@
-/* Base (F): reset, page colours, focus, Lenis, utilities. */
+/* Base (F): reset, page colours, focus, craft floor, animated logo, Lenis, utilities. */
 *, *::before, *::after { box-sizing: border-box }
 html {
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
-  background: var(--ink); color-scheme: dark; overscroll-behavior-x: none;
+  background: var(--color-bg); color-scheme: dark; overscroll-behavior-x: none;
   -webkit-tap-highlight-color: transparent;
+  scrollbar-color: rgb(var(--paper-rgb) / .24) var(--color-bg);
+  overflow-x: clip;
 }
 body {
-  margin: 0; min-height: 100%; background: var(--ink); color: var(--paper);
+  margin: 0; min-height: 100%; background: var(--color-bg); color: var(--color-text);
   font-family: var(--f-body); font-size: var(--fs-body); line-height: 1.55; font-optical-sizing: auto;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
   overflow-x: clip;
 }
 img, svg, video, canvas { display: block; max-width: 100% }
-button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; caret-color: var(--color-accent) }
 button { cursor: pointer }
-a { color: inherit }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px }
 h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ul, ol { margin: 0 }
+h1, h2, h3 { text-wrap: balance }
+p { text-wrap: pretty }
 ul, ol { padding: 0 }
-::selection { background: var(--accent); color: var(--ink) }
+::selection { background: var(--color-accent); color: var(--color-accent-contrast) }
 
-/* Palette blend (bus.ts cssVarsSystem, DESIGN.md §2.1): the palette's colours are rewritten every frame while they
-   blend, and a colour transition would restart on each of those frames and trail .2–.45 s behind. While the palette's
-   colours move (.pal-blend, set on the live layers: .stage__sticky, .hdr, .gl) and while :root is rewritten (.pal-root,
-   set on the sections and the footer), transitions are limited to motion properties, so colours track the palette
-   exactly. The classes sit on those layers rather than on <html>, which would restyle the whole document. No
-   pseudo-element there transitions a colour, so the rule leaves pseudo-elements alone (a universal *::before rule
-   would make every element compute a ::before style while the class is on). */
+/* Palette blend (bus.ts cssVarsSystem): constrain transitions during active scrub to compositor properties only */
 .pal-blend *, .pal-root * {
   transition-property: opacity, transform, translate, scale, clip-path !important;
 }
@@ -34,15 +33,66 @@ ul, ol { padding: 0 }
 :focus-visible { outline: var(--ring); outline-offset: 3px }
 :focus:not(:focus-visible) { outline: none }
 
-/* Everything in the page flow sits above the fixed canvas (.gl, z 0). Sections below the stage must be opaque. */
 main, #root > footer { position: relative; z-index: 1 }
 
-/* Lenis (lenis/dist/lenis.css) */
+/* Lenis */
 html.lenis, html.lenis body { height: auto }
 .lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip }
 .lenis [data-lenis-prevent], .lenis [data-lenis-prevent-wheel], .lenis [data-lenis-prevent-touch],
 .lenis [data-lenis-prevent-vertical], .lenis [data-lenis-prevent-horizontal] { overscroll-behavior: contain }
 .lenis.lenis-smooth iframe { pointer-events: none }
+
+/* ---- Animated Concept 1 URJA Logo (arrow shoots across the letterforms) ---- */
+.ulogo {
+  position: relative; display: inline-grid; place-items: center;
+  width: var(--ulogo-w, 260px); aspect-ratio: 1087 / 438;
+  overflow: visible; user-select: none;
+}
+.ulogo img {
+  display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+}
+.ulogo__letters { position: relative; z-index: 1 }
+.ulogo__arrow {
+  position: absolute; inset: 0; z-index: 2;
+  clip-path: inset(0 0 0 0);
+  transform-origin: 12% 72%;
+}
+.ulogo.is-anim .ulogo__arrow {
+  animation: ulogo-arrow-shoot .95s cubic-bezier(.22, 1, .36, 1) both;
+}
+.ulogo.is-interactive:hover .ulogo__arrow {
+  animation: ulogo-arrow-shoot .78s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes ulogo-arrow-shoot {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    transform: translate3d(-18px, 6px, 0) scale(.96);
+    opacity: .2;
+  }
+  20% { opacity: 1 }
+  75% {
+    clip-path: inset(0 0% 0 0);
+    transform: translate3d(2px, -1px, 0) scale(1.015);
+  }
+  100% {
+    clip-path: inset(0 0% 0 0);
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ulogo.is-anim .ulogo__arrow, .ulogo.is-interactive:hover .ulogo__arrow { animation: none; clip-path: none; transform: none }
+}
+
+/* ---- Dual-layer rolling button label micro-craft ---- */
+.roll-lbl { position: relative; display: inline-grid; overflow: hidden; height: 1.25em; line-height: 1.25em }
+.roll-lbl > span { display: block; transition: transform 220ms var(--ease-tactile) }
+.roll-lbl > span:last-child { position: absolute; left: 0; top: 100% }
+:is(a, button):hover .roll-lbl > span { transform: translateY(-100%) }
+@media (prefers-reduced-motion: reduce) {
+  .roll-lbl > span { transition: none }
+  :is(a, button):hover .roll-lbl > span { transform: none }
+}
 
 /* Utilities */
 .sr-only {
@@ -52,9 +102,9 @@ html.lenis, html.lenis body { height: auto }
 
 /* ?debug HUD (F) */
 .debughud {
-  position: fixed; left: 8px; bottom: 8px; z-index: 200; padding: 8px 10px; border-radius: 6px;
-  background: rgb(0 0 0 / .72); color: #e8e8e8; font: 11px/1.35 ui-monospace, monospace; pointer-events: auto;
-  max-width: calc(100vw - 16px);
+  position: fixed; left: 8px; bottom: 8px; z-index: 200; padding: 8px 10px; border-radius: var(--radius-sm);
+  background: rgb(0 0 0 / .85); color: #e8e8e8; font: 12px/1.35 ui-monospace, monospace; pointer-events: auto;
+  max-width: calc(100vw - 16px); border: 1px solid var(--color-border);
 }
 .debughud pre { margin: 0 0 6px; white-space: pre }
 .debughud label { display: flex; gap: 6px; align-items: center }

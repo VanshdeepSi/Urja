@@ -153,8 +153,8 @@
     left: calc(var(--margin) + var(--jr-copy-w, 40%) + 12px); translate: none;
     width: min(300px, calc(100% - 2 * var(--margin) - var(--jr-copy-w, 40%) - 72px));
     top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    padding: 10px 14px 12px; border-radius: 14px; background: rgb(var(--ink-rgb) / .92);
-    box-shadow: 0 0 0 1px rgb(var(--paper-rgb) / .1) inset, 0 16px 40px -14px rgb(var(--ink-rgb) / .9);
+    padding: 10px 14px 12px; border-radius: 14px; background: rgb(var(--ink-rgb) / .94);
+    box-shadow: 0 0 0 1px rgb(var(--paper-rgb) / .12) inset, 0 8px 24px -10px rgb(var(--ink-rgb) / .8);
   }
   .throw-result__num { font-size: 2rem; margin-top: 2px !important }
   .throw-result__cmp { margin-top: 4px !important }
@@ -181,9 +181,9 @@
 /* ---- phone: the distance strip (a broadcast graphic in the photo's bottom band) ------------------------------- */
 .throw-strip {
   position: absolute; left: 0; top: 0; width: 300px; translate: 0 -100%; box-sizing: border-box;
-  padding: 6px 12px 5px; border-radius: 8px; background: rgb(var(--ink-rgb) / .7); pointer-events: none;
-  font-family: var(--f-mono); font-size: 9.5px; line-height: 1; letter-spacing: .06em; text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / .78);
+  padding: 6px 12px 5px; border-radius: 8px; background: rgb(var(--ink-rgb) / .78); pointer-events: none;
+  font-family: var(--f-mono); font-size: 12px; line-height: 1; letter-spacing: .04em; text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / .82);
 }
 .throw-strip__scale { position: relative; height: 32px }
 /* the line at 16 px, a tick every 10 m (the 100 m end included) */

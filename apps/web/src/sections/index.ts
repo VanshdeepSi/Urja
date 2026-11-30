@@ -1,7 +1,7 @@
-// M5 barrel (sections). App renders MatchDesk, Predictions, FestPass, Record inside <main> (after #journey), and
-// Footer after </main> as a direct child of #root (DESIGN.md §6.7).
+// M5 barrel (sections).
 import './sections.css'
 export { MatchDesk } from './MatchDesk'
+export { CampusArena } from './CampusArena'
 export { Predictions } from './Predictions'
 export { FestPass } from './FestPass'
 export { Record } from './Record'

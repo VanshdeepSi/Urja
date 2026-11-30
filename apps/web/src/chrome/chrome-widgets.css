@@ -1,0 +1,153 @@
+/* Shared ⌘K Spotlight Finder & Expandable Live Scorebug Dock (flat dark surfaces, 1px hairline borders, --shadow-overlay) */
+
+.hdr__spot {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px;
+  border: 1px solid rgb(var(--paper-rgb) / .22); border-radius: var(--radius-pill);
+  background: rgb(var(--ink-rgb) / .72); color: var(--paper); cursor: pointer;
+  font-family: var(--f-body); font-size: .84rem; font-weight: 500;
+  transition: border-color 180ms var(--ease-tactile), background-color 180ms var(--ease-tactile);
+}
+.hdr__spot svg { width: 16px; height: 16px; color: var(--accent); flex: none }
+.hdr__spot:hover { border-color: var(--accent); background: rgb(var(--ink-rgb) / .95) }
+.hdr__kbd {
+  font-family: var(--f-mono); font-size: .75rem; color: var(--muted);
+  padding: 1px 5px; border-radius: 4px; border: 1px solid rgb(var(--paper-rgb) / .18);
+}
+@media (max-width: 1080px) {
+  .hdr__spot-t, .hdr__kbd { display: none }
+  .hdr__spot { width: 40px; padding: 0; justify-content: center; border-radius: var(--radius-md) }
+}
+
+/* ---- Spotlight dialog ---- */
+.spot {
+  margin: auto; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  width: min(680px, calc(100vw - 24px)); max-width: none; max-height: min(78dvh, 620px);
+  background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-overlay);
+  overflow: hidden;
+}
+.spot::backdrop { background: rgb(8 7 6 / .78) }
+.spot[open] { display: grid; animation: spot-in 180ms var(--ease-tactile) }
+@keyframes spot-in { from { opacity: 0; transform: translateY(-10px) scale(.985) } }
+
+.spot__box { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: inherit }
+.spot__bar {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border); background: var(--color-surface-raised);
+}
+.spot__ico { width: 20px; height: 20px; flex: none; color: var(--color-accent) }
+.spot__input {
+  flex: 1; min-width: 0; min-height: 44px; border: 0; background: none;
+  color: var(--color-text); font-family: var(--f-body); font-size: 1rem; border-radius: 4px;
+}
+.spot__input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px }
+.spot__input::placeholder { color: var(--color-text-muted) }
+.spot__input::-webkit-search-cancel-button { display: none }
+.spot__esc {
+  min-height: 34px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  background: var(--color-bg); color: var(--color-text-muted); font-family: var(--f-mono); font-size: .75rem;
+  transition: border-color 180ms var(--ease-tactile), color 180ms var(--ease-tactile);
+}
+.spot__esc:hover { border-color: var(--color-accent); color: var(--color-text) }
+
+.spot__list {
+  list-style: none; margin: 0; padding: 8px; overflow-y: auto; display: grid; gap: 4px;
+}
+.spot__item {
+  width: 100%; display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 12px; min-height: 48px; border: 1px solid transparent; border-radius: var(--radius-md);
+  background: none; color: var(--color-text); text-align: left;
+  transition: background-color 160ms var(--ease-tactile), border-color 160ms var(--ease-tactile);
+}
+.spot__item.is-cur, .spot__item:hover {
+  background: var(--color-surface-raised); border-color: rgb(var(--accent-rgb) / .45);
+}
+.spot__grp {
+  font-family: var(--f-mono); font-size: .75rem; color: var(--color-accent); white-space: nowrap;
+}
+.spot__main { display: grid; gap: 2px; min-width: 0 }
+.spot__title { font-family: var(--f-display); font-weight: 700; font-size: 1.15rem; letter-spacing: .02em; text-transform: uppercase; line-height: 1.1 }
+.spot__meta { font-size: .84rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.spot__go { font-size: 1rem; color: var(--color-accent); transition: transform 180ms var(--ease-tactile) }
+.spot__item.is-cur .spot__go, .spot__item:hover .spot__go { transform: translateX(3px) }
+.spot__empty { padding: 28px 16px; text-align: center; color: var(--color-text-muted); font-size: .95rem }
+
+.spot__foot {
+  display: flex; flex-wrap: wrap; gap: 16px; padding: 10px 16px;
+  border-top: 1px solid var(--color-border); background: var(--color-surface-raised);
+  font-size: .75rem; color: var(--color-text-muted);
+}
+.spot__foot kbd {
+  display: inline-block; padding: 1px 6px; margin-right: 4px; border-radius: 4px;
+  border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text);
+  font-family: var(--f-mono); font-size: .75rem;
+}
+@media (max-width: 600px) {
+  .spot__item { grid-template-columns: minmax(0, 1fr) auto; gap: 6px }
+  .spot__grp { grid-column: 1 / -1 }
+}
+
+/* ---- Expandable Live Scorebug Dock ---- */
+.dock {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-header); display: grid; justify-items: end; gap: 10px; pointer-events: none;
+}
+.dock > * { pointer-events: auto }
+.dock__pill {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+  background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-overlay);
+  font-family: var(--f-display); font-weight: 700; font-size: .92rem; letter-spacing: .04em; text-transform: uppercase;
+  transition: border-color 180ms var(--ease-tactile), transform 180ms var(--ease-tactile);
+}
+.dock__pill:hover { border-color: var(--color-accent); transform: translateY(-2px) }
+.dock__pill:active { transform: scale(.97) }
+.dock__pill-sep { color: var(--color-text-muted) }
+.dock__pill-act { color: var(--color-accent) }
+
+.dock__dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #E8743B; flex: none;
+}
+.dock__panel {
+  width: min(336px, calc(100vw - 32px)); padding: 16px; border-radius: var(--radius-lg);
+  background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: var(--shadow-overlay);
+  display: grid; gap: 12px;
+}
+.dock__top { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.dock__tag { display: inline-flex; align-items: center; gap: 8px; font-family: var(--f-mono); font-size: .75rem; text-transform: uppercase; color: var(--color-text-muted) }
+.dock__min {
+  min-height: 32px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  background: none; color: var(--color-text-muted); font-size: .75rem;
+}
+.dock__min:hover { color: var(--color-text); border-color: var(--color-text) }
+.dock__score {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-family: var(--f-display); font-weight: 800; font-size: 1.35rem; text-transform: uppercase;
+}
+.dock__score strong { font-family: var(--f-mark); font-size: 1.75rem; color: var(--color-accent); font-variant-numeric: tabular-nums }
+.dock__venue { font-size: .84rem; color: var(--color-text-muted); margin-top: -6px }
+.dock__links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+.dock__act {
+  min-height: 40px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  background: var(--color-surface-raised); color: var(--color-text);
+  font-family: var(--f-display); font-weight: 700; font-size: .88rem; letter-spacing: .04em; text-transform: uppercase;
+  transition: border-color 160ms var(--ease-tactile), background-color 160ms var(--ease-tactile), color 160ms var(--ease-tactile);
+}
+.dock__act:hover { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-contrast) }
+.dock__torch {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-top: 10px; border-top: 1px solid var(--color-border);
+}
+.dock__roar {
+  min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--radius-pill);
+  background: var(--color-accent); color: var(--color-accent-contrast);
+  font-family: var(--f-display); font-weight: 800; font-size: .88rem; letter-spacing: .05em; text-transform: uppercase;
+  transition: transform 180ms var(--ease-tactile), background-color 180ms var(--ease-tactile);
+}
+.dock__roar:hover { background: var(--color-text) }
+.dock__roar.is-spark { transform: scale(.94) }
+.dock__count { font-size: .78rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums }
+
+@media (prefers-reduced-motion: reduce) {
+  .spot[open] { animation: none }
+  .dock__pill, .dock__act, .dock__roar, .spot__go { transition: none }
+}

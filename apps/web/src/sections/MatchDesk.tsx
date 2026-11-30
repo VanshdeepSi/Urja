@@ -57,7 +57,7 @@ function Clip() {
       card.current.style.opacity = (reduced ? c : Math.min(1, c * 1.6)).toFixed(3)
       card.current.style.transform = reduced ? 'none' : `translate3d(0, ${((1 - c) * 28).toFixed(2)}px, 0)`
     }
-  }, 'center 62%')
+  }, 'top 76%')
 
   // playback: ≥ 50% visible, not paused by the user, not hidden; reduced motion waits for Play
   useEffect(() => {

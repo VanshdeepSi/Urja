@@ -5,9 +5,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0B0908" />
-    <meta name="description" content="URJA 2027, a college sports festival: The Evolution of Indian Sports, in four eras — AADI, VIRASAT, UDAAN and VIJAY." />
+    <meta name="description" content="URJA 2027, the annual sports festival of Thapar Institute of Engineering &amp; Technology, Patiala: The Evolution of Indian Sports, in four eras — AADI, VIRASAT, UDAAN and VIJAY." />
+    <link rel="canonical" href="https://urja.athrv.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="URJA 2027 · The Evolution of Indian Sports · Thapar Institute" />
+    <meta property="og:description" content="Nine sports, Mid Match Madness, interactive 3D eras, and live festival hub at Thapar Institute of Engineering &amp; Technology, Patiala." />
+    <meta property="og:url" content="https://urja.athrv.dev/" />
+    <meta property="og:image" content="https://urja.athrv.dev/images/og-urja-2027.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="URJA 2027 · The Evolution of Indian Sports" />
+    <meta name="twitter:description" content="Annual sports festival of Thapar Institute of Engineering &amp; Technology, Patiala." />
+    <meta name="twitter:image" content="https://urja.athrv.dev/images/og-urja-2027.png" />
     <link rel="icon" href="/favicon.png" type="image/png" />
-    <title>URJA 2027 · The Evolution of Indian Sports</title>
+    <link rel="preload" href="/images/urja-logo-letters.png" as="image" />
+    <link rel="preload" href="/images/urja-logo-arrow.png" as="image" />
+    <link rel="preload" href="/images/urja-logo-nav.png" as="image" />
+    <title>URJA 2027 · The Evolution of Indian Sports · Thapar Institute</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SportsEvent",
+        "name": "URJA 2027 · The Evolution of Indian Sports",
+        "description": "Annual inter-college sports festival at Thapar Institute of Engineering & Technology, Patiala.",
+        "url": "https://urja.athrv.dev/",
+        "image": "https://urja.athrv.dev/images/og-urja-2027.png",
+        "eventStatus": "https://schema.org/EventScheduled",
+        "location": {
+          "@type": "Place",
+          "name": "Thapar Institute of Engineering & Technology",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Patiala",
+            "addressRegion": "Punjab",
+            "addressCountry": "IN"
+          }
+        },
+        "organizer": {
+          "@type": "Organization",
+          "name": "URJA · Thapar Institute of Engineering & Technology",
+          "url": "https://urja.athrv.dev/"
+        }
+      }
+    </script>
     <style>
       /* Preloader (F). Inline so it paints before any JS or CSS bundle. System monospace only: no font swap. */
       html { background: #0B0908 }
@@ -94,7 +133,7 @@
           radial-gradient(60% 40% at 30% 12%, rgb(255 255 255 / .07), transparent 70%);
         box-shadow: inset 0 0 60px rgb(0 0 0 / .9), inset 0 0 6px rgb(255 255 255 / .05) }
       .tv__osd { position: absolute; inset: 5% 5.5%; display: grid; grid-template-rows: auto 1fr auto; opacity: 0; animation: tv-in .4s ease 1.15s forwards;
-        font: 500 clamp(10px, .95vw, 13px)/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .14em; text-transform: uppercase;
+        font: 500 clamp(12px, .95vw, 13.5px)/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase;
         color: rgb(237 230 214 / .8); text-shadow: 1px 0 rgb(255 60 60 / .35), -1px 0 rgb(60 140 255 / .35) }
       @keyframes tv-in { to { opacity: 1 } }
       .tv__row { display: flex; justify-content: space-between; align-items: center; gap: 16px }
@@ -104,26 +143,42 @@
       .tv__ticks { display: flex; gap: 3px; height: 12px }
       .tv__ticks i { flex: 1; background: rgb(237 230 214 / .14); border-radius: 1px }
       .tv__ticks i.on { background: #EDE6D6; box-shadow: 0 0 6px rgb(237 230 214 / .5) }
-      .tv__ident { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.4vh; opacity: 0 }
+      .tv__ident { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.8vh; opacity: 0; padding: 0 6vw }
       .tv__ident.show { opacity: 1 }
-      .tv__w { position: relative; font: 400 clamp(56px, 12vw, 200px)/.9 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: -.02em; color: #EDE6D6 }
-      .tv__w span { position: absolute; inset: 0; mix-blend-mode: screen; opacity: .85 }
-      .tv__w .r { color: #ff3b3b } .tv__w .b { color: #3b7bff }
-      .tv__ident.show .tv__w .r { animation: tv-sr 1.4s cubic-bezier(.2, .8, .2, 1) forwards }
-      .tv__ident.show .tv__w .b { animation: tv-sb 1.4s cubic-bezier(.2, .8, .2, 1) forwards }
-      @keyframes tv-sr { 0% { transform: translateX(-18px) } 100% { transform: translateX(-1.5px) } }
-      @keyframes tv-sb { 0% { transform: translateX(18px) } 100% { transform: translateX(1.5px) } }
-      .tv__ident.show .tv__w { animation: tv-jit 2.4s steps(1) infinite }
-      @keyframes tv-jit { 0%, 100% { transform: none } 12% { transform: translateX(4px) skewX(-4deg) } 13% { transform: none } 61% { transform: translateX(-3px) } 62% { transform: none } }
-      .tv__s { text-transform: none; letter-spacing: 0; font: italic 400 clamp(16px, 2.2vw, 34px)/1.2 'Instrument Serif', Georgia, serif; color: rgb(237 230 214 / .85); text-align: center }
-      .tv__bars { display: flex; height: 6px; width: min(40vw, 420px); margin-top: 1vh }
+      .tv__logo { position: relative; width: min(56vw, 560px); aspect-ratio: 1087 / 438 }
+      .tv__logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none }
+      .tv__logo-r { filter: sepia(1) saturate(5) hue-rotate(-38deg); mix-blend-mode: screen; opacity: .58 }
+      .tv__logo-b { filter: sepia(1) saturate(5) hue-rotate(175deg); mix-blend-mode: screen; opacity: .58 }
+      .tv__logo-letters { position: relative; z-index: 2 }
+      .tv__logo-arrow { z-index: 3; clip-path: inset(0 100% 0 0); transform: translate3d(-18px, 6px, 0) scale(.96) }
+      .tv__ident.show .tv__logo-r { animation: tv-sr 1.3s cubic-bezier(.2, .8, .2, 1) forwards }
+      .tv__ident.show .tv__logo-b { animation: tv-sb 1.3s cubic-bezier(.2, .8, .2, 1) forwards }
+      .tv__ident.show .tv__logo-arrow { animation: tv-arrow-shoot .95s cubic-bezier(.22, 1, .36, 1) .12s forwards }
+      @keyframes tv-sr { 0% { transform: translateX(-20px); opacity: .9 } 100% { transform: translateX(-2px); opacity: .35 } }
+      @keyframes tv-sb { 0% { transform: translateX(20px); opacity: .9 } 100% { transform: translateX(2px); opacity: .35 } }
+      @keyframes tv-arrow-shoot {
+        0% { clip-path: inset(0 100% 0 0); transform: translate3d(-18px, 6px, 0) scale(.96); opacity: .2 }
+        25% { opacity: 1 }
+        100% { clip-path: inset(0 0% 0 0); transform: translate3d(0, 0, 0) scale(1); opacity: 1 }
+      }
+      .tv__ident.show .tv__logo { animation: tv-jit 2.4s steps(1) infinite }
+      @keyframes tv-jit { 0%, 100% { transform: none } 12% { transform: translateX(4px) skewX(-3deg) } 13% { transform: none } 61% { transform: translateX(-3px) } 62% { transform: none } }
+      .tv__skip {
+        pointer-events: auto; min-height: 36px; padding: 0 12px; border: 1px solid rgb(237 230 214 / .28); border-radius: 999px;
+        background: rgb(11 9 8 / .65); color: rgb(237 230 214 / .88); font: inherit; letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
+        transition: background-color .18s ease, color .18s ease;
+      }
+      .tv__skip:hover { background: #EDE6D6; color: #0B0908 }
+      .tv__skip:focus-visible { outline: 2px solid #E8743B; outline-offset: 2px }
+      .tv__s { text-transform: none; letter-spacing: 0; font: italic 400 clamp(16px, 2.2vw, 32px)/1.2 'Instrument Serif', Georgia, serif; color: rgb(237 230 214 / .88); text-align: center }
+      .tv__bars { display: flex; height: 6px; width: min(40vw, 420px); margin-top: .8vh }
       .tv__bars i { flex: 1 } .tv__bars i:nth-child(1) { background: #D9733B } .tv__bars i:nth-child(2) { background: #7C7FE6 } .tv__bars i:nth-child(3) { background: #5B9BF2 } .tv__bars i:nth-child(4) { background: #E3AC4F }
       /* exit: push through the glass, the set dissolves onto the site underneath */
       .pl.is-open { opacity: 1; visibility: visible; transition: none; pointer-events: none }
       .pl.is-open .tv { opacity: 0 }
       .pl.is-open .tv__bezel { transform: scale(2.4) }
       .pl.is-quick .tv__bezel { display: none }
-      @media (prefers-reduced-motion: reduce) { .tv__static, .tv__hum, .tv__w, .tv__w span, .tv__rec::before { animation: none !important } .tv__pic { animation: none; transform: none } .tv__flash { display: none } }
+      @media (prefers-reduced-motion: reduce) { .tv__static, .tv__hum, .tv__logo, .tv__logo-r, .tv__logo-b, .tv__logo-arrow, .tv__rec::before { animation: none !important } .tv__logo-arrow { clip-path: none; transform: none } .tv__pic { animation: none; transform: none } .tv__flash { display: none } }
       .nojs { position: fixed; inset: auto 0 0 0; padding: 16px 20px; z-index: 101; background: #F3EADB; color: #0B0908; font: 15px/1.5 system-ui, sans-serif }
     </style>
   </head>
@@ -132,19 +187,24 @@
       <div class="tv" aria-hidden="true"><div class="tv__bezel"><div class="tv__screen">
         <div class="tv__pic"><div class="tv__in" id="tv-pic">
           <div class="tv__ident" id="tv-ident">
-            <div class="tv__w">URJA<span class="r">URJA</span><span class="b">URJA</span></div>
-            <div class="tv__s">The Evolution of Indian Sports · 2027</div>
+            <div class="tv__logo">
+              <img class="tv__logo-r" src="/images/urja-logo-letters.png" width="520" height="210" alt="" />
+              <img class="tv__logo-b" src="/images/urja-logo-letters.png" width="520" height="210" alt="" />
+              <img class="tv__logo-letters" src="/images/urja-logo-letters.png" width="520" height="210" alt="URJA" />
+              <img class="tv__logo-arrow" src="/images/urja-logo-arrow.png" width="520" height="210" alt="" />
+            </div>
+            <div class="tv__s">The Evolution of Indian Sports · Thapar Institute ’27</div>
             <div class="tv__bars"><i></i><i></i><i></i><i></i></div>
           </div>
           <div class="tv__static" id="tv-static"></div>
           <div class="tv__hum"></div>
           <div class="tv__osd">
-            <div class="tv__row"><span>CH 27 · URJA</span><span id="tv-tc">00:00:00:00</span><span class="tv__rec">Live</span></div>
+            <div class="tv__row"><span>CH 27 · URJA</span><span id="tv-tc">00:00:00:00</span><button type="button" class="tv__skip" id="tv-skip">Skip</button></div>
             <div></div>
             <div class="tv__tune">
               <div class="tv__row"><span id="tv-label">Tuning</span><span id="tv-pct">000</span></div>
               <div class="tv__ticks" id="tv-ticks"></div>
-              <div class="tv__row"><span>Thapar Institute · Patiala</span><span>Signal: <span id="tv-sig">weak</span></span></div>
+              <div class="tv__row"><span>Thapar Institute · Patiala</span><span class="tv__rec">Signal: <span id="tv-sig">weak</span></span></div>
             </div>
           </div>
         </div></div>
@@ -274,16 +334,21 @@
         // Coming back to Home from another page of the site (Events, Gallery …) skips the loader and the hero journey
         // and lands on the match desk. A fresh visit, a typed URL or a reload plays everything (?intro forces it).
         var returning = false
+        var deepPath = /^\/(live|predictions|checkin|check-in|goodies|campus)\/?$/.test(location.pathname)
         try {
           var ref = d.referrer ? new URL(d.referrer) : null
           var fromPage = sessionStorage.getItem('urja27.fromPage') === '1' ||
             !!(ref && ref.origin === location.origin && ref.pathname.replace(/\/$/, '') !== '')
           var reload = (performance.getEntriesByType('navigation')[0] || {}).type === 'reload'
-          returning = fromPage && !reload && !/[?&]intro\b/.test(location.search)
+          returning = (deepPath || (fromPage && !reload)) && !/[?&]intro\b/.test(location.search)
           sessionStorage.removeItem('urja27.fromPage')
         } catch (e) {}
         if (returning) el.classList.add('is-quick')
-        var MIN_MS = reduced || returning ? 0 : 3400 // power-on and tuning always get their moment
+        var MIN_MS = reduced || returning ? 0 : 2400 // crisp CRT power-on + logo arrow lock
+        var skipBtn = d.getElementById('tv-skip')
+        if (skipBtn) skipBtn.addEventListener('click', function () {
+          MIN_MS = 0; shown = 1; exiting = true; el.classList.add('is-quick'); fade()
+        })
         var smooth = function (x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x) }
         function render(p) {
           var pct = Math.round(p * 100)
@@ -408,7 +473,7 @@
               exiting = true
               frac.decode = 1; frac.compile = 1
               errEl.hidden = true
-              setTimeout(fade, Math.max(1200, MIN_MS - performance.now() + 600)) // never wait on frames forever (e.g. a hidden tab)
+              setTimeout(fade, Math.max(returning || MIN_MS === 0 ? 0 : 850, MIN_MS - performance.now() + 350)) // never wait on frames forever (e.g. a hidden tab)
             })
             return boot._done
           }

@@ -1,11 +1,10 @@
-// M5 · Footer (DESIGN.md §7): photo and clip credits with links (CC BY-SA; "Cropped and colour-graded; adaptations
-// CC BY-SA"), the typefaces' SIL Open Font Licence links, the sample-data notice, and Back to top (travel ease).
-// A direct child of #root after <main> (F's CSS lifts it above the fixed canvas).
-import { useRef } from 'react'
+// M5 · Clean editorial Footer: single row navigation, pure sports-photo clipped URJA wordmark centerpiece, and credits.
+import { useRef, useState } from 'react'
 import { store } from '../core/store'
 import { CREDITS } from '../core/content'
-import { Mark, travelToId } from '../chrome/Header'
+import { toChapter, travelToId } from '../chrome/Header'
 import { useReveal, reveal, waveAt } from './Record'
+import { ERA_LETTERS } from './FooterSportsArt'
 
 const FONTS = [
   { name: 'Barlow Condensed', file: '/fonts/BARLOW-LICENSE.txt' },
@@ -18,28 +17,49 @@ const FONTS = [
 export function Footer() {
   const brand = useRef<HTMLDivElement>(null)
   const word = useRef<HTMLSpanElement>(null)
-  const tag = useRef<HTMLParagraphElement>(null)
-  // the wordmark rises out of its mask, the tagline follows on the wave (scrubbed; reduced motion: opacity only)
+  const letters = useRef<(HTMLSpanElement | null)[]>([])
+  const [activeEra, setActiveEra] = useState<number | null>(null)
+
   useReveal(brand, r => {
-    const reduced = store.flags.reduced, a = reveal(waveAt(r, 0, 2, .25)), b = reveal(waveAt(r, 1, 2, .25))
+    const reduced = store.flags.reduced, a = reveal(waveAt(r, 0, 2, .25))
     if (word.current) {
       word.current.style.transform = reduced ? 'none' : `translate3d(0, ${((1 - a) * 104).toFixed(2)}%, 0)`
       word.current.style.opacity = reduced ? a.toFixed(3) : '1'
     }
-    if (tag.current) {
-      tag.current.style.opacity = b.toFixed(3)
-      tag.current.style.transform = reduced ? 'none' : `translate3d(0, ${((1 - b) * 16).toFixed(2)}px, 0)`
-    }
   }, 'top 66%')
+
+  const onWordMove = (e: React.PointerEvent<HTMLHeadingElement>) => {
+    if (store.flags.reduced || e.pointerType !== 'mouse') return
+    for (const sp of letters.current) {
+      if (!sp) continue
+      const r = sp.getBoundingClientRect()
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2
+      const dx = e.clientX - cx, dy = e.clientY - cy
+      const dist = Math.hypot(dx, dy)
+      const k = Math.max(0, 1 - dist / 280)
+      const tx = (-dx * 0.08 * k).toFixed(2)
+      const ty = (-22 * k - dy * 0.04 * k).toFixed(2)
+      const rot = ((dx / 180) * 5 * k).toFixed(2)
+      sp.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg) scale(${(1 + 0.06 * k).toFixed(3)})`
+    }
+  }
+  const onWordLeave = () => {
+    for (const sp of letters.current) {
+      if (sp) sp.style.transform = ''
+    }
+    setActiveEra(null)
+  }
+
   const top = () => {
     const first = document.getElementById('wall-slider') ?? document.querySelector<HTMLElement>('.hdr__brand')
     travelToId('top', { focus: first })
   }
+
   return (
     <footer id="credits" className="foot" aria-labelledby="foot-h">
       <div className="foot__in">
         <div className="foot__row">
-          <p className="foot__line">See you at the ground.<br /><em>Four eras, one festival.</em></p>
+          <p className="foot__line">See you at the ground.<br /><em>Thapar Institute, Patiala.</em></p>
           <nav className="foot__nav" aria-label="Footer">
             {[['/events', 'Events'], ['/gallery', 'Gallery'], ['/team', 'Team'], ['/faq', 'FAQs'], ['/contact', 'Contact'], ['/register', 'Register'], ['/privacy', 'Privacy']].map(([h, l]) =>
               <a key={h} href={h}>{l}</a>)}
@@ -50,13 +70,41 @@ export function Footer() {
         </div>
 
         <div className="foot__brand" ref={brand}>
-          <h2 id="foot-h" className="foot__word"><span className="foot__mask"><span ref={word}>URJA</span></span></h2>
-          <p className="foot__tag" ref={tag}><Mark className="foot__mark" /> 2027 · The Evolution of Indian Sports</p>
+          <div className="foot__arena">
+            <h2
+              id="foot-h"
+              className="foot__word"
+              onPointerMove={onWordMove}
+              onPointerLeave={onWordLeave}
+              aria-label="URJA"
+            >
+              <span className="foot__mask">
+                <span ref={word} className="foot__letters">
+                  {ERA_LETTERS.map((era, idx) => (
+                    <span
+                      key={era.ch}
+                      ref={el => { letters.current[idx] = el }}
+                      className={`foot__ch foot__ch--${idx}` + (activeEra === idx ? ' is-lit' : '')}
+                      style={{
+                        backgroundImage: `url(${era.photo})`,
+                        backgroundPosition: era.pos,
+                      }}
+                      onMouseEnter={() => setActiveEra(idx)}
+                      onClick={() => toChapter(era.n)}
+                      title={`${era.era} · ${era.sport}`}
+                    >
+                      {era.ch}
+                    </span>
+                  ))}
+                </span>
+              </span>
+            </h2>
+          </div>
         </div>
 
         <div className="foot__base">
-          <span>URJA 2027 · College sports festival</span>
-          <span>Demo · scores, picks and the pass are sample data</span>
+          <span>URJA 2027 · Thapar Institute, Patiala</span>
+          <span>Demo · sample data</span>
           <details className="foot__credits">
             <summary>Credits &amp; licences</summary>
             <div className="foot__cols">

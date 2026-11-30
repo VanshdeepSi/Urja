@@ -62,8 +62,11 @@ async function onCredential({ credential }: { credential: string }) {
     alert('Sign-in did not go through. Please try again.')
   }
 }
-/** Renders Google's own sign-in button into `el` (its look is Google's; we pick the dark pill). */
+/** Renders Google's own sign-in button into `el` on authorized production origins; skips silently on local dev to keep console clean. */
 export async function renderSignIn(el: HTMLElement, text: 'signin_with' | 'continue_with' = 'signin_with') {
+  const host = typeof location !== 'undefined' ? location.hostname : ''
+  const allowed = host === 'urja.athrv.dev' || host === 'urja.thapar.edu' || import.meta.env.VITE_ENABLE_GIS === '1'
+  if (!allowed) { el.innerHTML = ''; return }
   await loadGis()
   el.innerHTML = ''
   window.google!.accounts.id.renderButton(el, { theme: 'filled_black', shape: 'pill', size: 'large', text, logo_alignment: 'left' })

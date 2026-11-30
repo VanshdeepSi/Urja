@@ -104,7 +104,7 @@ function Motif({ id }: { id: string }) {
 function Media({ s, sizes, className = '' }: { s: Sport; sizes: string; className?: string }) {
   if (s.photo != null) return (
     <span className={'ev-media ' + className}>
-      <img src={photo(s.photo, 'sm')} srcSet={srcSet(s.photo)} sizes={sizes} alt="" loading="lazy" decoding="async" />
+      <img src={photo(s.photo, 'sm')} srcSet={srcSet(s.photo)} sizes={sizes} width={400} height={500} alt="" loading="lazy" decoding="async" />
     </span>
   )
   return (
@@ -547,10 +547,10 @@ export default function Events() {
                 </button>
               ))}
             </div>
-            <label className="ev-search">
+            <label className="ev-search" htmlFor="ev-q">
               <span className="sr-only">Search sports</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="2" /></svg>
-              <input type="search" placeholder="Search sport, venue, challenge" value={query} onChange={e => search(e.target.value)}
+              <input id="ev-q" aria-label="Search sports" type="search" placeholder="Search sport, venue, challenge" value={query} onChange={e => search(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Escape' && query) { e.preventDefault(); search('') } }} autoComplete="off" spellCheck={false} />
               {query && (
                 <button type="button" className="ev-search__clear" onClick={() => search('')} aria-label="Clear search">
@@ -582,7 +582,7 @@ export default function Events() {
             <ul>
               {ALSO.map(a => (
                 <li key={a.id} className="ev-also__item">
-                  <img src={photo(a.photo, 'sm')} alt="" loading="lazy" decoding="async" />
+                  <img src={photo(a.photo, 'sm')} width={112} height={112} alt="" loading="lazy" decoding="async" />
                   <span><b>{a.name}</b><em>{a.blurb}</em></span>
                 </li>
               ))}
@@ -596,8 +596,8 @@ export default function Events() {
 
       <section className="ev-cta" aria-labelledby="cta-h">
         <div className="ev-cta__media" aria-hidden="true">
-          <img src={photo(1)} alt="" loading="lazy" decoding="async" />
-          <img src={photo(12)} alt="" loading="lazy" decoding="async" />
+          <img src={photo(1)} width={1600} height={1067} alt="" loading="lazy" decoding="async" />
+          <img src={photo(12)} width={1600} height={1067} alt="" loading="lazy" decoding="async" />
         </div>
         <div className="wrap ev-cta__in reveal">
           <h2 id="cta-h" className="ev-cta__h">Your game.<br />Your <span className="ev-serif">arena.</span></h2>

@@ -1,5 +1,6 @@
-// Shared footer for the inner pages: same design as the home footer (sections.css .foot) with page links.
-import { Mark } from './SiteHeader'
+// Shared minimal footer for inner pages: crisp navigation, sports-photo clipped URJA centerpiece, and credits.
+import { useRef, useState } from 'react'
+import { ERA_LETTERS } from '../sections/FooterSportsArt'
 import { FEST, NAV, REGISTER } from './data'
 
 const CREDITS = [
@@ -10,13 +11,31 @@ const CREDITS = [
 ] as const
 
 export function SiteFooter() {
+  const letters = useRef<(HTMLSpanElement | null)[]>([])
+  const [activeEra, setActiveEra] = useState<number | null>(null)
+
+  const onWordMove = (e: React.PointerEvent<HTMLHeadingElement>) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || e.pointerType !== 'mouse') return
+    for (const sp of letters.current) {
+      if (!sp) continue
+      const r = sp.getBoundingClientRect()
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2)
+      const k = Math.max(0, 1 - Math.hypot(dx, dy) / 280)
+      sp.style.transform = `translate3d(${(-dx * 0.08 * k).toFixed(2)}px, ${(-22 * k - dy * 0.04 * k).toFixed(2)}px, 0) rotate(${((dx / 180) * 5 * k).toFixed(2)}deg) scale(${(1 + 0.06 * k).toFixed(3)})`
+    }
+  }
+  const onWordLeave = () => {
+    for (const sp of letters.current) if (sp) sp.style.transform = ''
+    setActiveEra(null)
+  }
+
   return (
     <footer className="foot" aria-labelledby="foot-h">
       <div className="foot__in">
         <div className="foot__row">
           <p className="foot__line">See you at the ground.<br /><em>{FEST.host}, {FEST.city}.</em></p>
           <nav className="foot__nav" aria-label="Footer">
-            {[...NAV, REGISTER].map(p => <a key={p.id} href={p.href}>{p.label}</a>)}
+            {[...NAV.filter(p => p.id !== 'home'), REGISTER].map(p => <a key={p.id} href={p.href}>{p.label}</a>)}
             <a href="/privacy">Privacy</a>
           </nav>
           <button type="button" className="foot__up" aria-label="Back to top"
@@ -24,10 +43,40 @@ export function SiteFooter() {
             <span aria-hidden="true">↑</span>
           </button>
         </div>
+
         <div className="foot__brand">
-          <h2 id="foot-h" className="foot__word"><span className="foot__mask"><span>URJA</span></span></h2>
-          <p className="foot__tag"><Mark className="foot__mark" /> 2027 · {FEST.tagline}</p>
+          <div className="foot__arena">
+            <h2
+              id="foot-h"
+              className="foot__word"
+              onPointerMove={onWordMove}
+              onPointerLeave={onWordLeave}
+              aria-label="URJA"
+            >
+              <span className="foot__mask">
+                <span className="foot__letters">
+                  {ERA_LETTERS.map((era, idx) => (
+                    <span
+                      key={era.ch}
+                      ref={el => { letters.current[idx] = el }}
+                      className={`foot__ch foot__ch--${idx}` + (activeEra === idx ? ' is-lit' : '')}
+                      style={{
+                        backgroundImage: `url(${era.photo})`,
+                        backgroundPosition: era.pos,
+                      }}
+                      onMouseEnter={() => setActiveEra(idx)}
+                      onClick={() => window.location.assign(`/#${era.id}`)}
+                      title={`${era.era} · ${era.sport}`}
+                    >
+                      {era.ch}
+                    </span>
+                  ))}
+                </span>
+              </span>
+            </h2>
+          </div>
         </div>
+
         <div className="foot__base">
           <span className="foot__contact">{FEST.email} · {FEST.phone}</span>
           <span>{FEST.host}</span>
