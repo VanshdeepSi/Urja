@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- URJA splash: the TV loader's outer black, so the native splash hands off to the loader without a flash -->
+    <color name="urja_splash">#050404</color>
+</resources>
