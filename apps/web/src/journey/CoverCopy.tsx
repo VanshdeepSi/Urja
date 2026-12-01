@@ -8,9 +8,10 @@ import { addSystem } from '../core/loop'
 import { on } from '../core/events'
 import { assets } from '../core/assets'
 import { clamp } from '../core/math'
-import { COVER, ERAS } from '../core/content'
+import { COVER } from '../core/content'
 import { UrjaLogo } from '../chrome/UrjaLogo'
-import { travelToId, toChapter } from '../chrome/Header'
+import { travelToId } from '../chrome/Header'
+import { handleRouteClick } from '../chrome/routeTransition'
 import { Reveal, MASK, FADE, RUBBER_PX, fade, stepFade } from './flip'
 
 const EXIT = 0.42
@@ -36,7 +37,6 @@ export function CoverCopy() {
       items.add(el.querySelector<HTMLElement>('.jr-cover__logo'), FADE)
       el.querySelectorAll<HTMLElement>('.jr-cover__pre > .jr-mask__in, .jr-cover__big > .jr-mask__in').forEach(l => items!.add(l, MASK))
       items.add(el.querySelector<HTMLElement>('.jr-cover__acts'), FADE)
-      items.add(el.querySelector<HTMLElement>('.jr-cover__eras'), FADE)
       items.add(el.querySelector<HTMLElement>('.jr-hint'), FADE)
       lastPin = lastPout = NaN
     }
@@ -105,23 +105,7 @@ export function CoverCopy() {
           <span>Explore TIET grounds</span>
           <span className="jr-btn__arrow" aria-hidden="true">→</span>
         </a>
-        <a className="jr-btn" href="/register">Register interest</a>
-      </div>
-      <div className="jr-cover__eras" role="group" aria-label="Jump to any era chapter">
-        {ERAS.map(e => (
-          <button
-            key={e.id}
-            type="button"
-            className="jr-cover__era"
-            onMouseEnter={() => root.current?.closest('.stage__sticky')?.setAttribute('data-era', String(e.n))}
-            onMouseLeave={() => root.current?.closest('.stage__sticky')?.removeAttribute('data-era')}
-            onFocus={() => root.current?.closest('.stage__sticky')?.setAttribute('data-era', String(e.n))}
-            onBlur={() => root.current?.closest('.stage__sticky')?.removeAttribute('data-era')}
-            onClick={() => toChapter(e.n)}
-          >
-            <span>0{e.n}</span> {e.name}
-          </button>
-        ))}
+        <a className="jr-btn" href="/register" onClick={handleRouteClick('/register')}>Enter URJA ’27</a>
       </div>
       <p className="jr-hint">
         <span className="jr-hint__rule" aria-hidden="true"><i /></span>

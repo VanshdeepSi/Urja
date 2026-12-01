@@ -29,7 +29,7 @@ export const ERAS: Era[] = [
 ]
 export const COVER = { kicker: 'URJA 2027 · College sports festival', title: 'The Evolution of Indian Sports', backdrop: 'URJA',
   hint: { desktop: 'Scroll, or drag the wall', phone: 'Swipe the wall, or scroll' } }
-export const LIVE = { home: 'Raiders', away: 'Bulls', score: [21, 18], venue: 'Indoor court', clip: '/media/kabaddi.mp4', poster: '/media/kabaddi.webp' }
+export const LIVE = { home: 'Raiders', away: 'Bulls', score: [21, 18], venue: 'Indoor court', clip: '/media/urja26-highlight.mp4', poster: '/media/urja26-highlight.webp' }
 export const FIXTURES = {
   today: [{ time: '15:30', sport: 'Hockey', stage: 'Semifinal', home: 'Falcons', away: 'Titans', venue: 'Main ground', predict: true },
           { time: '16:15', sport: 'Kabaddi', stage: 'Group round', venue: 'Indoor court' },
@@ -40,7 +40,7 @@ export const FACTS = [ERAS[1].records[0], ERAS[0].records[0], ERAS[2].records[0]
 const CC = (v: string) => `https://creativecommons.org/licenses/by-sa/${v}/`, WM = 'https://commons.wikimedia.org/wiki/File:'
 export const CREDITS = [['AADI', 'Kushti.jpg', 'Artoffabhi', '4.0'], ['VIRASAT', 'Sadugudu sadugude.jpg', 'Arivazhagan89', '3.0'],
   ['UDAAN', '2015 CWC I v UAE 02-28 Kohli (10).JPG', 'Bahnfrend', '4.0'],
-  ['VIJAY', 'Neeraj Chopra Of India In Action 2.jpg', 'Athletics Federation of India', '4.0'], ['Clip', 'Kabaddi-japan-2015-10-4.webm', 'Nesnad', '4.0'],
+  ['VIJAY', 'Neeraj Chopra Of India In Action 2.jpg', 'Athletics Federation of India', '4.0'],
 ].map(([era, work, by, v]) => ({ era, work, by, licence: `CC BY-SA ${v}`, licenceUrl: CC(v), source: WM + work.replaceAll(' ', '_') }))
 export const MARK_PATHS = ['M6 24h5l5-12h-5z', 'M13 27h5l7-21h-5z', 'M20 23h5l5-13h-5z'] // three forward-leaning strokes
 

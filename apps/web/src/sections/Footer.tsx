@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { store } from '../core/store'
 import { CREDITS } from '../core/content'
 import { toChapter, travelToId } from '../chrome/Header'
+import { handleRouteClick } from '../chrome/routeTransition'
 import { useReveal, reveal, waveAt } from './Record'
 import { ERA_LETTERS } from './FooterSportsArt'
 
@@ -17,7 +18,7 @@ const FONTS = [
 export function Footer() {
   const brand = useRef<HTMLDivElement>(null)
   const word = useRef<HTMLSpanElement>(null)
-  const letters = useRef<(HTMLSpanElement | null)[]>([])
+  const letters = useRef<(HTMLAnchorElement | null)[]>([])
   const [activeEra, setActiveEra] = useState<number | null>(null)
 
   useReveal(brand, r => {
@@ -30,8 +31,9 @@ export function Footer() {
 
   const onWordMove = (e: React.PointerEvent<HTMLHeadingElement>) => {
     if (store.flags.reduced || e.pointerType !== 'mouse') return
-    for (const sp of letters.current) {
-      if (!sp) continue
+    letters.current.forEach((sp, idx) => {
+      if (!sp) return
+      const era = ERA_LETTERS[idx]
       const r = sp.getBoundingClientRect()
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2
       const dx = e.clientX - cx, dy = e.clientY - cy
@@ -41,12 +43,17 @@ export function Footer() {
       const ty = (-22 * k - dy * 0.04 * k).toFixed(2)
       const rot = ((dx / 180) * 5 * k).toFixed(2)
       sp.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg) scale(${(1 + 0.06 * k).toFixed(3)})`
-    }
+      const nx = Math.max(-1, Math.min(1, dx / Math.max(1, r.width * 0.5)))
+      const ny = Math.max(-1, Math.min(1, dy / Math.max(1, r.height * 0.5)))
+      sp.style.backgroundPosition = `${(era.bx + nx * 8 * k).toFixed(1)}% ${(era.by + ny * 8 * k).toFixed(1)}%`
+    })
   }
   const onWordLeave = () => {
-    for (const sp of letters.current) {
-      if (sp) sp.style.transform = ''
-    }
+    letters.current.forEach((sp, idx) => {
+      if (!sp) return
+      sp.style.transform = ''
+      sp.style.backgroundPosition = ERA_LETTERS[idx].pos
+    })
     setActiveEra(null)
   }
 
@@ -61,8 +68,8 @@ export function Footer() {
         <div className="foot__row">
           <p className="foot__line">See you at the ground.<br /><em>Thapar Institute, Patiala.</em></p>
           <nav className="foot__nav" aria-label="Footer">
-            {[['/events', 'Events'], ['/gallery', 'Gallery'], ['/team', 'Team'], ['/faq', 'FAQs'], ['/contact', 'Contact'], ['/register', 'Register'], ['/privacy', 'Privacy']].map(([h, l]) =>
-              <a key={h} href={h}>{l}</a>)}
+            {[['/events', 'Events'], ['/map', 'Campus Map'], ['/gallery', 'Gallery'], ['/team', 'Team'], ['/faq', 'FAQs'], ['/contact', 'Contact'], ['/register', 'Register'], ['/privacy', 'Privacy']].map(([h, l]) =>
+              <a key={h} href={h} onClick={handleRouteClick(h)}>{l}</a>)}
           </nav>
           <button type="button" className="foot__up" onClick={top} aria-label="Back to top">
             <span aria-hidden="true">↑</span>
@@ -81,8 +88,9 @@ export function Footer() {
               <span className="foot__mask">
                 <span ref={word} className="foot__letters">
                   {ERA_LETTERS.map((era, idx) => (
-                    <span
+                    <a
                       key={era.ch}
+                      href={'#' + era.id}
                       ref={el => { letters.current[idx] = el }}
                       className={`foot__ch foot__ch--${idx}` + (activeEra === idx ? ' is-lit' : '')}
                       style={{
@@ -90,11 +98,12 @@ export function Footer() {
                         backgroundPosition: era.pos,
                       }}
                       onMouseEnter={() => setActiveEra(idx)}
-                      onClick={() => toChapter(era.n)}
+                      onClick={e => { e.preventDefault(); toChapter(era.n) }}
                       title={`${era.era} · ${era.sport}`}
+                      aria-label={`Jump to ${era.era} chapter: ${era.sport}`}
                     >
                       {era.ch}
-                    </span>
+                    </a>
                   ))}
                 </span>
               </span>
@@ -103,8 +112,19 @@ export function Footer() {
         </div>
 
         <div className="foot__base">
-          <span>URJA 2027 · Thapar Institute, Patiala</span>
-          <span>Demo · sample data</span>
+          <span>URJA 2027 · Dates TBA · Thapar Institute, Patiala</span>
+          <div className="foot__social" aria-label="URJA social channels">
+            <a className="foot__slink" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram · channel TBA">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
+            <a className="foot__slink" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube · channel TBA">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2.5" y="5" width="19" height="14" rx="4" /><polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
+          </div>
           <details className="foot__credits">
             <summary>Credits &amp; licences</summary>
             <div className="foot__cols">

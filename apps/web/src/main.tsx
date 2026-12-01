@@ -9,7 +9,8 @@ import { initView } from './core/layout'
 import { probeGL, initQuality } from './core/quality'
 import { initScroll, goto } from './core/scroll'
 import { startLoop, registerEases, debugSnapshot, addSystem } from './core/loop'
-import { bootSequence } from './core/assets'
+import { assets, bootSequence } from './core/assets'
+import { playArrivalWipe } from './chrome/routeTransition'
 import { App } from './App'
 
 const f = store.flags
@@ -30,4 +31,7 @@ window.__urja = { ...window.__urja, store, goto, debug: debugSnapshot }
 if (params.debug) window.__urja.addSystem = addSystem
 
 createRoot(document.getElementById('root')!).render(<App />)
+void assets.ready.then(() => {
+  requestAnimationFrame(playArrivalWipe)
+})
 void bootSequence()

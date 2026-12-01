@@ -3,8 +3,8 @@
 @font-face { font-family: 'Barlow Condensed'; src: url(/fonts/barlow-condensed-800.woff2) format('woff2'); font-weight: 800; font-display: swap }
 @font-face { font-family: 'DM Sans'; src: url(/fonts/dm-sans.woff2) format('woff2'); font-weight: 100 1000; font-display: swap }
 @font-face { font-family: 'Instrument Serif'; src: url(/fonts/instrument-serif-italic.woff2) format('woff2'); font-style: italic; font-weight: 400; font-display: swap }
-@font-face { font-family: 'Archivo Black'; src: url(/fonts/ArchivoBlack.ttf) format('truetype'); font-weight: 400 900; font-display: swap }
-@font-face { font-family: 'IBM Plex Mono'; src: url(/fonts/PlexMono.ttf) format('truetype'); font-weight: 400 700; font-display: swap }
+@font-face { font-family: 'Archivo Black'; src: url(/fonts/ArchivoBlack.woff2) format('woff2'); font-weight: 400 900; font-display: swap }
+@font-face { font-family: 'IBM Plex Mono'; src: url(/fonts/PlexMono.woff2) format('woff2'); font-weight: 400 700; font-display: swap }
 :root {
   --ink-rgb: 14 12 11; --paper-rgb: 243 236 222; --accent-rgb: 217 115 59;
   --ink: rgb(var(--ink-rgb)); --paper: rgb(var(--paper-rgb)); --accent: rgb(var(--accent-rgb));
@@ -112,6 +112,7 @@ body { background: var(--ink) }
 /* ---- colour system: each page wears one of the era colours (solid tokens, zero violet/gradient slop) ---- */
 :root { --c-clay: 217 115 59; --c-indigo: 124 127 230; --c-blue: 91 155 242; --c-gold: 227 172 79; --c-rose: 217 83 106 }
 body[data-page='events'] { --accent-rgb: var(--c-blue) }
+body[data-page='map'] { --accent-rgb: var(--c-clay) }
 body[data-page='gallery'] { --accent-rgb: var(--c-rose) }
 body[data-page='team'] { --accent-rgb: var(--c-indigo) }
 body[data-page='faq'] { --accent-rgb: var(--c-gold) }

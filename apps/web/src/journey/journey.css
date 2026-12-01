@@ -81,22 +81,8 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
   font-size: 1em; color: var(--paper);
 }
 .jr-cover__acts {
-  display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 18px; pointer-events: auto;
+  display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 20px; pointer-events: auto;
 }
-.jr-cover__eras {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; pointer-events: auto;
-}
-.jr-cover.is-off .jr-cover__eras { pointer-events: none }
-.jr-cover__era {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 6px;
-  border: 1px solid rgb(var(--paper-rgb) / .16); background: rgb(11 9 8 / .62); color: rgb(var(--paper-rgb) / .84);
-  font-family: var(--f-mono); font-size: .75rem; letter-spacing: .07em; text-transform: uppercase; cursor: pointer;
-  transition: border-color .2s, background-color .2s, color .2s, transform .2s;
-}
-.jr-cover__era span { color: var(--accent); font-weight: 700 }
-.jr-cover__era:hover { border-color: var(--accent); background: rgb(var(--accent-rgb) / .16); color: var(--paper); transform: translateY(-1px) }
-.jr-cover__era:focus-visible { outline: var(--ring); outline-offset: 2px }
-@media (max-width: 767px) { .jr-cover__eras { display: none } }
 .jr-hint {
   display: flex; align-items: center; gap: 14px; margin: 1.25rem 0 0; color: var(--muted);
 }

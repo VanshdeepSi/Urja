@@ -2,7 +2,9 @@
 // Uses only verified campus venues, URJA '26 start times, Mid Match Madness challenges, and gallery photos from site/data.ts.
 import { useMemo, useState } from 'react'
 import { SPORTS, ALSO, photo, type Sport } from '../site/data'
+import { handleRouteClick } from '../chrome/routeTransition'
 import { SectionHead } from './Record'
+import { CampusBlueprint, CAMPUS_VENUES, venueForSport, type VenueId } from './CampusBlueprint'
 
 type ArenaFilter = 'all' | 'outdoor' | 'indoor' | 'madness'
 
@@ -49,6 +51,8 @@ function CourtBlueprint({ id }: { id: string }) {
 export function CampusArena() {
   const [filter, setFilter] = useState<ArenaFilter>('all')
   const [selectedId, setSelectedId] = useState<string>(SPORTS[1].id)
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
+  const [hoveredVenue, setHoveredVenue] = useState<VenueId | null>(null)
 
   const filteredSports = useMemo(() => {
     if (filter === 'outdoor') return SPORTS.filter(s => OUTDOOR_IDS.has(s.id))
@@ -113,7 +117,7 @@ export function CampusArena() {
             ['all', `All sports (${SPORTS.length})`],
             ['outdoor', 'Outdoor grounds (6)'],
             ['indoor', 'Indoor & range (3)'],
-            ['madness', 'Mid Match Madness (8)'],
+            ['madness', '8 Sports · 11 Challenges'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
@@ -128,27 +132,53 @@ export function CampusArena() {
         </div>
 
         <div className="arena__grid">
-          <div className="arena__list" role="tablist" aria-label="Thapar Institute sports grounds">
-            {filteredSports.map((s, idx) => {
-              const on = s.id === active.id
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  className={'arena__tab' + (on ? ' is-on' : '')}
-                  onClick={() => setSelectedId(s.id)}
-                >
-                  <span className="arena__idx">{String(idx + 1).padStart(2, '0')}</span>
-                  <span className="arena__tab-main">
-                    <span className="arena__tab-name">{s.name}</span>
-                    <span className="arena__tab-venue">{s.venue}</span>
-                  </span>
-                  <span className="arena__tab-time">{s.time}</span>
-                </button>
-              )
-            })}
+          <div className="arena__navcol">
+            <div className="arena__mapmini">
+              <div className="arena__maphead">
+                <span className="arena__mapk">Complex blueprint · {hoveredId ? SPORTS.find(s => s.id === hoveredId)?.venue : active.venue}</span>
+                <a className="arena__maplink" href="/map" onClick={handleRouteClick('/map')}>Open Full Campus Map →</a>
+              </div>
+              <CampusBlueprint
+                compact
+                categoryFilter={filter === 'outdoor' ? 'outdoor' : filter === 'indoor' ? 'indoor' : 'all'}
+                activeVenue={venueForSport(active.id)}
+                hoveredVenue={hoveredVenue ?? (hoveredId ? venueForSport(hoveredId) : null)}
+                onHoverVenue={setHoveredVenue}
+                onSelectVenue={vId => {
+                  const v = CAMPUS_VENUES.find(item => item.id === vId)
+                  const next = v?.sportIds.find(id => filteredSports.some(s => s.id === id)) ?? v?.sportIds[0]
+                  if (next) {
+                    if (!filteredSports.some(s => s.id === next)) setFilter('all')
+                    setSelectedId(next)
+                  }
+                }}
+              />
+            </div>
+
+            <div className="arena__list" role="tablist" aria-label="Thapar Institute sports grounds">
+              {filteredSports.map((s, idx) => {
+                const on = s.id === active.id
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    className={'arena__tab' + (on ? ' is-on' : '')}
+                    onClick={() => setSelectedId(s.id)}
+                    onMouseEnter={() => setHoveredId(s.id)}
+                    onMouseLeave={() => setHoveredId(prev => (prev === s.id ? null : prev))}
+                  >
+                    <span className="arena__idx">{String(idx + 1).padStart(2, '0')}</span>
+                    <span className="arena__tab-main">
+                      <span className="arena__tab-name">{s.name}</span>
+                      <span className="arena__tab-venue">{s.venue}</span>
+                    </span>
+                    <span className="arena__tab-time">{s.time}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           <article className="arena__card" role="tabpanel" aria-label={`${active.name} venue card`}>
@@ -195,11 +225,11 @@ export function CampusArena() {
               )}
 
               <div className="arena__actions">
-                <a className="btn btn--accent" href={`/register?sport=${encodeURIComponent(active.id)}`}>
+                <a className="btn btn--accent" href={`/register?sport=${encodeURIComponent(active.id)}`} onClick={handleRouteClick(`/register?sport=${encodeURIComponent(active.id)}`)}>
                   <span className="roll-lbl"><span>Register {active.name}</span><span aria-hidden="true">Register {active.name}</span></span>
                   <span className="btn__arrow" aria-hidden="true">→</span>
                 </a>
-                <a className="btn btn--ghost" href="/events">
+                <a className="btn btn--ghost" href="/events" onClick={handleRouteClick('/events')}>
                   All events &amp; schedule
                 </a>
               </div>

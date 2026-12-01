@@ -55,11 +55,12 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
 
   const pages: SpotlightItem[] = [
     { id: 'pg-events', group: 'Pages', title: 'Events & Day Schedule', meta: 'All 9 sports, full timeline & Mid Match Madness', href: '/events' },
+    { id: 'pg-map', group: 'Pages', title: 'Campus Map · Architectural Blueprint', meta: 'Interactive TIET Patiala venue map & drawers', href: '/map' },
     { id: 'pg-register', group: 'Pages', title: 'Register Your Interest', meta: '4-step TIET & guest pass builder', href: '/register' },
     { id: 'pg-gallery', group: 'Pages', title: 'Photo Archive', meta: 'Filterable URJA ’26 justified gallery', href: '/gallery' },
     { id: 'pg-team', group: 'Pages', title: 'Organising Crew', meta: '39 TIET coordinators across 5 teams', href: '/team' },
     { id: 'pg-faq', group: 'Pages', title: 'FAQs & Participant Guide', meta: 'Eligibility, travel, stay & rules', href: '/faq' },
-    { id: 'pg-contact', group: 'Pages', title: 'Contact & Campus Map', meta: 'Thapar Institute, Patiala · Write to URJA', href: '/contact' },
+    { id: 'pg-contact', group: 'Pages', title: 'Contact & Directions', meta: 'Thapar Institute, Patiala · Write to URJA', href: '/contact' },
   ]
 
   return [...hubs, ...sports, ...eras, ...pages]

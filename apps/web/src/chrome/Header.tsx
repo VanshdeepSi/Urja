@@ -16,6 +16,7 @@ import { PALETTES } from '../core/palette'
 import { DomSpring } from '../sections/Odometer'
 import { UrjaLogo } from './UrjaLogo'
 import { SpotlightFinder, ScorebugDock } from './SpotlightFinder'
+import { handleRouteClick } from './routeTransition'
 
 /** Fallback inline emblem (still used on stamp card canvas/SVG marks). */
 export function Mark({ className = '', title }: { className?: string; title?: string }) {
@@ -98,6 +99,7 @@ const NAV = [
 const PAGE_TABS: readonly { href: string; label: string; hash?: string; current?: boolean }[] = [
   { href: '#top', label: 'Home', hash: 'top', current: true },
   { href: '/events', label: 'Events' },
+  { href: '/map', label: 'Campus Map' },
   { href: '/gallery', label: 'Gallery' },
   { href: '/team', label: 'Team' },
   { href: '/faq', label: 'FAQs' },
@@ -333,7 +335,7 @@ export function Header() {
                     href={t.href}
                     ref={el => { links.current[i] = el }}
                     aria-current={t.current ? 'page' : undefined}
-                    onClick={t.hash ? go(t.hash) : undefined}
+                    onClick={t.hash ? go(t.hash) : handleRouteClick(t.href)}
                   >
                     {t.label}
                   </a>
@@ -353,7 +355,7 @@ export function Header() {
               <span className="hdr__spot-t">Search</span>
               <kbd className="hdr__kbd" aria-hidden="true">⌘K</kbd>
             </button>
-            <a className="hdr__cta" href="/register">
+            <a className="hdr__cta" href="/register" onClick={handleRouteClick('/register')}>
               <span className="roll-lbl"><span>Register</span><span aria-hidden="true">Register</span></span>
             </a>
             <button ref={menuBtn} type="button" className="hdr__menu" aria-haspopup="dialog" aria-expanded={open}
@@ -391,29 +393,43 @@ export function Header() {
               ))}
             </ul>
           </div>
-          <nav aria-label="Sections">
+          <nav aria-label="Pages">
             <ol className="menu__list">
               {[
                 { href: '/events', label: 'Events & Schedule' },
+                { href: '/map', label: 'Campus Map' },
                 { href: '/gallery', label: 'Gallery' },
                 { href: '/team', label: 'Team' },
                 { href: '/faq', label: 'FAQs' },
                 { href: '/contact', label: 'Contact' },
-                { href: '#match-desk', label: 'Live Match Desk (Home)', hash: 'match-desk' },
-                { href: '#campus', label: 'TIET Grounds (Home)', hash: 'campus' },
-                { href: '#predict', label: 'Predictions & Check-In (Home)', hash: 'predict' },
-                { href: '#pass', label: 'Fest Pass & Goodies (Home)', hash: 'pass' },
                 { href: '/register', label: 'Register' },
               ].map((t, i) => (
                 <li key={t.label} ref={el => { items.current[i + 2] = el }}>
-                  <a href={t.href} onClick={t.hash ? go(t.hash) : undefined}>
+                  <a href={t.href} onClick={handleRouteClick(t.href, () => closeMenu(null, true))}>
                     <span className="menu__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>{t.label}
                   </a>
                 </li>
               ))}
             </ol>
           </nav>
-          <p className="menu__note" ref={el => { items.current[11] = el }}>
+          <nav className="menu__subnav" aria-labelledby="menu-onpage">
+            <p className="menu__k menu__k--sub" id="menu-onpage" ref={el => { items.current[9] = el }}>On This Page</p>
+            <ol className="menu__list menu__list--sub">
+              {[
+                { href: '#match-desk', label: 'Live Match Desk', hash: 'match-desk' },
+                { href: '#campus', label: 'TIET Grounds', hash: 'campus' },
+                { href: '#predict', label: 'Predictions & Check-In', hash: 'predict' },
+                { href: '#pass', label: 'Fest Pass & Goodies', hash: 'pass' },
+              ].map((t, i) => (
+                <li key={t.label} ref={el => { items.current[i + 10] = el }}>
+                  <a href={t.href} onClick={go(t.hash)}>
+                    <span className="menu__n" aria-hidden="true">→</span>{t.label}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <p className="menu__note" ref={el => { items.current[14] = el }}>
             URJA 2027 · Thapar Institute, Patiala<br />Fixtures, picks and the pass are sample data · demo
           </p>
         </dialog>

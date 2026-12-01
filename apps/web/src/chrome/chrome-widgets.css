@@ -150,4 +150,55 @@
 @media (prefers-reduced-motion: reduce) {
   .spot[open] { animation: none }
   .dock__pill, .dock__act, .dock__roar, .spot__go { transition: none }
+  .slat-shutter { display: none }
+}
+
+/* ---- Bespoke 8-Slat 3D Shutter Route Transition (GPU-composited) ---- */
+.slat-shutter {
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+}
+.slat-shutter__slats {
+  position: absolute; inset: 0; display: flex;
+}
+.slat-shutter__slat {
+  flex: 1 1 0; height: 100%; transform-origin: 50% 50%; backface-visibility: hidden; will-change: transform;
+  background: #0B0908;
+  border-inline: 1px solid rgb(243 234 219 / .08);
+  transform: perspective(900px) rotateY(90deg) translateZ(0);
+  transition: transform 110ms cubic-bezier(.22, 1, .36, 1) calc(var(--i, 0) * 7ms);
+}
+.slat-shutter.is-closed .slat-shutter__slat {
+  transform: perspective(900px) rotateY(0deg) translateZ(0);
+}
+.slat-shutter.is-opening .slat-shutter__slat {
+  transform: perspective(900px) rotateY(-90deg) translateZ(0);
+  transition: transform 120ms cubic-bezier(.22, 1, .36, 1) calc(var(--i, 0) * 8ms);
+}
+.slat-shutter__flash {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px;
+  opacity: 0; transition: opacity 80ms ease;
+}
+.slat-shutter.is-flash .slat-shutter__flash { opacity: 1 }
+.slat-shutter__title {
+  font-family: var(--f-display); font-weight: 800; font-size: clamp(2.4rem, 6vw, 5.2rem); line-height: .9;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--shutter-accent, #E58A55);
+}
+.slat-shutter__logo {
+  position: relative; width: clamp(210px, 32vw, 380px); aspect-ratio: 1087 / 438;
+}
+.slat-shutter__letters,
+.slat-shutter__arrow--over {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block;
+}
+.slat-shutter__letters { z-index: 1 }
+.slat-shutter__arrow {
+  width: clamp(140px, 20vw, 240px); height: auto; display: block;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 115ms cubic-bezier(.22, 1, .36, 1);
+}
+.slat-shutter__arrow--over { width: 100%; z-index: 2 }
+.slat-shutter.is-flash .slat-shutter__arrow { clip-path: inset(0 0% 0 0) }
+.slat-shutter__sub {
+  font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .16em; text-transform: uppercase;
+  color: rgb(243 234 219 / .78);
 }

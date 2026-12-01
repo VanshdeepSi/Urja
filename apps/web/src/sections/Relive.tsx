@@ -5,6 +5,7 @@ import { store } from '../core/store'
 import { addSystem } from '../core/loop'
 import { getLenis } from '../core/scroll'
 import { GALLERY } from '../site/data'
+import { handleRouteClick } from '../chrome/routeTransition'
 
 const ROW_A = [1, 10, 15, 20, 3, 12, 23, 17]
 const ROW_B = [8, 13, 11, 16, 18, 2, 21, 22]
@@ -16,24 +17,32 @@ const metaOf = (n: number) => GALLERY.find(g => g.n === n) ?? { n, sport: 'URJA 
 export function Relive() {
   const a = useRef<HTMLDivElement>(null)
   const b = useRef<HTMLDivElement>(null)
-  const paused = useRef(false)
+  const pausedA = useRef(false)
+  const pausedB = useRef(false)
   const [openIdx, setOpenIdx] = useState<number | null>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
   const frames = [...ROW_A, ...ROW_B]
 
   useEffect(() => {
-    let x = 0, boost = 0
+    let xa = 0, xb = 0, boost = 0
     return addSystem('dom', (_t, dt) => {
       const sec = a.current?.closest('section')
-      if (!sec || store.flags.reduced || paused.current || openIdx !== null) return
+      if (!sec || store.flags.reduced || openIdx !== null) return
       const r = sec.getBoundingClientRect()
       if (r.bottom < 0 || r.top > innerHeight) return
       const v = Math.abs(getLenis()?.velocity ?? 0)
       boost += (Math.min(v, 60) * 2.4 - boost) * Math.min(1, dt * 6)
-      x += (24 + boost) * dt
-      const wa = (a.current!.scrollWidth / 2) || 1, wb = (b.current!.scrollWidth / 2) || 1
-      a.current!.style.transform = `translate3d(${(-(x % wa)).toFixed(2)}px,0,0)`
-      b.current!.style.transform = `translate3d(${((x % wb) - wb).toFixed(2)}px,0,0)`
+      const step = (24 + boost) * dt
+      if (!pausedA.current && a.current) {
+        xa += step
+        const wa = (a.current.scrollWidth / 2) || 1
+        a.current.style.transform = `translate3d(${(-(xa % wa)).toFixed(2)}px,0,0)`
+      }
+      if (!pausedB.current && b.current) {
+        xb += step
+        const wb = (b.current.scrollWidth / 2) || 1
+        b.current.style.transform = `translate3d(${((xb % wb) - wb).toFixed(2)}px,0,0)`
+      }
     }, 'relive')
   }, [openIdx])
 
@@ -49,11 +58,11 @@ export function Relive() {
     return () => window.removeEventListener('keydown', onKey)
   }, [openIdx, frames.length])
 
-  const strip = (ns: number[], ref: React.RefObject<HTMLDivElement | null>, offset: number) => (
+  const strip = (ns: number[], ref: React.RefObject<HTMLDivElement | null>, offset: number, pauseRef: React.MutableRefObject<boolean>) => (
     <div
       className="rl__row"
-      onMouseEnter={() => { paused.current = true }}
-      onMouseLeave={() => { paused.current = false }}
+      onMouseEnter={() => { pauseRef.current = true }}
+      onMouseLeave={() => { pauseRef.current = false }}
     >
       <div className="rl__track" ref={ref}>
         {[...ns, ...ns].map((n, i) => {
@@ -94,15 +103,15 @@ export function Relive() {
         <h2 id="relive-h" className="shead__h">Relive<br />the last edition</h2>
         <p className="shead__lede">Nine sports, floodlit nights and Mid Match Madness between games at Thapar Institute. Tap any photograph to inspect it full screen.</p>
         <div className="rl__ctas">
-          <a className="btn btn--accent" href="/events">
+          <a className="btn btn--accent" href="/events" onClick={handleRouteClick('/events')}>
             <span className="roll-lbl"><span>All events</span><span aria-hidden="true">All events</span></span>
             <span className="btn__arrow" aria-hidden="true">→</span>
           </a>
-          <a className="btn btn--ghost" href="/gallery">Open the gallery</a>
+          <a className="btn btn--ghost" href="/gallery" onClick={handleRouteClick('/gallery')}>Open the gallery</a>
         </div>
       </div>
-      {strip(ROW_A, a, 0)}
-      {strip(ROW_B, b, ROW_A.length)}
+      {strip(ROW_A, a, 0, pausedA)}
+      {strip(ROW_B, b, ROW_A.length, pausedB)}
 
       {cur && openIdx !== null && (
         <div className="rl-lb" role="dialog" aria-modal="true" aria-label={`${cur.sport}: ${cur.caption}`}>

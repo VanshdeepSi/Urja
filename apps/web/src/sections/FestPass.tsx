@@ -11,6 +11,28 @@ const TILT = [-9, 6, -4, 11]
 const KEY = 'urja27.demo.stamps'
 const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32)
 
+function hashHolder(holder: string): number {
+  const clean = (holder.trim() || 'URJA27-GUEST').toUpperCase()
+  let h = 2166136261
+  for (let i = 0; i < clean.length; i++) h = Math.imul(h ^ clean.charCodeAt(i), 16777619)
+  return h >>> 0
+}
+
+function passSerial(holder: string): string {
+  const num = (hashHolder(holder) % 9000) + 1000
+  return `TIET-URJA27-${String(num).padStart(4, '0')}`
+}
+
+function barcodeWidths(holder: string): number[] {
+  let h = hashHolder(holder) || 13579
+  const bars: number[] = []
+  for (let i = 0; i < 20; i++) {
+    h = Math.imul(h ^ (h >>> 13), 1597334677) >>> 0
+    bars.push((h % 3) + 1.5)
+  }
+  return bars
+}
+
 function loadStamps(): boolean[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || '[]')
@@ -53,6 +75,7 @@ export function FestPass() {
   const [stamps, setStamps] = useState<boolean[]>([false, false, false, false])
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [storyBusy, setStoryBusy] = useState(false)
   const nameId = useId()
   const idp = useId().replace(/:/g, '')
   const card = useRef<HTMLDivElement>(null)
@@ -138,7 +161,23 @@ export function FestPass() {
     finally { setBusy(false) }
   }
 
+  const downloadStory = async () => {
+    if (storyBusy) return
+    setStoryBusy(true)
+    try {
+      const blob = await renderStoryPng(name.trim(), stamps, idp)
+      const url = URL.createObjectURL(blob), a = document.createElement('a')
+      a.href = url; a.download = `urja-2027-story-${slug(name) || 'demo'}.png`
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 15000)
+      setNote('Downloaded 9:16 Instagram Story card · a demo, not a ticket')
+    } catch { setNote('Could not make the Story PNG in this browser. Try again.') }
+    finally { setStoryBusy(false) }
+  }
+
   const shown = name.trim()
+  const serial = passSerial(shown)
+  const bars = barcodeWidths(shown)
   return (
     <section id="pass" className="sec sec--pass" aria-labelledby="pass-h">
       <div className="sec__in pass">
@@ -161,6 +200,9 @@ export function FestPass() {
               <button type="button" className="btn btn--ghost" onClick={download} aria-busy={busy}>
                 Download PNG<span className="btn__arrow" aria-hidden="true">↓</span>
               </button>
+              <button type="button" className="btn btn--ghost" onClick={downloadStory} aria-busy={storyBusy}>
+                Download 9:16 Story<span className="btn__arrow" aria-hidden="true">↓</span>
+              </button>
               {count > 0 && <button type="button" className="pass__reset" onClick={reset}>Reset</button>}
             </div>
             <p className="pass__note" role="status">{note || 'Demo · stamps are saved on this device only.'}</p>
@@ -182,7 +224,7 @@ export function FestPass() {
                   <img className="scard__logo" src="/images/urja-logo-dark.png" width={520} height={210} alt="URJA" loading="lazy" decoding="async" />
                   <span>2027</span>
                 </span>
-                <span className="scard__kind">Fest pass · Demo — not a ticket</span>
+                <span className="scard__kind">Fest pass · Sample demo</span>
               </header>
               <div className="scard__name">
                 <span className="scard__k">Holder</span>
@@ -200,8 +242,20 @@ export function FestPass() {
                 ))}
               </div>
               <footer className="scard__foot">
-                <span className="scard__progress" aria-hidden="true">{[0, 1, 2, 3].map(k => <i key={k} className={stamps[k] ? 'on' : ''} />)}</span>
-                <span>{full ? 'Goodie unlocked · URJA wristband' : `${4 - count} more for the goodie`}</span>
+                <div className="scard__foot-l">
+                  <span className="scard__progress" aria-hidden="true">{[0, 1, 2, 3].map(k => <i key={k} className={stamps[k] ? 'on' : ''} />)}</span>
+                  <span>{full ? 'Goodie unlocked · URJA wristband' : `${4 - count} more for the goodie`}</span>
+                </div>
+                <div className="scard__cred" aria-label={`Pass credential ${serial}`}>
+                  <svg className="scard__barcode" viewBox="0 0 92 20" aria-hidden="true">
+                    {bars.reduce<{ x: number; nodes: React.JSX.Element[] }>((acc, w, idx) => {
+                      acc.nodes.push(<rect key={idx} x={acc.x} y="0" width={w} height="20" fill="currentColor" />)
+                      acc.x += w + (idx % 2 === 0 ? 1.8 : 2.6)
+                      return acc
+                    }, { x: 0, nodes: [] }).nodes}
+                  </svg>
+                  <span className="scard__serial">{serial}</span>
+                </div>
               </footer>
             </div>
             <div className="scard__done" aria-hidden="true">Complete</div>
@@ -214,31 +268,61 @@ export function FestPass() {
   )
 }
 
-/** Renders the card (with the Concept 1 dark-ink URJA logo + inked stamps) to a 1600×1000 PNG. */
-async function renderStampPng(name: string, stamps: boolean[], idp: string): Promise<Blob> {
-  const W = 1600, H = 1000, c = document.createElement('canvas')
-  c.width = W; c.height = H
-  const g = c.getContext('2d')!
-  await document.fonts.ready
-  g.fillStyle = '#141210'; g.fillRect(0, 0, W, H)
-  g.fillStyle = '#F1ECDC'; g.beginPath(); g.roundRect(80, 80, W - 160, H - 160, 22); g.fill()
-  g.fillStyle = '#E4DCC6'; g.fillRect(80, 80, 180, H - 160)
+/** Draws the horizontal stamp pass card inside `(ox, oy)` scaled uniformly from 1440×840 coordinates. */
+async function drawPassCard(
+  g: CanvasRenderingContext2D,
+  ox: number,
+  oy: number,
+  cw: number,
+  ch: number,
+  name: string,
+  stamps: boolean[],
+  idp: string,
+) {
+  const s = cw / 1440
+  const serial = passSerial(name)
+  const bars = barcodeWidths(name)
+
+  g.save()
+  g.translate(ox, oy)
+  g.scale(s, s)
+
+  g.fillStyle = '#F1ECDC'
+  g.beginPath()
+  g.roundRect(0, 0, 1440, 840, 22)
+  g.fill()
+  g.fillStyle = '#E4DCC6'
+  g.fillRect(0, 0, 180, 840)
 
   const logoImg = new Image()
   logoImg.src = '/images/urja-logo-dark.png'
   await logoImg.decode().catch(() => undefined)
   if (logoImg.complete && logoImg.naturalWidth > 0) {
-    g.drawImage(logoImg, 316, 120, 164, 66)
-    g.fillStyle = '#11160F'; g.font = '800 32px "Barlow Condensed"'; g.fillText('2027', 490, 174)
+    g.drawImage(logoImg, 236, 42, 164, 66)
+    g.fillStyle = '#11160F'; g.font = '800 32px "Barlow Condensed"'; g.fillText('2027', 410, 96)
   } else {
-    g.fillStyle = '#11160F'; g.font = '800 54px "Barlow Condensed"'; g.fillText('URJA 2027', 320, 175)
+    g.fillStyle = '#11160F'; g.font = '800 54px "Barlow Condensed"'; g.fillText('URJA 2027', 240, 96)
   }
   g.fillStyle = '#11160F'
-  g.font = '500 22px "IBM Plex Mono"'; g.fillText('FEST PASS · STAMP CARD · DEMO, NOT A TICKET', 320, 222)
-  g.font = '800 72px "Barlow Condensed"'; g.fillText((name || 'YOUR NAME').toUpperCase(), 320, 315)
+  g.font = '500 22px "IBM Plex Mono"'; g.fillText('FEST PASS · STAMP CARD · DEMO, NOT A TICKET', 240, 144)
+  g.font = '800 72px "Barlow Condensed"'; g.fillText((name || 'YOUR NAME').toUpperCase(), 240, 236)
+
+  // Barcode + credential serial on pass footer
+  g.fillStyle = '#11160F'
+  let bx = 1040
+  for (let i = 0; i < bars.length; i++) {
+    const bw = bars[i] * 3.1
+    g.fillRect(bx, 734, bw, 36)
+    bx += bw + (i % 2 === 0 ? 5.2 : 7.5)
+  }
+  g.font = '500 20px "IBM Plex Mono"'
+  g.fillText(serial, 1040, 796)
+  g.fillStyle = 'rgba(17,22,15,0.68)'
+  g.fillText(stamps.every(Boolean) ? 'GOODIE UNLOCKED · URJA WRISTBAND' : `${4 - stamps.filter(Boolean).length} MORE FOR GOODIE`, 240, 788)
+
   const svgs = document.querySelectorAll<SVGSVGElement>('.stamp__ink svg')
   for (let i = 0; i < 4; i++) {
-    const cx = 420 + i * 300, cy = 610
+    const cx = 340 + i * 300, cy = 530
     g.strokeStyle = 'rgba(17,22,15,.25)'; g.setLineDash([10, 8]); g.lineWidth = 3
     g.beginPath(); g.arc(cx, cy, 120, 0, Math.PI * 2); g.stroke(); g.setLineDash([])
     g.fillStyle = 'rgba(17,22,15,.35)'; g.font = '700 26px "Barlow Condensed"'; g.textAlign = 'center'
@@ -256,5 +340,69 @@ async function renderStampPng(name: string, stamps: boolean[], idp: string): Pro
     try { g.drawImage(img, -130, -130, 260, 260) } catch { /* fallback if font fails */ }
     g.restore()
   }
+  g.restore()
+  void ch
+}
+
+/** Renders the card (with the Concept 1 dark-ink URJA logo + inked stamps) to a 1600×1000 PNG. */
+async function renderStampPng(name: string, stamps: boolean[], idp: string): Promise<Blob> {
+  const W = 1600, H = 1000, c = document.createElement('canvas')
+  c.width = W; c.height = H
+  const g = c.getContext('2d')!
+  await document.fonts.ready
+  g.fillStyle = '#141210'; g.fillRect(0, 0, W, H)
+  await drawPassCard(g, 80, 80, W - 160, H - 160, name, stamps, idp)
+  return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('toBlob'))), 'image/png'))
+}
+
+/** Renders the stamped Fest Pass centered on a 1080×1920 9:16 dark Instagram Story canvas. */
+async function renderStoryPng(name: string, stamps: boolean[], idp: string): Promise<Blob> {
+  const W = 1080, H = 1920, c = document.createElement('canvas')
+  c.width = W; c.height = H
+  const g = c.getContext('2d')!
+  await document.fonts.ready
+
+  g.fillStyle = '#0B0908'
+  g.fillRect(0, 0, W, H)
+
+  // Subtle multi-era ambient glow behind the pass card
+  const glowA = g.createRadialGradient(340, 860, 40, 340, 860, 560)
+  glowA.addColorStop(0, 'rgba(217,115,59,0.22)')
+  glowA.addColorStop(0.55, 'rgba(124,127,230,0.12)')
+  glowA.addColorStop(1, 'rgba(11,9,8,0)')
+  g.fillStyle = glowA
+  g.fillRect(0, 0, W, H)
+
+  const glowB = g.createRadialGradient(780, 1080, 40, 780, 1080, 520)
+  glowB.addColorStop(0, 'rgba(227,172,79,0.18)')
+  glowB.addColorStop(1, 'rgba(11,9,8,0)')
+  g.fillStyle = glowB
+  g.fillRect(0, 0, W, H)
+
+  g.textAlign = 'center'
+  g.fillStyle = '#E58A55'
+  g.font = '500 24px "IBM Plex Mono"'
+  g.fillText('URJA 2027 · OFFICIAL FEST PASS', W / 2, 420)
+  g.fillStyle = '#F3EADB'
+  g.font = '800 62px "Barlow Condensed"'
+  g.fillText('COLLECT ALL FOUR ERAS', W / 2, 500)
+  g.textAlign = 'start'
+
+  const cardW = 940, cardH = (840 / 1440) * cardW
+  await drawPassCard(g, (W - cardW) / 2, (H - cardH) / 2 + 20, cardW, cardH, name, stamps, idp)
+
+  // Bottom 4-era bar + TIET Patiala signature
+  const barW = 420, barX = (W - barW) / 2, barY = 1520
+  const cols = ['#D9733B', '#7C7FE6', '#5B9BF2', '#E3AC4F']
+  cols.forEach((col, i) => {
+    g.fillStyle = col
+    g.fillRect(barX + (barW / 4) * i, barY, barW / 4 - 4, 6)
+  })
+  g.textAlign = 'center'
+  g.fillStyle = 'rgba(243,234,219,0.86)'
+  g.font = '500 26px "IBM Plex Mono"'
+  g.fillText('URJA 2027 · TIET PATIALA', W / 2, barY + 64)
+  g.textAlign = 'start'
+
   return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('toBlob'))), 'image/png'))
 }

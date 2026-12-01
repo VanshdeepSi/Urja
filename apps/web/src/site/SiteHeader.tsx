@@ -6,6 +6,7 @@ import { NAV, REGISTER } from './data'
 import { Account } from './Account'
 import { UrjaLogo } from '../chrome/UrjaLogo'
 import { SpotlightFinder } from '../chrome/SpotlightFinder'
+import { handleRouteClick } from '../chrome/routeTransition'
 
 export function Mark({ className = '' }: { className?: string }) {
   return (
@@ -51,13 +52,13 @@ export function SiteHeader({ current }: { current: string }) {
       <header className={'sh' + (solid ? ' is-solid' : '')}>
         <a className="skip" href="#main">Skip to content</a>
         <div className="sh__bar">
-          <a className="sh__brand" href="/" aria-label="URJA 2027 home">
+          <a className="sh__brand" href="/" onClick={handleRouteClick('/')} aria-label="URJA 2027 home">
             <UrjaLogo mode="nav" className="sh__logo" alt="URJA" />
             <span className="sh__year">2027</span>
           </a>
           <nav className="sh__nav" aria-label="Main">
             {INNER_TABS.map(p => (
-              <a key={p.id} href={p.href} aria-current={p.id === current ? 'page' : undefined}>{p.label}</a>
+              <a key={p.id} href={p.href} onClick={handleRouteClick(p.href)} aria-current={p.id === current ? 'page' : undefined}>{p.label}</a>
             ))}
           </nav>
           <div className="sh__right">
@@ -72,7 +73,7 @@ export function SiteHeader({ current }: { current: string }) {
               <kbd className="hdr__kbd" aria-hidden="true">⌘K</kbd>
             </button>
             <Account />
-            <a className={'sh__cta' + (current === 'register' ? ' is-on' : '')} href={REGISTER.href}>
+            <a className={'sh__cta' + (current === 'register' ? ' is-on' : '')} href={REGISTER.href} onClick={handleRouteClick(REGISTER.href)}>
               <span className="roll-lbl"><span>{REGISTER.label}</span><span aria-hidden="true">{REGISTER.label}</span></span>
             </a>
             <button ref={btn} type="button" className="sh__menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
@@ -95,7 +96,7 @@ export function SiteHeader({ current }: { current: string }) {
               { id: 'goodies', href: '/goodies', label: 'Fest Pass' },
               REGISTER,
             ].map((p, i) => (
-              <a key={p.id} href={p.href} aria-current={p.id === current ? 'page' : undefined} style={{ '--i': i } as React.CSSProperties}>
+              <a key={p.id} href={p.href} onClick={handleRouteClick(p.href, () => setOpen(false))} aria-current={p.id === current ? 'page' : undefined} style={{ '--i': i } as React.CSSProperties}>
                 <span>{String(i + 1).padStart(2, '0')}</span>{p.label}
               </a>
             ))}

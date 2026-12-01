@@ -21,11 +21,11 @@ interface Pick { fixture: FixtureId; winner: string | null; margin: Margin | nul
 interface Saved extends Pick { points: number; savedAt: string; demo: true; submitted: false }
 
 const HOCKEY = FIXTURES.today.find(f => f.predict) ?? FIXTURES.today[0]
-const PICKABLE: Record<FixtureId, { home: string; away: string; title: string; sub: string; unit: string }> = {
+const PICKABLE: Record<FixtureId, { home: string; away: string; title: string; sub: string; unit: string; split: [number, number] }> = {
   hockey: { home: HOCKEY.home ?? 'Home', away: HOCKEY.away ?? 'Away', title: `${HOCKEY.home} vs ${HOCKEY.away}`,
-    sub: `${HOCKEY.sport} · ${HOCKEY.time}`, unit: 'goals' },
+    sub: `${HOCKEY.sport} · ${HOCKEY.time}`, unit: 'goals', split: [64, 36] },
   kabaddi: { home: LIVE.home, away: LIVE.away, title: `${LIVE.home} vs ${LIVE.away}`,
-    sub: `Kabaddi · Live ${LIVE.score[0]}–${LIVE.score[1]}`, unit: 'points' },
+    sub: `Kabaddi · Live ${LIVE.score[0]}–${LIVE.score[1]}`, unit: 'points', split: [58, 42] },
 }
 const MARGINS: Margin[] = ['1', '2', '3', '4+']
 const MAX = RULES.winner + RULES.margin + RULES.checkin
@@ -156,6 +156,12 @@ export function Predictions() {
   const sideRoles = pick.fixture === 'hockey'
     ? [`Home · ${HOCKEY.venue}`, `Away · Challenger`]
     : [`Home · ${LIVE.venue}`, `Away · Challenger`]
+  const baseSplit = f.split
+  const lockShift = saved?.fixture === pick.fixture && saved.winner
+    ? (saved.winner === f.home ? 2 : -2)
+    : 0
+  const homeShare = baseSplit[0] + lockShift
+  const awayShare = 100 - homeShare
 
   return (
     <section id="predict" className="sec sec--predict" aria-labelledby="predict-h">
@@ -203,6 +209,17 @@ export function Predictions() {
               )
             })}
             <div className="faceoff__vs" aria-hidden="true"><span>vs</span><small>{meta}</small></div>
+          </div>
+
+          <div className="crowd-split" aria-label={`Crowd split: ${homeShare}% ${f.home}, ${awayShare}% ${f.away}`}>
+            <div className="crowd-split__labels">
+              <span className="crowd-split__side"><strong>{homeShare}%</strong> {f.home}</span>
+              <span className="crowd-split__k">{saved?.fixture === pick.fixture && saved.winner ? 'Consensus updated' : 'Crowd consensus · sample'}</span>
+              <span className="crowd-split__side crowd-split__side--r">{f.away} <strong>{awayShare}%</strong></span>
+            </div>
+            <div className="crowd-split__bar" aria-hidden="true">
+              <span className="crowd-split__fill" style={{ width: `${homeShare}%` }} />
+            </div>
           </div>
 
           <div className="slip">

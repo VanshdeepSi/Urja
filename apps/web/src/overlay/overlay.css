@@ -104,9 +104,23 @@
 }
 .throw-toast.is-on { opacity: 1 }
 
+.throw-target {
+  position: absolute; left: var(--wall-cx, 50%); top: calc(var(--wall-bottom, 70svh) + 18px); translate: -50% 0;
+  display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px;
+  background: rgb(var(--ink-rgb) / .84); border: 1px solid rgb(var(--accent-rgb) / .48);
+  font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / .86); pointer-events: none; animation: throw-in .35s var(--ease-reveal) both;
+}
+.throw-target__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
+.throw-target__k { color: rgb(var(--paper-rgb) / .56) }
+.throw-target strong { color: var(--accent); font-weight: 600 }
+@media (max-width: 767px) and (orientation: portrait) {
+  .throw-target { left: auto; right: 16px; top: calc(var(--wall-top, 12svh) + 10px); translate: none; padding: 5px 10px }
+}
+
 /* result (and the static record without WebGL): under the wall on desktop, a bottom sheet on phone */
 .throw-result {
-  position: absolute; left: var(--wall-cx, 50%); top: calc(var(--wall-bottom, 70svh) + 22px); width: min(var(--wall-w, 420px), 440px);
+  position: absolute; left: var(--wall-cx, 50%); top: calc(var(--wall-bottom, 70svh) + 22px); width: min(max(var(--wall-w, 460px), 560px), 92vw);
   translate: -50% 0; margin: 0; padding: 0; text-align: center; pointer-events: auto;
   animation: throw-in .55s var(--ease-reveal) both;
 }

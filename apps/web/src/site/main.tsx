@@ -8,10 +8,12 @@ import { lazy, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { SiteHeader } from './SiteHeader'
 import { SiteFooter } from './SiteFooter'
+import { playArrivalWipe } from '../chrome/routeTransition'
 
 const PAGES: Record<string, { title: string; C: React.LazyExoticComponent<() => React.JSX.Element> }> = {
   events: { title: 'Events', C: lazy(() => import('./pages/Events')) },
   schedule: { title: 'Events', C: lazy(() => import('./pages/Events')) },
+  map: { title: 'Campus Map', C: lazy(() => import('./pages/Map')) },
   gallery: { title: 'Gallery', C: lazy(() => import('./pages/Gallery')) },
   team: { title: 'Team', C: lazy(() => import('./pages/Team')) },
   faq: { title: 'FAQs', C: lazy(() => import('./pages/Faq')) },
@@ -38,3 +40,4 @@ function Site() {
 // mark the visit so Home, opened next from here, skips the loader and hero and lands on the match desk
 try { sessionStorage.setItem('urja27.fromPage', '1') } catch { /* private mode */ }
 createRoot(document.getElementById('root')!).render(<Site />)
+playArrivalWipe()
