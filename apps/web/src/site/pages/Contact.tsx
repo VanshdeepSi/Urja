@@ -133,7 +133,7 @@ function MessageForm() {
   }
 
   const field = (k: keyof F) => ({
-    id: `${uid}-${k}`, name: k, value: f[k], onChange: set(k), onBlur: blur(k),
+    name: k, value: f[k], onChange: set(k), onBlur: blur(k),
     'aria-invalid': show(k) ? true : undefined,
     'aria-describedby': [show(k) ? `${uid}-${k}-err` : '', k === 'message' ? `${uid}-message-hint` : ''].filter(Boolean).join(' ') || undefined,
   })
@@ -157,18 +157,18 @@ function MessageForm() {
       <div className="ct-row">
         <div className={'ct-field' + (show('name') ? ' is-bad' : '')}>
           <label htmlFor={`${uid}-name`}>Your name</label>
-          <input {...field('name')} type="text" autoComplete="name" />
+          <input id={`${uid}-name`} aria-label="Your name" {...field('name')} type="text" autoComplete="name" />
           {err('name')}
         </div>
         <div className={'ct-field' + (show('email') ? ' is-bad' : '')}>
           <label htmlFor={`${uid}-email`}>Email</label>
-          <input {...field('email')} type="email" autoComplete="email" inputMode="email" />
+          <input id={`${uid}-email`} aria-label="Email" {...field('email')} type="email" autoComplete="email" inputMode="email" />
           {err('email')}
         </div>
       </div>
       <div className={'ct-field ct-field--select' + (show('topic') ? ' is-bad' : '')}>
         <label htmlFor={`${uid}-topic`}>Topic</label>
-        <select {...field('topic')}>
+        <select id={`${uid}-topic`} {...field('topic')}>
           <option value="" disabled>Choose a topic</option>
           {TOPICS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
@@ -177,7 +177,7 @@ function MessageForm() {
       </div>
       <div className={'ct-field' + (show('message') ? ' is-bad' : '')}>
         <label htmlFor={`${uid}-message`}>Message</label>
-        <textarea {...field('message')} rows={6} maxLength={2000} />
+        <textarea id={`${uid}-message`} {...field('message')} rows={6} maxLength={2000} />
         <p id={`${uid}-message-hint`} className="ct-hint">{f.message.length} / 2000</p>
         {err('message')}
       </div>

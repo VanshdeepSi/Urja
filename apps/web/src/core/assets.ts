@@ -27,8 +27,8 @@ export const FONT_FILES = [
   { url: '/fonts/barlow-condensed-800.woff2', family: 'Barlow Condensed', weight: '800', style: 'normal' },
   { url: '/fonts/dm-sans.woff2', family: 'DM Sans', weight: '100 1000', style: 'normal' },
   { url: '/fonts/instrument-serif-italic.woff2', family: 'Instrument Serif', weight: '400', style: 'italic' },
-  { url: '/fonts/ArchivoBlack.ttf', family: 'Archivo Black', weight: '400 900', style: 'normal' },
-  { url: '/fonts/PlexMono.ttf', family: 'IBM Plex Mono', weight: '400 700', style: 'normal' }, // the file is Medium (500)
+  { url: '/fonts/ArchivoBlack.woff2', family: 'Archivo Black', weight: '400 900', style: 'normal' },
+  { url: '/fonts/PlexMono.woff2', family: 'IBM Plex Mono', weight: '400 700', style: 'normal' }, // the file is Medium (500)
 ] as const
 
 export const PHOTO_SIZE = { sd: [870, 1024], hd: [1224, 1440] } as const

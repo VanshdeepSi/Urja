@@ -250,7 +250,7 @@ function Reel() {
           <div className="gl-reel__set" key={k}>
             {shots.map(s => (
               <span className={'gl-reel__f' + (s.tall ? ' is-tall' : '')} key={s.n}>
-                <img src={photo(s.n, 'sm')} alt="" loading="lazy" decoding="async" />
+                <img src={photo(s.n, 'sm')} width={s.tall ? 400 : 600} height={s.tall ? 600 : 400} alt="" loading="lazy" decoding="async" />
                 <span className="gl-reel__n mono">{pad2(s.n)}</span>
               </span>
             ))}
@@ -451,8 +451,8 @@ function Lightbox({ list, start, thumbOf, onClose }: {
                 <figure key={key} className={'lb__slide' + (k === 0 ? ' is-cur' : '')} aria-hidden={k !== 0 || undefined}
                   style={{ '--k': k, '--ar': ratio(s) } as React.CSSProperties}>
                   <div className="lb__frame">
-                    <img className="lb__lo" src={photo(s.n, 'sm')} alt="" draggable={false} />
-                    <LbImg n={s.n} alt={k === 0 ? `${s.sport}: ${s.caption}` : ''} />
+                    <img className="lb__lo" src={photo(s.n, 'sm')} width={s.tall ? 400 : 600} height={s.tall ? 600 : 400} alt="" draggable={false} />
+                    <LbImg n={s.n} tall={!!s.tall} alt={k === 0 ? `${s.sport}: ${s.caption}` : ''} />
                   </div>
                 </figure>
               )
@@ -488,8 +488,8 @@ function Lightbox({ list, start, thumbOf, onClose }: {
 
 const gapPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) * 2.5 // matches --lb-gap: 2.5rem
 
-function LbImg({ n, alt }: { n: number; alt: string }) {
+function LbImg({ n, tall, alt }: { n: number; tall: boolean; alt: string }) {
   const [ok, setOk] = useState(false)
-  return <img className={'lb__hi' + (ok ? ' is-ok' : '')} src={photo(n, 'lg')} alt={alt} draggable={false}
+  return <img className={'lb__hi' + (ok ? ' is-ok' : '')} src={photo(n, 'lg')} width={tall ? 1067 : 1600} height={tall ? 1600 : 1067} alt={alt} draggable={false}
     decoding="async" onLoad={() => setOk(true)} />
 }

@@ -1,19 +1,5 @@
-// M5 · Header (DESIGN.md §7): the mark, "URJA 2027", travel anchors, two skip links, and on phone a <dialog> menu.
-// - Section anchors travel with the `travel` ease over travelDuration(Δy) (motion.ts) through Lenis, so the whole stage
-//   rewinds / fast-forwards on the way; reduced motion (and Lenis itself) makes the jump immediate. Any wheel or
-//   touch takes over mid-flight. Chapter targets ("The eras", the menu's era tiles) go through M1's navigation
-//   instead (goto → its sprung snap), like the #aadi … #vijay deep links. Focus follows the jump (the section
-//   heading, or the wall slider, preventScroll) for keyboard / AT users.
-// - The active indicator is scrubbed by scroll: f = Σ smoothstep(around each section boundary) is a continuous
-//   section index, the accent bar slides between the measured links, and the bar's backdrop fades in as the match
-//   desk reaches the header. One 'dom' system, writes only when a value changes.
-// - Phone menu: a modal <dialog> (focus trap, Esc via 'cancel'), opened and closed on one UI spring whose items
-//   ride a positional wave off it; reduced motion = opacity only. Lenis is paused while it is open. Its four era
-//   tiles are the eras' own photographs (the bytes the preloader already fetched, as object URLs, cover-fitted at each
-//   photo's focus point), pre-decoded at idle on phone layouts only; they turn in on the same wave, right edge
-//   forward like the wall's prisms. The nav stays low, in thumb reach; the tiles take the room above it.
-// - A document-level click delegate gives every in-page link to an M5 section (e.g. M1's "Open the match desk")
-//   the same travel, unless its owner already handled the click.
+// M5 · Header (DESIGN.md §7): Approved Concept 1 URJA logo, 1-click festival wayfinding,
+// ⌘K Fest Spotlight quick finder, Expandable Live Scorebug Dock, and <dialog> mobile menu.
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type SyntheticEvent } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -28,9 +14,11 @@ import { clamp, clamp01, smoothstep, smootherstep } from '../core/math'
 import { MARK_PATHS, ERAS } from '../core/content'
 import { PALETTES } from '../core/palette'
 import { DomSpring } from '../sections/Odometer'
+import { UrjaLogo } from './UrjaLogo'
+import { SpotlightFinder, ScorebugDock } from './SpotlightFinder'
+import { handleRouteClick } from './routeTransition'
 
-// ---- shared navigation helpers (also used by the sections and the footer) -------------------------------------------
-/** The mark: three forward-leaning strokes (content.ts MARK_PATHS, 32×32). */
+/** Fallback inline emblem (still used on stamp card canvas/SVG marks). */
 export function Mark({ className = '', title }: { className?: string; title?: string }) {
   return (
     <svg className={'mark ' + className} viewBox="0 0 32 32" fill="currentColor" aria-hidden={title ? undefined : true}
@@ -44,7 +32,6 @@ const docTop = (el: Element) => el.getBoundingClientRect().top + window.scrollY
 const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
 let travelEase: ((p: number) => number) | null = null
 
-/** Scroll the page to document y with the `travel` ease (immediate under reduced motion / before the preloader). */
 export function travelTo(y: number, onDone?: () => void) {
   const target = clamp(Math.round(y), 0, maxScroll())
   const lenis = getLenis()
@@ -59,9 +46,6 @@ export function travelTo(y: number, onDone?: () => void) {
   lenis.scrollTo(target, { duration: travelDuration(dy), easing: travelEase, force: true, onComplete: () => onDone?.() })
 }
 
-/** Section targets: 'journey' = the first chapter (s = 1); 'top' = 0; everything else = the element's top. The sections
- *  sit below the stage, so a target never rounds to a hair above its end (s just under 5): the input FSM would read that
- *  landing as a scroll that stopped inside the stage and snap it back to VIJAY. */
 export function sectionY(id: string): number | null {
   if (id === 'journey') return yOf(1)
   if (id === 'top') return 0
@@ -71,16 +55,11 @@ export function sectionY(id: string): number | null {
   return y > end - 2 ? Math.max(Math.ceil(y), Math.ceil(end)) : y
 }
 
-/** Go to chapter n (1 AADI … 4 VIJAY). Chapters belong to M1 (DESIGN §5.1: rail, keys and deep links snap there): its
- *  sprung, velocity-continuous navigation writes the scroll, settles, announces and sets the #hash. A Lenis travel into
- *  the stage would instead end with the input FSM taking the landing over at the travel's last speed, which on a slow
- *  frame rate carries it a chapter or more past the target. */
 export function toChapter(n: number, onDone?: () => void) {
   if (onDone) { const off = on('settle', () => { off(); onDone() }) }
   goto(n)
 }
 
-/** Travel to a section and move focus there (its heading, or `focus`), without the browser scrolling on its own. */
 export function travelToId(id: string, opts: { focus?: HTMLElement | null | false; onDone?: () => void } = {}) {
   const y = sectionY(id)
   if (y === null) return false
@@ -98,23 +77,35 @@ function focusTargetFor(id: string): HTMLElement | null {
   return sec?.querySelector<HTMLElement>('[data-focus-target]') ?? null
 }
 
-// M5's own in-page targets (M1's CTAs link to #match-desk and #predict)
-const OWN = new Set(['match-desk', 'predict', 'pass', 'record', 'credits'])
+const OWN = new Set(['match-desk', 'campus', 'predict', 'pass', 'record', 'relive', 'credits'])
+const PATH_TARGET: Record<string, string> = {
+  '/live': 'match-desk',
+  '/predictions': 'predict',
+  '/checkin': 'predict',
+  '/check-in': 'predict',
+  '/goodies': 'pass',
+  '/campus': 'campus',
+}
 
 const NAV = [
   { id: 'journey', label: 'The eras', n: '01' },
   { id: 'match-desk', label: 'Match desk', n: '02' },
-  { id: 'predict', label: 'Predict', n: '03' },
-  { id: 'pass', label: 'Fest pass', n: '04' },
-  { id: 'record', label: 'Record', n: '05' },
+  { id: 'campus', label: 'Grounds', n: '03' },
+  { id: 'predict', label: 'Predict', n: '04' },
+  { id: 'pass', label: 'Fest pass', n: '05' },
+  { id: 'record', label: 'Record', n: '06' },
 ] as const
 
-const PAGE_TABS = [
-  { href: '/', label: 'Home' }, { href: '/events', label: 'Events' }, { href: '/gallery', label: 'Gallery' },
-  { href: '/team', label: 'Team' }, { href: '/faq', label: 'FAQs' }, { href: '/contact', label: 'Contact' },
-] as const
+const PAGE_TABS: readonly { href: string; label: string; hash?: string; current?: boolean }[] = [
+  { href: '#top', label: 'Home', hash: 'top', current: true },
+  { href: '/events', label: 'Events' },
+  { href: '/map', label: 'Campus Map' },
+  { href: '/gallery', label: 'Gallery' },
+  { href: '/team', label: 'Team' },
+  { href: '/faq', label: 'FAQs' },
+  { href: '/contact', label: 'Contact' },
+]
 
-// ---- Header ---------------------------------------------------------------------------------------------------------
 export function Header() {
   const root = useRef<HTMLElement>(null)
   const nav = useRef<HTMLElement>(null)
@@ -126,18 +117,28 @@ export function Header() {
   const tiles = useRef<(HTMLAnchorElement | null)[]>([])
   const tileImgs = useRef<(HTMLImageElement | null)[]>([])
   const [open, setOpen] = useState(false)
+  const [spotOpen, setSpotOpen] = useState(false)
+  const [dockVisible, setDockVisible] = useState(false)
   const [photos, setPhotos] = useState<string[] | null>(null)
   const menu = useRef<{ sp: DomSpring; lenisWasRunning: boolean; after: (() => void) | null } | null>(null)
 
-  // ---- scroll-scrubbed indicator + bar backdrop ('dom' system; measured on layout changes only) ----
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSpotOpen(s => !s)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   useEffect(() => {
     const tops = new Float64Array(NAV.length)
-    const ix = new Float64Array(NAV.length), iw = new Float64Array(NAV.length)
-    let okTops = false, okNav = false, lastF = -1, lastK = -1, lastCur = -2
+    let okTops = false, lastK = -1, lastDock = false
     const measure = () => {
-      okTops = okNav = false
-      lastF = -1; lastK = -1
-      // the top scrim ends 4 px above the wall's chapter slot, so the photo stays pixel-faithful at every rest
+      okTops = false
+      lastK = -1
       const r = root.current, wall = store.slots.wallChapter
       if (r && wall.h > 0) {
         const ext = clamp(Math.floor(wall.y - r.offsetHeight - 4), 0, 56)
@@ -149,34 +150,11 @@ export function Header() {
         tops[i] = y
       }
       okTops = true
-      // the header shows page tabs now (no in-page section indicator); okNav stays false
     }
     const sys = () => {
       if (!okTops) return
       const lenis = getLenis()
       const y = lenis ? lenis.scroll : window.scrollY, h = store.view.h || window.innerHeight
-      const line = y + h * .42
-      let f = 0
-      for (let i = 1; i < NAV.length; i++) f += smoothstep(tops[i] - h * .3, tops[i] + h * .02, line)
-      if (okNav && Math.abs(f - lastF) > 1e-4) {
-        lastF = f
-        const i0 = Math.min(NAV.length - 1, Math.floor(f)), i1 = Math.min(NAV.length - 1, i0 + 1), w = f - i0
-        const x = ix[i0] + (ix[i1] - ix[i0]) * w, wd = iw[i0] + (iw[i1] - iw[i0]) * w
-        if (ind.current) ind.current.style.transform = `translate3d(${x.toFixed(2)}px,0,0) scaleX(${(wd / 100).toFixed(4)})`
-        const cur = Math.round(f)
-        if (cur !== lastCur) {
-          lastCur = cur
-          for (let i = 0; i < NAV.length; i++) {
-            const a = links.current[i]
-            if (!a) continue
-            if (i === cur) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current')
-          }
-        }
-      }
-      // backdrop: 0 while the live 3D is behind the bar → 1 once the match desk is under it. The desk is opaque from
-      // its top edge (its 120 px blend sits above it, over the stage's end, sections.css), so the bar starts when that
-      // edge is .1h below the top and is solid by −.02h (= sRaw 5.02, where the canvas pauses). The blur (--hdr-b)
-      // only comes in over the last 15%.
       const k = Math.round((1 - smoothstep(-h * .02, h * .1, tops[1] - y)) * 200) / 200
       if (k !== lastK) {
         const r = root.current
@@ -186,6 +164,11 @@ export function Header() {
           r.classList.toggle('is-solid', k > .85)
         }
         lastK = k
+      }
+      const wantDock = k > 0.45
+      if (wantDock !== lastDock) {
+        lastDock = wantDock
+        setDockVisible(wantDock)
       }
     }
     const remeasure = () => { measure(); sys() }
@@ -199,7 +182,6 @@ export function Header() {
     return () => { offSys(); offResize(); offReady(); ScrollTrigger.removeEventListener('refresh', remeasure) }
   }, [])
 
-  // ---- in-page links to M5 sections (delegate), and deep links (#match-desk …) after the preloader ----
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -212,9 +194,9 @@ export function Header() {
     }
     document.addEventListener('click', onClick)
     const offReady = on('ready', () => {
+      const pathTarget = PATH_TARGET[location.pathname.replace(/\/$/, '')]
       const hash = decodeURIComponent(location.hash.slice(1))
-      // returning visitors skip the hero journey and land on the match desk (index.html sets __urjaBoot.returning)
-      const id = hash || ((window as unknown as { __urjaBoot?: { returning?: boolean } }).__urjaBoot?.returning ? 'match-desk' : '')
+      const id = hash || pathTarget || ((window as unknown as { __urjaBoot?: { returning?: boolean } }).__urjaBoot?.returning ? 'match-desk' : '')
       if (!OWN.has(id)) return
       const y = sectionY(id)
       if (y !== null) getLenis()?.scrollTo(y, { immediate: true, force: true })
@@ -222,11 +204,6 @@ export function Header() {
     return () => { document.removeEventListener('click', onClick); offReady() }
   }, [])
 
-  // ---- phone menu: era tile photos. Only where the menu exists (a narrow viewport: the header switches on width alone,
-  // unlike the stage's phone layout, which also needs portrait — a landscape phone has the menu and a side-by-side
-  // stage); the object URLs are the bytes the
-  // preloader already holds (no second download), and each <img> is decoded while the page is idle, so the first open
-  // never shows a blank tile or stalls its spring on a decode ----
   useEffect(() => {
     let asked = false
     const want = () => {
@@ -241,7 +218,7 @@ export function Header() {
   }, [])
   useEffect(() => {
     if (!photos) return
-    const warm = () => { for (const im of tileImgs.current) im?.decode().catch(() => { /* painted on open instead */ }) }
+    const warm = () => { for (const im of tileImgs.current) im?.decode().catch(() => { /* painted on open */ }) }
     if (typeof requestIdleCallback === 'function') {
       const id = requestIdleCallback(warm, { timeout: 2500 })
       return () => cancelIdleCallback(id)
@@ -250,12 +227,9 @@ export function Header() {
     return () => clearTimeout(id)
   }, [photos])
 
-  // ---- phone menu: one UI spring p ∈ [0, 1]; items ride a wave off it ----
   useEffect(() => {
     const d = dlg.current
     if (!d) return
-    // closing: the dialog leaves the top layer the moment it is fully hidden (the spring's first pass through 0, about
-    // .19 s), not when the spring's small overshoot has died away (.55 s) — an invisible modal must never eat a tap
     const finishClose = () => {
       const m = menu.current
       if (!m || m.sp.target !== 0) return
@@ -276,8 +250,6 @@ export function Header() {
         el.style.opacity = String(clamp01(w))
         el.style.transform = reduced ? 'none' : `translate3d(0, ${((1 - w) * 36).toFixed(2)}px, 0)`
       }
-      // the era tiles turn in left → right on the same wave, right edge forward like the wall's prisms (an edge-on
-      // tile is never interactive: the menu only takes input once it is open)
       for (let i = 0; i < tiles.current.length; i++) {
         const el = tiles.current[i]
         if (!el) continue
@@ -291,13 +263,13 @@ export function Header() {
     write(0)
     const offResize = on('resize', () => { if (!phoneWidth(window.innerWidth) && d.open) closeMenu(null, true) })
     return () => { sp.stop(); offResize(); if (d.open) d.close() }
-  }, []) // closeMenu only touches refs and a state setter, so the first render's closure stays valid
+  }, [])
 
   function openMenu() {
     const d = dlg.current, m = menu.current
     if (!d || !m) return
     if (!d.open) d.showModal()
-    const lenis = getLenis() // pause the page behind (also when reopening mid-close)
+    const lenis = getLenis()
     if (!m.lenisWasRunning && lenis && !lenis.isStopped) { lenis.stop(); m.lenisWasRunning = true }
     m.after = null
     setOpen(true)
@@ -312,7 +284,7 @@ export function Header() {
     m.sp.to(0, immediate || store.flags.reduced)
   }
   const onCancel = (e: SyntheticEvent<HTMLDialogElement>) => { e.preventDefault(); closeMenu(() => menuBtn.current?.focus()) }
-  const onClose = () => { // closed by the browser (e.g. a second Esc): keep state honest
+  const onClose = () => {
     const m = menu.current
     if (m && m.sp.target !== 0) { if (m.lenisWasRunning) { getLenis()?.start(); m.lenisWasRunning = false } setOpen(false); m.sp.to(0, true) }
   }
@@ -321,20 +293,21 @@ export function Header() {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     if (dlg.current?.open) {
-      // the dialog restores focus to the Menu button as it closes, so the jump's focus waits for that
       closeMenu(() => focusTargetFor(id)?.focus({ preventScroll: true }))
       travelToId(id, { focus: false })
       return
     }
     travelToId(id)
   }
-  // phone menu: straight to a chapter (s = n, M1's navigation, like the #era deep link the tile's href names), focus on
-  // the wall slider once the dialog has closed
   const goEra = (n: number) => (e: RMouseEvent) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     closeMenu(() => document.getElementById('wall-slider')?.focus({ preventScroll: true }))
     toChapter(n)
+  }
+  const handleHomeJump = (target: string) => {
+    if (target.startsWith('era:')) toChapter(Number(target.slice(4)))
+    else travelToId(target)
   }
   const skipToContent = (e: RMouseEvent) => {
     e.preventDefault()
@@ -345,76 +318,124 @@ export function Header() {
   }
 
   return (
-    <header className={'hdr' + (open ? ' is-menu' : '')} ref={root}>
-      <a className="skip" href="#main" onClick={skipToContent}>Skip to content</a>
-      <a className="skip" href="#match-desk" onClick={go('match-desk')}>Skip to the festival</a>
-      <div className="hdr__bar">
-        <a className="hdr__brand" href="#top" onClick={go('top')} aria-label="URJA 2027 — back to the top">
-          <Mark className="hdr__mark" />
-          <span className="hdr__word">URJA</span>
-          <span className="hdr__year">2027</span>
-        </a>
-        <nav className="hdr__nav" ref={nav} aria-label="Main">
-          <ul>
-            {PAGE_TABS.map((t, i) => (
-              <li key={t.href}>
-                <a href={t.href} ref={el => { links.current[i] = el }} aria-current={t.href === '/' ? 'page' : undefined}>{t.label}</a>
-              </li>
-            ))}
-            <li><a className="hdr__cta" href="/register">Register</a></li>
-          </ul>
-          <span className="hdr__ind" ref={ind} aria-hidden="true" hidden />
-        </nav>
-        <button ref={menuBtn} type="button" className="hdr__menu" aria-haspopup="dialog" aria-expanded={open}
-          aria-controls="hdr-menu" onClick={openMenu}>
-          <span>Menu</span>
-          <span className="hdr__burger" aria-hidden="true"><i /><i /></span>
-        </button>
-      </div>
-      <dialog id="hdr-menu" ref={dlg} className="menu" aria-label="Menu" onCancel={onCancel} onClose={onClose} data-lenis-prevent>
-        <div className="menu__top" ref={el => { items.current[0] = el }}>
-          <span className="hdr__brand" aria-hidden="true">
-            <Mark className="hdr__mark" />
-            <span className="hdr__word">URJA</span>
+    <>
+      <header className={'hdr' + (open ? ' is-menu' : '')} ref={root}>
+        <a className="skip" href="#main" onClick={skipToContent}>Skip to content</a>
+        <a className="skip" href="#match-desk" onClick={go('match-desk')}>Skip to the festival</a>
+        <div className="hdr__bar">
+          <a className="hdr__brand" href="#top" onClick={go('top')} aria-label="URJA 2027 — back to the top">
+            <UrjaLogo mode="nav" className="hdr__logo" alt="URJA" />
             <span className="hdr__year">2027</span>
-          </span>
-          <button type="button" className="menu__close" onClick={() => closeMenu(() => menuBtn.current?.focus())}>
-            <span>Close</span><span className="menu__x" aria-hidden="true" />
-          </button>
+          </a>
+          <nav className="hdr__nav" ref={nav} aria-label="Main">
+            <ul>
+              {PAGE_TABS.map((t, i) => (
+                <li key={t.label}>
+                  <a
+                    href={t.href}
+                    ref={el => { links.current[i] = el }}
+                    aria-current={t.current ? 'page' : undefined}
+                    onClick={t.hash ? go(t.hash) : handleRouteClick(t.href)}
+                  >
+                    {t.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <span className="hdr__ind" ref={ind} aria-hidden="true" hidden />
+          </nav>
+          <div className="hdr__actions">
+            <button
+              type="button"
+              className="hdr__spot"
+              onClick={() => setSpotOpen(true)}
+              aria-label="Open quick finder (Command+K)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+              <span className="hdr__spot-t">Search</span>
+              <kbd className="hdr__kbd" aria-hidden="true">⌘K</kbd>
+            </button>
+            <a className="hdr__cta" href="/register" onClick={handleRouteClick('/register')}>
+              <span className="roll-lbl"><span>Register</span><span aria-hidden="true">Register</span></span>
+            </a>
+            <button ref={menuBtn} type="button" className="hdr__menu" aria-haspopup="dialog" aria-expanded={open}
+              aria-controls="hdr-menu" onClick={openMenu}>
+              <span>Menu</span>
+              <span className="hdr__burger" aria-hidden="true"><i /><i /></span>
+            </button>
+          </div>
         </div>
-        <div className="menu__eras" ref={el => { items.current[1] = el }}>
-          <p className="menu__k" id="menu-eras">The four eras</p>
-          <ul aria-labelledby="menu-eras">
-            {ERAS.map((e, i) => (
-              <li key={e.id}>
-                <a href={'#' + e.id} onClick={goEra(e.n)} ref={el => { tiles.current[i] = el }}
-                  style={{ '--era': PALETTES[e.n].accent } as CSSProperties} aria-label={`Chapter ${e.n}: ${e.name}, ${e.subtitle}`}>
-                  {photos && (
-                    <img className="menu__img" src={photos[i]} alt="" decoding="async" draggable={false}
-                      ref={el => { tileImgs.current[i] = el }}
-                      style={{ objectPosition: `${(e.focus[0] * 100).toFixed(1)}% ${(e.focus[1] * 100).toFixed(1)}%` }} />
-                  )}
-                  <span className="menu__en">0{e.n}</span><span className="menu__name">{e.name}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <nav aria-label="Sections">
-          <ol className="menu__list">
-            {[...PAGE_TABS, { href: '/register', label: 'Register' }].map((t, i) => (
-              <li key={t.href} ref={el => { items.current[i + 2] = el }}>
-                <a href={t.href} aria-current={t.href === '/' ? 'page' : undefined}>
-                  <span className="menu__n" aria-hidden="true">0{i + 1}</span>{t.label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <p className="menu__note" ref={el => { items.current[PAGE_TABS.length + 3] = el }}>
-          URJA 2027 · The Evolution of Indian Sports<br />Fixtures, picks and the pass are sample data · demo
-        </p>
-      </dialog>
-    </header>
+        <dialog id="hdr-menu" ref={dlg} className="menu" aria-label="Menu" onCancel={onCancel} onClose={onClose} data-lenis-prevent>
+          <div className="menu__top" ref={el => { items.current[0] = el }}>
+            <span className="hdr__brand" aria-hidden="true">
+              <UrjaLogo mode="nav" className="hdr__logo" alt="" />
+              <span className="hdr__year">2027</span>
+            </span>
+            <button type="button" className="menu__close" onClick={() => closeMenu(() => menuBtn.current?.focus())}>
+              <span>Close</span><span className="menu__x" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="menu__eras" ref={el => { items.current[1] = el }}>
+            <p className="menu__k" id="menu-eras">The four eras</p>
+            <ul aria-labelledby="menu-eras">
+              {ERAS.map((e, i) => (
+                <li key={e.id}>
+                  <a href={'#' + e.id} onClick={goEra(e.n)} ref={el => { tiles.current[i] = el }}
+                    style={{ '--era': PALETTES[e.n].accent } as CSSProperties} aria-label={`Chapter ${e.n}: ${e.name}, ${e.subtitle}`}>
+                    {photos && (
+                      <img className="menu__img" src={photos[i]} width={480} height={565} alt="" decoding="async" draggable={false}
+                        ref={el => { tileImgs.current[i] = el }}
+                        style={{ objectPosition: `${(e.focus[0] * 100).toFixed(1)}% ${(e.focus[1] * 100).toFixed(1)}%` }} />
+                    )}
+                    <span className="menu__en">0{e.n}</span><span className="menu__name">{e.name}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <nav aria-label="Pages">
+            <ol className="menu__list">
+              {[
+                { href: '/events', label: 'Events & Schedule' },
+                { href: '/map', label: 'Campus Map' },
+                { href: '/gallery', label: 'Gallery' },
+                { href: '/team', label: 'Team' },
+                { href: '/faq', label: 'FAQs' },
+                { href: '/contact', label: 'Contact' },
+                { href: '/register', label: 'Register' },
+              ].map((t, i) => (
+                <li key={t.label} ref={el => { items.current[i + 2] = el }}>
+                  <a href={t.href} onClick={handleRouteClick(t.href, () => closeMenu(null, true))}>
+                    <span className="menu__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>{t.label}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <nav className="menu__subnav" aria-labelledby="menu-onpage">
+            <p className="menu__k menu__k--sub" id="menu-onpage" ref={el => { items.current[9] = el }}>On This Page</p>
+            <ol className="menu__list menu__list--sub">
+              {[
+                { href: '#match-desk', label: 'Live Match Desk', hash: 'match-desk' },
+                { href: '#campus', label: 'TIET Grounds', hash: 'campus' },
+                { href: '#predict', label: 'Predictions & Check-In', hash: 'predict' },
+                { href: '#pass', label: 'Fest Pass & Goodies', hash: 'pass' },
+              ].map((t, i) => (
+                <li key={t.label} ref={el => { items.current[i + 10] = el }}>
+                  <a href={t.href} onClick={go(t.hash)}>
+                    <span className="menu__n" aria-hidden="true">→</span>{t.label}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <p className="menu__note" ref={el => { items.current[14] = el }}>
+            URJA 2027 · Thapar Institute, Patiala<br />Fixtures, picks and the pass are sample data · demo
+          </p>
+        </dialog>
+      </header>
+      <SpotlightFinder open={spotOpen} onClose={() => setSpotOpen(false)} onHomeJump={handleHomeJump} />
+      <ScorebugDock visible={dockVisible} onJump={id => travelToId(id)} />
+    </>
   )
 }

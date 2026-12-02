@@ -90,14 +90,9 @@ function Cta({ c, primary }: { c: Era['ctas'][number]; primary: boolean }) {
 function Chapter({ e }: { e: Era }) {
   return (
     <article className="jr-ch" data-k={e.n} aria-labelledby={`jr-h-${e.id}`}>
-      <p className="jr-ch__eyebrow jr-eyebrow">
-        <span className="jr-mask"><span className="jr-mask__in">
-          <span aria-hidden="true">{`0${e.n} / 04 · `}</span><span className="sr-only">{`Chapter ${e.n} of 4: `}</span>{e.marking}
-        </span></span>
-      </p>
       <h2 className="jr-ch__title" id={`jr-h-${e.id}`}>{e.name}</h2>
       <div className="jr-ch__row">
-        <p className="jr-ch__sub"><span className="jr-mask"><span className="jr-mask__in">{e.subtitle}</span></span></p>
+        <p className="jr-ch__sub"><span className="jr-mask"><span className="jr-mask__in">{e.subtitle}<span className="jr-ch__years"> · {e.years}</span></span></span></p>
         <ul className="jr-chips" aria-label="Sports">{e.sports.map(s => <li key={s}>{s}</li>)}</ul>
       </div>
       <p className="jr-ch__line">{e.line}</p>
@@ -105,9 +100,8 @@ function Chapter({ e }: { e: Era }) {
         <div className="jr-ch__ctas">{e.ctas.map((c, i) => <Cta key={c.label} c={c} primary={i === 0} />)}</div>
       )}
       <ul className="jr-ch__records" aria-label="On the record">
-        {e.records.map(r => (
+        {e.records.filter(r => r.stage !== false).map(r => (
           <li key={r.num} className="jr-rec">
-            {/* the separator is for screen readers ("1952: K. D. Jadhav …"); the gap shows it visually */}
             <span className="jr-rec__num">{r.num}</span><span className="sr-only">: </span><span className="jr-rec__text">{r.text}</span>
           </li>
         ))}
@@ -138,7 +132,6 @@ export function ChapterCopy() {
         const line = art.querySelector<HTMLElement>('.jr-ch__line')
         const split = line ? SplitText.create(line, { type: 'lines', mask: 'lines', linesClass: 'jr-ln', aria: 'none' }) : null
         const items = new Reveal()
-        items.add(art.querySelector<HTMLElement>('.jr-ch__eyebrow .jr-mask__in'), MASK)
         items.add(art.querySelector<HTMLElement>('.jr-ch__sub .jr-mask__in'), MASK)
         art.querySelectorAll<HTMLElement>('.jr-chips li').forEach(li => items.add(li, FADE))
         split?.lines.forEach(l => items.add(l as HTMLElement, MASK))

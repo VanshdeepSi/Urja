@@ -22,6 +22,7 @@ export interface Page { id: string; href: string; label: string }
 export const NAV: readonly Page[] = [
   { id: 'home', href: '/', label: 'Home' },
   { id: 'events', href: '/events', label: 'Events' },
+  { id: 'map', href: '/map', label: 'Campus Map' },
   { id: 'gallery', href: '/gallery', label: 'Gallery' },
   { id: 'team', href: '/team', label: 'Team' },
   { id: 'faq', href: '/faq', label: 'FAQs' },

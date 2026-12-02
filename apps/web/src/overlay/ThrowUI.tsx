@@ -112,6 +112,8 @@ function ThrowLive() {
   const dust = useRef<HTMLSpanElement>(null)
   const you = useRef<HTMLSpanElement>(null)
   const [result, setResult] = useState<number | null>(null)
+  const [armedUi, setArmedUi] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [phone, setPhone] = useState(store.view.layout === 'phone')
   // interaction state (never React state)
@@ -174,6 +176,7 @@ function ThrowLive() {
       if (grip.current) s.current.half = (grip.current.offsetWidth || 64) / 2
       if (!r) return
       r.style.setProperty('--wall-cx', `${(w.x + w.w / 2).toFixed(1)}px`)
+      r.style.setProperty('--wall-top', `${w.y.toFixed(1)}px`)
       r.style.setProperty('--wall-bottom', `${(w.y + w.h).toFixed(1)}px`)
       r.style.setProperty('--wall-w', `${w.w.toFixed(1)}px`)
     }
@@ -250,6 +253,7 @@ function ThrowLive() {
       const usable = armed && ok && visT > 0.5
       if (usable !== st.armedUI) {
         st.armedUI = usable
+        setArmedUi(usable)
         g.tabIndex = usable ? 0 : -1
         g.toggleAttribute('data-live', usable)
         g.setAttribute('aria-hidden', usable ? 'false' : 'true')
@@ -629,9 +633,31 @@ function ThrowLive() {
   }
   const backYourPick = (e: RMouseEvent<HTMLAnchorElement>) => { if (travelTo('#predict')) e.preventDefault() }
 
+  const shareThrowCard = async () => {
+    if (result === null || sharing) return
+    setSharing(true)
+    try {
+      const blob = await renderThrowCardPng(result)
+      const url = URL.createObjectURL(blob), a = document.createElement('a')
+      a.href = url
+      a.download = `urja-2027-javelin-${result.toFixed(2)}m.png`
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 15000)
+    } finally {
+      setSharing(false)
+    }
+  }
+
   const short = result !== null ? Math.max(0, THROW.record - result) : 0
   return (
     <div className="throw" ref={root}>
+      {armedUi && result === null && (
+        <div className="throw-target" aria-hidden="true">
+          <span className="throw-target__dot" />
+          <span className="throw-target__k">Tokyo 2020</span>
+          <strong>Beat {THROW.record.toFixed(2)} m</strong>
+        </div>
+      )}
       <div className="throw-aim" ref={aim} aria-hidden="true" style={{ opacity: 0 }}>
         <span className="throw-aim__line" />
         <span className="throw-aim__deg" ref={aimDeg}>36°</span>
@@ -682,6 +708,7 @@ function ThrowLive() {
           </p>
           <div className="throw-result__ctas">
             <button ref={again} type="button" className="throw-btn" onClick={() => throwAgain()}>Throw again</button>
+            <button type="button" className="throw-btn" onClick={shareThrowCard} aria-busy={sharing}>Share Throw Card</button>
             {/* desktop: the copy's lime "Back your pick" stays the one primary; the phone sheet covers it, so it leads */}
             <a className={`throw-btn${phone ? ' throw-btn--primary' : ''}`} href="#predict" onClick={backYourPick}>Back your pick →</a>
           </div>
@@ -712,6 +739,7 @@ function ThrowRecord() {
       const r = root.current, w = store.slots.wallChapter
       if (!r) return
       r.style.setProperty('--wall-cx', `${(w.x + w.w / 2).toFixed(1)}px`)
+      r.style.setProperty('--wall-top', `${w.y.toFixed(1)}px`)
       r.style.setProperty('--wall-bottom', `${(w.y + w.h).toFixed(1)}px`)
       r.style.setProperty('--wall-w', `${w.w.toFixed(1)}px`)
     }
@@ -753,4 +781,77 @@ function ThrowRecord() {
       <p className="sr-only" aria-live="polite" ref={live} />
     </div>
   )
+}
+
+/** Generate a 1200×675 branded URJA 2027 throw card PNG comparing user's distance vs Neeraj Chopra's 87.58 m mark. */
+async function renderThrowCardPng(distance: number): Promise<Blob> {
+  const W = 1200, H = 675, c = document.createElement('canvas')
+  c.width = W; c.height = H
+  const g = c.getContext('2d')!
+  await document.fonts.ready
+
+  g.fillStyle = '#0B0908'
+  g.fillRect(0, 0, W, H)
+  const eras = ['#D9733B', '#7C7FE6', '#5B9BF2', '#E3AC4F']
+  eras.forEach((col, i) => {
+    g.fillStyle = col
+    g.fillRect((W / 4) * i, 0, W / 4 + 1, 8)
+  })
+  g.strokeStyle = 'rgba(243,234,219,0.14)'
+  g.lineWidth = 2
+  g.strokeRect(36, 40, W - 72, H - 80)
+
+  const logoImg = new Image()
+  logoImg.src = '/images/urja-logo-nav.png'
+  await logoImg.decode().catch(() => undefined)
+  if (logoImg.complete && logoImg.naturalWidth > 0) {
+    g.drawImage(logoImg, 72, 72, 168, 68)
+  } else {
+    g.fillStyle = '#F3EADB'
+    g.font = '800 54px "Barlow Condensed"'
+    g.fillText('URJA', 72, 128)
+  }
+  g.fillStyle = '#E3AC4F'
+  g.font = '500 22px "IBM Plex Mono"'
+  g.fillText('VIJAY · JAVELIN THROW CHALLENGE', 72, 178)
+
+  g.fillStyle = '#F3EADB'
+  g.font = '400 132px "Archivo Black"'
+  g.fillText(`${distance.toFixed(2)} M`, 72, 336)
+
+  const diff = distance - THROW.record
+  g.fillStyle = diff >= 0 ? '#E3AC4F' : 'rgba(243,234,219,0.82)'
+  g.font = '500 24px "IBM Plex Mono"'
+  g.fillText(
+    diff >= 0
+      ? `PAST NEERAJ CHOPRA’S ${THROW.record.toFixed(2)} M TOKYO RECORD (+${diff.toFixed(2)} M)`
+      : `${Math.abs(diff).toFixed(2)} M SHORT OF NEERAJ CHOPRA · ${THROW.record.toFixed(2)} M (TOKYO 2020)`,
+    72,
+    388,
+  )
+
+  const barX = 72, barY = 446, barW = W - 144, barH = 18
+  const maxM = Math.max(100, Math.ceil(distance + 5))
+  g.fillStyle = 'rgba(243,234,219,0.12)'
+  g.fillRect(barX, barY, barW, barH)
+  const youW = Math.min(barW, Math.max(12, (distance / maxM) * barW))
+  g.fillStyle = '#E58A55'
+  g.fillRect(barX, barY, youW, barH)
+  const recX = barX + (THROW.record / maxM) * barW
+  g.fillStyle = '#E3AC4F'
+  g.fillRect(recX - 2, barY - 12, 4, barH + 24)
+
+  g.font = '500 18px "IBM Plex Mono"'
+  g.fillStyle = '#F3EADB'
+  g.fillText(`YOU · ${distance.toFixed(2)} M`, barX, barY + 46)
+  g.textAlign = 'right'
+  g.fillStyle = '#E3AC4F'
+  g.fillText(`TOKYO 2020 · ${THROW.record.toFixed(2)} M`, recX, barY - 20)
+  g.textAlign = 'left'
+
+  g.fillStyle = 'rgba(243,234,219,0.58)'
+  g.font = '500 18px "IBM Plex Mono"'
+  g.fillText('URJA 2027 · THAPAR INSTITUTE OF ENGINEERING & TECHNOLOGY, PATIALA', 72, H - 68)
+
+  return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('toBlob'))), 'image/png'))
 }

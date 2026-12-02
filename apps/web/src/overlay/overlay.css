@@ -104,9 +104,23 @@
 }
 .throw-toast.is-on { opacity: 1 }
 
+.throw-target {
+  position: absolute; left: var(--wall-cx, 50%); top: calc(var(--wall-bottom, 70svh) + 18px); translate: -50% 0;
+  display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px;
+  background: rgb(var(--ink-rgb) / .84); border: 1px solid rgb(var(--accent-rgb) / .48);
+  font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / .86); pointer-events: none; animation: throw-in .35s var(--ease-reveal) both;
+}
+.throw-target__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
+.throw-target__k { color: rgb(var(--paper-rgb) / .56) }
+.throw-target strong { color: var(--accent); font-weight: 600 }
+@media (max-width: 767px) and (orientation: portrait) {
+  .throw-target { left: auto; right: 16px; top: calc(var(--wall-top, 12svh) + 10px); translate: none; padding: 5px 10px }
+}
+
 /* result (and the static record without WebGL): under the wall on desktop, a bottom sheet on phone */
 .throw-result {
-  position: absolute; left: var(--wall-cx, 50%); top: calc(var(--wall-bottom, 70svh) + 22px); width: min(var(--wall-w, 420px), 440px);
+  position: absolute; left: var(--wall-cx, 50%); top: calc(var(--wall-bottom, 70svh) + 22px); width: min(max(var(--wall-w, 460px), 560px), 92vw);
   translate: -50% 0; margin: 0; padding: 0; text-align: center; pointer-events: auto;
   animation: throw-in .55s var(--ease-reveal) both;
 }
@@ -153,8 +167,8 @@
     left: calc(var(--margin) + var(--jr-copy-w, 40%) + 12px); translate: none;
     width: min(300px, calc(100% - 2 * var(--margin) - var(--jr-copy-w, 40%) - 72px));
     top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    padding: 10px 14px 12px; border-radius: 14px; background: rgb(var(--ink-rgb) / .92);
-    box-shadow: 0 0 0 1px rgb(var(--paper-rgb) / .1) inset, 0 16px 40px -14px rgb(var(--ink-rgb) / .9);
+    padding: 10px 14px 12px; border-radius: 14px; background: rgb(var(--ink-rgb) / .94);
+    box-shadow: 0 0 0 1px rgb(var(--paper-rgb) / .12) inset, 0 8px 24px -10px rgb(var(--ink-rgb) / .8);
   }
   .throw-result__num { font-size: 2rem; margin-top: 2px !important }
   .throw-result__cmp { margin-top: 4px !important }
@@ -181,9 +195,9 @@
 /* ---- phone: the distance strip (a broadcast graphic in the photo's bottom band) ------------------------------- */
 .throw-strip {
   position: absolute; left: 0; top: 0; width: 300px; translate: 0 -100%; box-sizing: border-box;
-  padding: 6px 12px 5px; border-radius: 8px; background: rgb(var(--ink-rgb) / .7); pointer-events: none;
-  font-family: var(--f-mono); font-size: 9.5px; line-height: 1; letter-spacing: .06em; text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / .78);
+  padding: 6px 12px 5px; border-radius: 8px; background: rgb(var(--ink-rgb) / .78); pointer-events: none;
+  font-family: var(--f-mono); font-size: 12px; line-height: 1; letter-spacing: .04em; text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / .82);
 }
 .throw-strip__scale { position: relative; height: 32px }
 /* the line at 16 px, a tick every 10 m (the 100 m end included) */

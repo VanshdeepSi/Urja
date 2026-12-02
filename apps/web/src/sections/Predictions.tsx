@@ -21,11 +21,11 @@ interface Pick { fixture: FixtureId; winner: string | null; margin: Margin | nul
 interface Saved extends Pick { points: number; savedAt: string; demo: true; submitted: false }
 
 const HOCKEY = FIXTURES.today.find(f => f.predict) ?? FIXTURES.today[0]
-const PICKABLE: Record<FixtureId, { home: string; away: string; title: string; sub: string; unit: string }> = {
+const PICKABLE: Record<FixtureId, { home: string; away: string; title: string; sub: string; unit: string; split: [number, number] }> = {
   hockey: { home: HOCKEY.home ?? 'Home', away: HOCKEY.away ?? 'Away', title: `${HOCKEY.home} vs ${HOCKEY.away}`,
-    sub: `${HOCKEY.sport} · ${HOCKEY.time}`, unit: 'goals' },
+    sub: `${HOCKEY.sport} · ${HOCKEY.time}`, unit: 'goals', split: [64, 36] },
   kabaddi: { home: LIVE.home, away: LIVE.away, title: `${LIVE.home} vs ${LIVE.away}`,
-    sub: `Kabaddi · Live ${LIVE.score[0]}–${LIVE.score[1]}`, unit: 'points' },
+    sub: `Kabaddi · Live ${LIVE.score[0]}–${LIVE.score[1]}`, unit: 'points', split: [58, 42] },
 }
 const MARGINS: Margin[] = ['1', '2', '3', '4+']
 const MAX = RULES.winner + RULES.margin + RULES.checkin
@@ -153,10 +153,24 @@ export function Predictions() {
   }
   const untilt = (e: React.PointerEvent<HTMLButtonElement>) => { e.currentTarget.style.setProperty('--tx', '0'); e.currentTarget.style.setProperty('--ty', '0') }
   const meta = pick.fixture === 'hockey' ? `${HOCKEY.sport} · ${HOCKEY.stage} · ${HOCKEY.time}` : `Kabaddi · Live ${LIVE.score[0]}–${LIVE.score[1]}`
+  const sideRoles = pick.fixture === 'hockey'
+    ? [`Home · ${HOCKEY.venue}`, `Away · Challenger`]
+    : [`Home · ${LIVE.venue}`, `Away · Challenger`]
+  const baseSplit = f.split
+  const lockShift = saved?.fixture === pick.fixture && saved.winner
+    ? (saved.winner === f.home ? 2 : -2)
+    : 0
+  const homeShare = baseSplit[0] + lockShift
+  const awayShare = 100 - homeShare
 
   return (
     <section id="predict" className="sec sec--predict" aria-labelledby="predict-h">
-      <div className="pitch" aria-hidden="true"><span className="pitch__half" /><span className="pitch__spot" /></div>
+      <div className="pitch" aria-hidden="true">
+        <span className="pitch__half" />
+        <span className="pitch__box pitch__box--l" />
+        <span className="pitch__box pitch__box--r" />
+        <span className="pitch__spot" />
+      </div>
       <div className="sec__in pv">
         <header className="pv__head">
           <SectionHead id="predict-h" eyebrow={<>Predictions</>} lines={['Back your pick']}
@@ -165,6 +179,15 @@ export function Predictions() {
             onChange={v => set({ fixture: v, winner: null })}
             options={(Object.keys(PICKABLE) as FixtureId[]).map(id => ({ value: id, label: PICKABLE[id].title, sub: PICKABLE[id].sub }))} />
         </header>
+
+        <div className="pv__trackline" aria-label="Scoring rules (demo)">
+          <span className={'pv__step' + (pick.winner ? ' is-on' : '')}><b>01</b> Winner +{RULES.winner}</span>
+          <span className="pv__sep" aria-hidden="true">·</span>
+          <span className={'pv__step' + (pick.margin ? ' is-on' : '')}><b>02</b> Margin +{RULES.margin}</span>
+          <span className="pv__sep" aria-hidden="true">·</span>
+          <span className={'pv__step' + (pick.checkin ? ' is-on' : '')}><b>03</b> Check-in +{RULES.checkin}</span>
+          <span className="pv__cap">Max {MAX} pts (sample)</span>
+        </div>
 
         <form ref={card} onSubmit={save} aria-label="Your pick (demo)" noValidate className="pv__form">
           <div className={'faceoff' + (pick.winner ? ' has-pick' : '')} role="radiogroup" aria-label={`Winner, plus ${RULES.winner} points`}>
@@ -175,12 +198,28 @@ export function Predictions() {
                   ref={el => { winnerBtns.current[i] = el }}
                   className={'faceoff__side faceoff__side--' + (i ? 'away' : 'home') + (on ? ' is-on' : '')}
                   onClick={() => pickWinner(team)} onKeyDown={e => onWinnerKey(e, i)} onPointerMove={tilt} onPointerLeave={untilt}>
+                  <span className="faceoff__k">{sideRoles[i]}</span>
                   <span className="faceoff__name">{team}</span>
-                  <span className="faceoff__cta">{on ? 'Backed' : 'Back'} <b>+{RULES.winner}</b></span>
+                  <span className="faceoff__cta">
+                    <span>{on ? 'Backed' : 'Back side'}</span>
+                    <b>+{RULES.winner}</b>
+                    <i className="faceoff__arr" aria-hidden="true">{on ? '✓' : '→'}</i>
+                  </span>
                 </button>
               )
             })}
             <div className="faceoff__vs" aria-hidden="true"><span>vs</span><small>{meta}</small></div>
+          </div>
+
+          <div className="crowd-split" aria-label={`Crowd split: ${homeShare}% ${f.home}, ${awayShare}% ${f.away}`}>
+            <div className="crowd-split__labels">
+              <span className="crowd-split__side"><strong>{homeShare}%</strong> {f.home}</span>
+              <span className="crowd-split__k">{saved?.fixture === pick.fixture && saved.winner ? 'Consensus updated' : 'Crowd consensus · sample'}</span>
+              <span className="crowd-split__side crowd-split__side--r">{f.away} <strong>{awayShare}%</strong></span>
+            </div>
+            <div className="crowd-split__bar" aria-hidden="true">
+              <span className="crowd-split__fill" style={{ width: `${homeShare}%` }} />
+            </div>
           </div>
 
           <div className="slip">
@@ -200,14 +239,21 @@ export function Predictions() {
             </div>
             <div className="slip__cell slip__total">
               <span className="seg__label"><span className="slip__n">04</span> Your card</span>
-              <div className="slip__score">
-                <Odometer value={points} className="pred__odo" />
-                <span className="pred__of" aria-hidden="true">/ {MAX}</span>
-                <p className="sr-only" aria-live="polite">Your picks are worth {points} of {MAX} points.</p>
-              </div>
-              <div className="slip__actions">
-                <button type="submit" className="btn btn--accent">{saved ? 'Update pick' : 'Lock it in'}</button>
-                <button type="button" className="btn btn--ghost" onClick={clear}>Clear</button>
+              <div className="slip__go">
+                <div className="slip__score">
+                  <Odometer value={points} className="pred__odo" />
+                  <span className="pred__of" aria-hidden="true">/ {MAX} pts</span>
+                  <p className="sr-only" aria-live="polite">Your picks are worth {points} of {MAX} points.</p>
+                </div>
+                <div className="slip__actions">
+                  <button type="submit" className="btn btn--accent">
+                    <span className="roll-lbl">
+                      <span>{saved ? 'Update pick' : 'Lock it in'}</span>
+                      <span aria-hidden="true">{saved ? 'Update pick' : 'Lock it in'}</span>
+                    </span>
+                  </button>
+                  <button type="button" className="btn btn--ghost" onClick={clear}>Clear</button>
+                </div>
               </div>
             </div>
           </div>

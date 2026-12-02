@@ -75,7 +75,7 @@ export default function Faq() {
                 <label htmlFor={`${uid}-q`} className="fq-search__label">Search the FAQs</label>
                 <div className="fq-search__field">
                   <svg className="fq-search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
-                  <input ref={input} id={`${uid}-q`} type="search" value={q} placeholder="Try “fees”, “stay”, “cricket”" autoComplete="off"
+                  <input ref={input} id={`${uid}-q`} aria-label="Search the FAQs" type="search" value={q} placeholder="Try “fees”, “stay”, “cricket”" autoComplete="off"
                     spellCheck={false} aria-describedby={`${uid}-count`} aria-controls={`${uid}-list`}
                     onChange={e => search(e.target.value)} onKeyDown={e => { if (e.key === 'Escape' && q) { e.preventDefault(); search('') } }} />
                   {q ? <button type="button" className="fq-search__clear" onClick={() => { search(''); input.current?.focus() }} aria-label="Clear search">×</button>

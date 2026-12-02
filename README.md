@@ -22,6 +22,11 @@ cd apps/web && npm install && npm run dev
 cd apps/mobile && flutter pub get && flutter run -d chrome --dart-define=URJA_API=http://127.0.0.1:8787
 ```
 
+College teams come from confirmed team registrations (`PATCH /v1/admin/registrations/{id}` with `status: confirmed`) or from
+`POST /v1/admin/teams`. Link them to fixtures with `homeTeamId` / `awayTeamId` (`POST`/`PATCH /v1/admin/fixtures`); the standings
+(`GET /v1/standings`) follow the final results. The merch shop lives in the `goodies` table. Every item but the wristband is a
+sample (`sample = 1`) until the organisers set the real items, point costs and stock.
+
 In development, `POST /v1/auth/dev` signs in a test user without Google. It is disabled outside `ENVIRONMENT=development`.
 The contract lives at `GET /v1/openapi.json`. Refresh `packages/contract/openapi.json` whenever routes change.
 

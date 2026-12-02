@@ -8,6 +8,7 @@ import { store } from '../core/store'
 import { addSystem } from '../core/loop'
 import { ERAS } from '../core/content'
 import { startJourney, sliderKey, jr } from './input'
+import { UrjaLogo } from '../chrome/UrjaLogo'
 
 export function StageHit() {
   const hit = useRef<HTMLDivElement>(null)
@@ -40,6 +41,14 @@ export function StageHit() {
   }, [])
 
   return (<>
+    <div className="jr-ident" aria-hidden="true">
+      <span className="jr-ident__lockup">
+        <UrjaLogo mode="full" className="jr-ident__logo" alt="" />
+        <span className="jr-ident__year">2027</span>
+      </span>
+      <span className="tv__s">Thapar Institute of Engineering and Technology, Patiala</span>
+      <span className="tv__bars"><i /><i /><i /><i /></span>
+    </div>
     <div ref={hit} className="jr-hit" aria-hidden="true" />
     <div ref={slider} id="wall-slider" className="jr-slider" role="slider" tabIndex={0}
       aria-label="Era: turn the wall" aria-orientation="horizontal" aria-valuemin={1} aria-valuemax={4}

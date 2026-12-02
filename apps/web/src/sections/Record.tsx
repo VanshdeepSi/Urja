@@ -133,7 +133,7 @@ function FactRow({ f, i }: { f: { num: string; text: string }; i: number }) {
       <span className="rec__nummask"><span className="rec__num" ref={num}>{f.num}</span></span>
       <div className="rec__body" ref={body}>
         <p className="rec__text">{f.text}</p>
-        <p className="rec__era">{String(era.n).padStart(2, '0')} · {era.name} · {era.subtitle}</p>
+        <p className="rec__era">{era.name} · {era.subtitle} · {era.years}</p>
       </div>
     </li>
   )

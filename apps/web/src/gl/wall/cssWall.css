@@ -1,6 +1,7 @@
 /* The no-WebGL wall (M2, CssWall.tsx). Sits in F's fixed .gl--fallback box above the palette sky and the DOM "URJA".
    .cw__pos is sized to the chapter slot once and moved / scaled to store.slots.wall each frame (transform only). */
-.cw { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.cw {
+  opacity: clamp(0, calc(1 - 1.5 * var(--cover)), 1); position: absolute; inset: 0; pointer-events: none; overflow: hidden }
 .cw__pos { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform }
 .cw__persp { position: absolute; inset: 0; perspective: var(--persp, 1500px); perspective-origin: 50% 46% }
 .cw__slats { position: absolute; inset: 0; transform-style: preserve-3d }

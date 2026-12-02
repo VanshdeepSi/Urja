@@ -21,7 +21,7 @@ export function Account({ compact = false }: { compact?: boolean }) {
   return (
     <div className={'acct' + (compact ? ' is-compact' : '')}>
       <button type="button" className="acct__chip" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        {s.user.avatarUrl ? <img src={s.user.avatarUrl} alt="" referrerPolicy="no-referrer" /> : <span className="acct__init">{first[0]}</span>}
+        {s.user.avatarUrl ? <img src={s.user.avatarUrl} width={30} height={30} alt="" referrerPolicy="no-referrer" /> : <span className="acct__init">{first[0]}</span>}
         <span className="acct__name">{first}</span>
       </button>
       {open && (

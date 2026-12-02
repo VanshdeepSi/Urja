@@ -25,6 +25,20 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
   position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: var(--z-hit);
   pointer-events: none; border-radius: 1px;
 }
+.jr-ident {
+  position: absolute; inset: var(--header) 0 27%; z-index: var(--z-hit); pointer-events: none; container-type: inline-size;
+  display: grid; place-content: center; justify-items: center; gap: 14px;
+  opacity: clamp(0, calc(3 * var(--cover) - 2), 1); text-align: center; text-shadow: 0 2px 5px #24140f;
+}
+.jr-ident__lockup { display: grid; justify-items: end; filter: drop-shadow(0 6px 18px rgb(20 10 6 / .55)) }
+.jr-ident__logo { display: block; width: min(52cqi, 40svh * 2.48, 34rem); height: auto }
+.jr-ident__year {
+  margin-top: -.35em; margin-right: .2em; font: 400 clamp(1.1rem, 3.6cqi, 2.6rem)/1 var(--f-mark);
+  letter-spacing: .32em; color: rgb(var(--paper-rgb) / .9);
+}
+.jr-ident .tv__s { max-width: 82cqi; font-size: clamp(1rem, 2.6cqi, 2.1rem); line-height: 1.25; text-wrap: balance }
+.jr-ident .tv__bars { width: min(40cqi, 24rem); height: 5px; margin: 0 }
+@media (max-width: 767px) and (orientation: portrait) { .jr-ident__logo { width: 72cqi } .jr-ident__year { font-size: 6cqi } }
 .jr-slider:focus { outline: none }
 .jr-slider:focus-visible { outline: var(--ring); outline-offset: 7px }
 /* The slider's keys, captioned inside the wall's bottom edge while its focus ring shows (StageHit positions it on
@@ -127,6 +141,7 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
   display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 26px; row-gap: 4px;
   margin-top: calc(.3rem * var(--jr-k-gap));
 }
+.jr-ch__years { font-size: .62em; opacity: .78; white-space: nowrap }
 .jr-ch__sub {
   margin: 0; flex: none; font-family: var(--f-serif); font-style: italic; font-weight: 400;
   font-size: calc(var(--fs-sub) * var(--jr-k-sub));
@@ -157,7 +172,7 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 }
 .jr-ch__ctas { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: calc(1.05rem * var(--jr-k-gap)) }
 .jr-ch__records {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); gap: calc(10px * var(--jr-k-gap)) 26px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: calc(10px * var(--jr-k-gap)) 22px;
   margin: calc(1rem * var(--jr-k-gap)) 0 0; padding: 0; list-style: none;
 }
 .jr-rec {

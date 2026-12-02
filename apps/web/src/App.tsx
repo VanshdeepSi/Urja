@@ -10,7 +10,7 @@ import { DebugHud } from './ui/DebugHud'
 import { Header } from './chrome'
 import { StageHit, CoverCopy, ChapterCopy, Rail, LiveRegion } from './journey'
 import { Labels, ThrowUI } from './overlay'
-import { MatchDesk, Predictions, FestPass, Record, Footer, Relive } from './sections'
+import { MatchDesk, CampusArena, Predictions, FestPass, Record, Footer, Relive } from './sections'
 import { Stage3D, toFallback } from './gl/Stage3D'
 import { Fallback } from './gl/Fallback'
 
@@ -19,6 +19,7 @@ export function App() {
   useEffect(() => on('webgl', () => setWebgl(store.flags.webgl)), [])
   useLayoutEffect(() => { measureSlots() }, [])
   useEffect(() => { void assets.ready.then(() => measureSlots()) }, []) // insurance against late layout (fonts, CSS)
+
   return (<>
     <Guard name="Header"><Header /></Guard>
     <main id="main">
@@ -38,6 +39,7 @@ export function App() {
         </div>
       </section>
       <Guard name="MatchDesk"><MatchDesk /></Guard>
+      <Guard name="CampusArena"><CampusArena /></Guard>
       <Guard name="Predictions"><Predictions /></Guard>
       <Guard name="FestPass"><FestPass /></Guard>
       <Guard name="Record"><Record /></Guard>

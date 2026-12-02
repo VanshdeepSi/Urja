@@ -79,7 +79,7 @@
 .fq-still::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent); clip-path: circle(0% at 100% 100%);
   transition: clip-path .7s var(--ease-out) }
 .fq-still:hover::before, .fq-still:focus-visible::before { clip-path: circle(150% at 100% 100%) }
-.fq-still__k { font-family: var(--f-mono); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase }
+.fq-still__k { font-family: var(--f-mono); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase }
 .fq-still__h { font-family: var(--f-display); font-weight: 800; font-size: clamp(2rem, 2.6vw, 2.6rem); line-height: .92; text-transform: uppercase; max-width: 12ch }
 .fq-still__h em { font-family: var(--f-serif); font-weight: 400; text-transform: none; font-size: 1.1em }
 .fq-still__p { font-size: .95rem; line-height: 1.5; max-width: 32ch; padding-right: 48px }

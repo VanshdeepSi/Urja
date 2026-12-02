@@ -1,36 +1,107 @@
-// Shared footer for the inner pages: same design as the home footer (sections.css .foot) with page links.
-import { Mark } from './SiteHeader'
+// Shared minimal footer for inner pages: crisp navigation, sports-photo clipped URJA centerpiece, and credits.
+import { useRef, useState } from 'react'
+import { ERA_LETTERS } from '../sections/FooterSportsArt'
+import { handleRouteClick } from '../chrome/routeTransition'
 import { FEST, NAV, REGISTER } from './data'
 
 const CREDITS = [
   ['AADI', 'Kushti.jpg', 'Artoffabhi', '4.0'], ['VIRASAT', 'Sadugudu sadugude.jpg', 'Arivazhagan89', '3.0'],
   ['UDAAN', '2015 CWC I v UAE 02-28 Kohli (10).JPG', 'Bahnfrend', '4.0'],
   ['VIJAY', 'Neeraj Chopra Of India In Action 2.jpg', 'Athletics Federation of India', '4.0'],
-  ['Clip', 'Kabaddi-japan-2015-10-4.webm', 'Nesnad', '4.0'],
 ] as const
 
 export function SiteFooter() {
+  const letters = useRef<(HTMLAnchorElement | null)[]>([])
+  const [activeEra, setActiveEra] = useState<number | null>(null)
+
+  const onWordMove = (e: React.PointerEvent<HTMLHeadingElement>) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || e.pointerType !== 'mouse') return
+    letters.current.forEach((sp, idx) => {
+      if (!sp) return
+      const era = ERA_LETTERS[idx]
+      const r = sp.getBoundingClientRect()
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2)
+      const k = Math.max(0, 1 - Math.hypot(dx, dy) / 280)
+      sp.style.transform = `translate3d(${(-dx * 0.08 * k).toFixed(2)}px, ${(-22 * k - dy * 0.04 * k).toFixed(2)}px, 0) rotate(${((dx / 180) * 5 * k).toFixed(2)}deg) scale(${(1 + 0.06 * k).toFixed(3)})`
+      const nx = Math.max(-1, Math.min(1, dx / Math.max(1, r.width * 0.5)))
+      const ny = Math.max(-1, Math.min(1, dy / Math.max(1, r.height * 0.5)))
+      sp.style.backgroundPosition = `${(era.bx + nx * 8 * k).toFixed(1)}% ${(era.by + ny * 8 * k).toFixed(1)}%`
+    })
+  }
+  const onWordLeave = () => {
+    letters.current.forEach((sp, idx) => {
+      if (!sp) return
+      sp.style.transform = ''
+      sp.style.backgroundPosition = ERA_LETTERS[idx].pos
+    })
+    setActiveEra(null)
+  }
+
   return (
     <footer className="foot" aria-labelledby="foot-h">
       <div className="foot__in">
         <div className="foot__row">
           <p className="foot__line">See you at the ground.<br /><em>{FEST.host}, {FEST.city}.</em></p>
           <nav className="foot__nav" aria-label="Footer">
-            {[...NAV, REGISTER].map(p => <a key={p.id} href={p.href}>{p.label}</a>)}
-            <a href="/privacy">Privacy</a>
+            {[...NAV.filter(p => p.id !== 'home'), REGISTER].map(p => <a key={p.id} href={p.href} onClick={handleRouteClick(p.href)}>{p.label}</a>)}
+            <a href="/privacy" onClick={handleRouteClick('/privacy')}>Privacy</a>
           </nav>
           <button type="button" className="foot__up" aria-label="Back to top"
             onClick={() => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
             <span aria-hidden="true">↑</span>
           </button>
         </div>
+
         <div className="foot__brand">
-          <h2 id="foot-h" className="foot__word"><span className="foot__mask"><span>URJA</span></span></h2>
-          <p className="foot__tag"><Mark className="foot__mark" /> 2027 · {FEST.tagline}</p>
+          <div className="foot__arena">
+            <h2
+              id="foot-h"
+              className="foot__word"
+              onPointerMove={onWordMove}
+              onPointerLeave={onWordLeave}
+              aria-label="URJA"
+            >
+              <span className="foot__mask">
+                <span className="foot__letters">
+                  {ERA_LETTERS.map((era, idx) => (
+                    <a
+                      key={era.ch}
+                      href={`/#${era.id}`}
+                      ref={el => { letters.current[idx] = el }}
+                      className={`foot__ch foot__ch--${idx}` + (activeEra === idx ? ' is-lit' : '')}
+                      style={{
+                        backgroundImage: `url(${era.photo})`,
+                        backgroundPosition: era.pos,
+                      }}
+                      onMouseEnter={() => setActiveEra(idx)}
+                      onClick={handleRouteClick(`/#${era.id}`)}
+                      title={`${era.era} · ${era.sport}`}
+                      aria-label={`Jump to ${era.era} chapter: ${era.sport}`}
+                    >
+                      {era.ch}
+                    </a>
+                  ))}
+                </span>
+              </span>
+            </h2>
+          </div>
         </div>
+
         <div className="foot__base">
           <span className="foot__contact">{FEST.email} · {FEST.phone}</span>
-          <span>{FEST.host}</span>
+          <span>URJA 2027 · Dates TBA · {FEST.host}</span>
+          <div className="foot__social" aria-label="URJA social channels">
+            <a className="foot__slink" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram · channel TBA">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
+            <a className="foot__slink" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube · channel TBA">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2.5" y="5" width="19" height="14" rx="4" /><polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
+          </div>
           <details className="foot__credits">
             <summary>Credits &amp; licences</summary>
             <div className="foot__cols">

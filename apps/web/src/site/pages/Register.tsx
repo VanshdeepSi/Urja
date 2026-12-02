@@ -142,7 +142,7 @@ export default function Register() {
   const toggleMad = (k: string) => setD(x => ({ ...x, madness: x.madness.includes(k) ? x.madness.filter(m => m !== k) : [...x.madness, k] }))
 
   const field = (k: 'name' | 'college' | 'email' | 'phone') => ({
-    id: `${uid}-${k}`, name: k, value: d[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(k, e.target.value),
+    name: k, value: d[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(k, e.target.value),
     onBlur: () => setTouched(t => ({ ...t, [k]: true })),
     'aria-invalid': showErr(k) ? true : undefined,
     'aria-describedby': [showErr(k) ? `${uid}-${k}-err` : '', k === 'phone' || k === 'college' ? `${uid}-${k}-hint` : ''].filter(Boolean).join(' ') || undefined,
@@ -186,7 +186,7 @@ export default function Register() {
                     <div className="rg-fields">
                       <div className={'rg-field rg-field--wide' + (showErr('name') ? ' is-bad' : '')}>
                         <label htmlFor={`${uid}-name`}>Full name</label>
-                        <input {...field('name')} type="text" autoComplete="name" />
+                        <input id={`${uid}-name`} aria-label="Full name" {...field('name')} type="text" autoComplete="name" />
                         {err('name')}
                       </div>
                       <fieldset className={'rg-field rg-field--wide rg-seg' + (showErr('thapar') ? ' is-bad' : '')}>
@@ -206,18 +206,18 @@ export default function Register() {
                       </fieldset>
                       <div className={'rg-field rg-field--wide' + (showErr('college') ? ' is-bad' : '')}>
                         <label htmlFor={`${uid}-college`}>College / institute</label>
-                        <input {...field('college')} type="text" autoComplete="organization" />
+                        <input id={`${uid}-college`} aria-label="College or institute" {...field('college')} type="text" autoComplete="organization" />
                         <p id={`${uid}-college-hint`} className="rg-hint">{d.thapar === 'yes' ? 'Filled in for you. Bring your college ID to every match.' : 'As on your college ID card.'}</p>
                         {err('college')}
                       </div>
                       <div className={'rg-field' + (showErr('email') ? ' is-bad' : '')}>
                         <label htmlFor={`${uid}-email`}>Email</label>
-                        <input {...field('email')} type="email" autoComplete="email" inputMode="email" />
+                        <input id={`${uid}-email`} aria-label="Email" {...field('email')} type="email" autoComplete="email" inputMode="email" />
                         {err('email')}
                       </div>
                       <div className={'rg-field' + (showErr('phone') ? ' is-bad' : '')}>
                         <label htmlFor={`${uid}-phone`}>Mobile</label>
-                        <input {...field('phone')} type="tel" autoComplete="tel" inputMode="tel" placeholder="98765 43210" />
+                        <input id={`${uid}-phone`} aria-label="Mobile" {...field('phone')} type="tel" autoComplete="tel" inputMode="tel" placeholder="98765 43210" />
                         <p id={`${uid}-phone-hint`} className="rg-hint">10 digits, +91 optional.</p>
                         {err('phone')}
                       </div>
@@ -240,7 +240,7 @@ export default function Register() {
                             <button type="button" className="rg-sport__btn" aria-pressed={on} onClick={() => toggleSport(s.id)}
                               aria-invalid={showErr('sports') && i === 0 ? true : undefined}>
                               <span className="rg-sport__img" aria-hidden="true">
-                                {s.photo ? <img src={photo(s.photo, 'sm')} alt="" loading="lazy" decoding="async" />
+                                {s.photo ? <img src={photo(s.photo, 'sm')} width={128} height={128} alt="" loading="lazy" decoding="async" />
                                   : <span className="rg-sport__art">{s.name.split(' ').map(w => w[0]).join('')}</span>}
                               </span>
                               <span className="rg-sport__check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
@@ -349,7 +349,7 @@ export default function Register() {
           <aside className="rg-aside" aria-label="How this works">
             <ol className="rg-how">
               <li><b>Leave your details and sports.</b> Takes a minute. Came from a sport on the Events page? It’s already picked.</li>
-              <li><b>It stays on this device.</b> Stored in your browser only. No account, no server, nothing sent.</li>
+              <li><b>Saved locally, or synced on sign-in.</b> Stored on this device by default; sign in with Google if you want it synced across devices.</li>
               <li><b>Registration opens with the dates.</b> Eligibility, fees and documents for URJA 2027 will be published then.</li>
             </ol>
             {init.pre && step < 3 && <p className="rg-pre">Preselected from your link: <b>{sportName(init.pre)}</b></p>}
@@ -384,7 +384,10 @@ function Pass({ rec }: { rec: Saved }) {
         <article className="rg-pass" aria-label={`Interest pass for ${rec.name}`}>
           <div className="rg-pass__main">
             <div className="rg-pass__top">
-              <span className="rg-pass__brand">URJA <i>2027</i></span>
+              <span className="rg-pass__brand">
+                <img className="rg-pass__logo" src="/images/urja-logo-dark.png" width={520} height={210} alt="URJA" loading="lazy" decoding="async" />
+                <i>2027</i>
+              </span>
               <span className="rg-pass__kind">Interest pass · not a ticket</span>
             </div>
             <p className="rg-pass__name">{rec.name}</p>
@@ -431,10 +434,19 @@ async function drawPass(rec: Saved): Promise<Blob | null> {
   // lime band on the stub
   g.fillStyle = LIME; g.beginPath(); g.roundRect(SX + 24, P + 24, W - P - SX - 48, 10, 5); g.fill()
   const L = P + 44
-  g.fillStyle = INK; g.textBaseline = 'alphabetic'
-  g.font = '40px "Archivo Black"'; g.fillText('URJA', L, P + 76)
-  const uw = g.measureText('URJA ').width
-  g.font = 'italic 34px "Instrument Serif"'; g.fillStyle = CLAY; g.fillText('2027', L + uw, P + 76)
+  const logo = new Image()
+  logo.src = '/images/urja-logo-dark.png'
+  await logo.decode().catch(() => undefined)
+  g.textBaseline = 'alphabetic'
+  if (logo.complete && logo.naturalWidth > 0) {
+    g.drawImage(logo, L, P + 42, 114, 46)
+    g.font = 'italic 34px "Instrument Serif"'; g.fillStyle = CLAY; g.fillText('2027', L + 124, P + 78)
+  } else {
+    g.fillStyle = INK
+    g.font = '40px "Archivo Black"'; g.fillText('URJA', L, P + 76)
+    const uw = g.measureText('URJA ').width
+    g.font = 'italic 34px "Instrument Serif"'; g.fillStyle = CLAY; g.fillText('2027', L + uw, P + 76)
+  }
   g.font = '500 15px "IBM Plex Mono"'; g.fillStyle = MUTED; g.textAlign = 'right'
   g.fillText('INTEREST PASS · NOT A TICKET', SX - 40, P + 70); g.textAlign = 'left'
   // name, fitted to the main column
