@@ -231,25 +231,11 @@
 }
 .arena { display: grid; gap: clamp(28px, 4vw, 48px) }
 .arena__head { display: flex; justify-content: space-between; align-items: end; gap: 24px 40px; flex-wrap: wrap }
-.arena__stats { display: flex; gap: clamp(22px, 3vw, 44px); flex-wrap: wrap }
-.arena__stats > div { display: grid; gap: 4px; padding-left: 14px; border-left: 2px solid var(--accent) }
+.arena__stats { display: flex; gap: clamp(14px, 3vw, 44px); flex-wrap: nowrap }
+.arena__stats > div { display: grid; gap: 4px; padding-left: clamp(10px, 1.2vw, 14px); border-left: 2px solid var(--accent); min-width: 0 }
 .arena__stat-n { font-family: var(--f-mark); font-size: clamp(1.8rem, 2.8vw, 2.5rem); line-height: .95; color: var(--paper) }
 .arena__stat-k { font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
 
-.arena__pillars {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
-}
-.arena__pillar {
-  display: grid; gap: 4px; padding: 14px 16px; border-radius: 10px;
-  border: 1px solid rgb(var(--paper-rgb) / .12); background: rgb(var(--paper-rgb) / .025);
-}
-.arena__pillar { --c: var(--c-clay) }
-.arena__pillar:nth-child(2) { --c: var(--c-indigo) } .arena__pillar:nth-child(3) { --c: var(--c-blue) } .arena__pillar:nth-child(4) { --c: var(--c-gold) }
-.arena__pillar { box-shadow: inset 3px 0 0 rgb(var(--c)) }
-.arena__pillar-k { font-family: var(--f-body); font-weight: 600; font-size: .9rem; color: rgb(var(--c)) }
-.arena__pillar strong {
-  font-family: var(--f-display); font-weight: 700; font-size: 1.15rem; line-height: 1.15; letter-spacing: .02em; text-transform: uppercase;
-}
 .arena__pills { display: flex; flex-wrap: wrap; gap: 8px }
 .arena__pill {
   min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgb(var(--paper-rgb) / .2);
@@ -260,8 +246,6 @@
 .arena__pill:hover { border-color: var(--accent); color: var(--paper) }
 .arena__pill.is-on { background: var(--accent); border-color: var(--accent); color: var(--ink) }
 .arena__pill:focus-visible { outline: var(--ring); outline-offset: 2px }
-@media (max-width: 980px) { .arena__pillars { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
-@media (max-width: 560px) { .arena__pillars { grid-template-columns: 1fr } }
 
 .arena__grid { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: clamp(20px, 3vw, 36px); align-items: stretch }
 .arena__navcol { display: grid; gap: 14px; align-content: start }

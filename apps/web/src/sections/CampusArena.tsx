@@ -1,7 +1,6 @@
-// TIET Campus Arena Explorer — Saturnalia-inspired Thapar Institute flagship showcase on the landing page.
-// Uses only verified campus venues, URJA '26 start times, Mid Match Madness challenges, and gallery photos from site/data.ts.
+// Home-page campus section: the sports, where they are played, and their Mid Match Madness challenges (data in site/data.ts).
 import { useMemo, useState } from 'react'
-import { SPORTS, ALSO, photo, type Sport } from '../site/data'
+import { SPORTS, photo, type Sport } from '../site/data'
 import { handleRouteClick } from '../chrome/routeTransition'
 import { SectionHead } from './Record'
 import { CampusBlueprint, CAMPUS_VENUES, venueForSport, type VenueId } from './CampusBlueprint'
@@ -84,31 +83,12 @@ export function CampusArena() {
           <SectionHead
             id="campus-h"
             lines={['Thapar campus', 'grounds']}
-            lede={`${SPORTS.length} sports across the Thapar campus, from the first track heats at ${SPORTS[0].time} (URJA ’26 timing) to floodlit football, plus Mid Match Madness between games.`}
+            lede={`${SPORTS.length} sports on the Thapar campus, with Mid Match Madness challenges between games.`}
           />
-          <div className="arena__stats" aria-label="Festival format overview">
+          <div className="arena__stats">
             <div><span className="arena__stat-n">{String(SPORTS.length).padStart(2, '0')}</span><span className="arena__stat-k">Sports</span></div>
-            <div><span className="arena__stat-n">{MADNESS_COUNT}</span><span className="arena__stat-k">Madness challenges</span></div>
-            <div><span className="arena__stat-n">TIET</span><span className="arena__stat-k">Patiala, Punjab</span></div>
-          </div>
-        </div>
-
-        <div className="arena__pillars" aria-label="Where the sports are played">
-          <div className="arena__pillar">
-            <span className="arena__pillar-k">Track &amp; field</span>
-            <strong>Athletics track · Football ground</strong>
-          </div>
-          <div className="arena__pillar">
-            <span className="arena__pillar-k">Ground &amp; courts</span>
-            <strong>Cricket ground · Basketball, volleyball &amp; tennis courts</strong>
-          </div>
-          <div className="arena__pillar">
-            <span className="arena__pillar-k">Indoors</span>
-            <strong>Indoor hall · Shooting range</strong>
-          </div>
-          <div className="arena__pillar">
-            <span className="arena__pillar-k">After the whistle</span>
-            <strong>{ALSO.map(a => a.name).join(' · ')}</strong>
+            <div><span className="arena__stat-n">{MADNESS_COUNT}</span><span className="arena__stat-k">Challenges</span></div>
+            <div><span className="arena__stat-n">TIET</span><span className="arena__stat-k">Patiala</span></div>
           </div>
         </div>
 
@@ -135,7 +115,7 @@ export function CampusArena() {
           <div className="arena__navcol">
             <div className="arena__mapmini">
               <div className="arena__maphead">
-                <span className="arena__mapk">Complex blueprint · {hoveredId ? SPORTS.find(s => s.id === hoveredId)?.venue : active.venue}</span>
+                <span className="arena__mapk">{hoveredId ? SPORTS.find(s => s.id === hoveredId)?.venue : active.venue}</span>
                 <a className="arena__maplink" href="/map" onClick={handleRouteClick('/map')}>Open the full campus map →</a>
               </div>
               <CampusBlueprint
@@ -197,7 +177,7 @@ export function CampusArena() {
               ) : (
                 <div className="arena__blueprint">
                   <CourtBlueprint id={active.id} />
-                  <span className="arena__bp-tag">Schematic · {active.venue}</span>
+                  <span className="arena__bp-tag">{active.venue}</span>
                 </div>
               )}
             </div>
@@ -205,14 +185,14 @@ export function CampusArena() {
             <div className="arena__body">
               <div className="arena__meta-row">
                 <span className="arena__badge">{active.kind}</span>
-                <span className="arena__timing">URJA ’26 start · {active.time} · 2027 TBA</span>
+                <span className="arena__timing">2027 times TBA</span>
               </div>
               <h3 className="arena__title">{active.name}</h3>
               <p className="arena__blurb">{active.blurb}</p>
 
               {active.madness.length > 0 && (
                 <div className="arena__madness">
-                  <span className="arena__mm-k">Mid Match Madness · courtside challenge</span>
+                  <span className="arena__mm-k">Mid Match Madness</span>
                   <ul className="arena__mm-list">
                     {active.madness.map(m => (
                       <li key={m.name}>
