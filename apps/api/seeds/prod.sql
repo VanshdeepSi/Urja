@@ -13,5 +13,11 @@ INSERT OR REPLACE INTO sports (id, name, kind, venue, blurb, sort) VALUES
   ('chess', 'Chess', 'individual', 'Seminar hall', 'Quiet rooms, loud minds.', 11);
 
 
-INSERT OR REPLACE INTO goodies (id, name, cost, needs_stamps, stock) VALUES
-  ('wristband', 'URJA wristband', 0, 4, 500);
+-- The merch shop. Everything but the wristband is a SAMPLE (sample = 1, labelled "Sample" in the app) until the
+-- organisers set the real items, point costs and stock (UPDATE goodies …, or set sample = 0 on a confirmed item).
+INSERT OR REPLACE INTO goodies (id, name, cost, needs_stamps, stock, blurb, icon, sort, sample, active) VALUES
+  ('wristband', 'URJA wristband', 0, 4, 500, 'Fill all four stamps on your pass and it is yours.', 'wristband', 1, 0, 1),
+  ('stickers', 'Sticker pack', 30, 0, 400, 'The four eras and the URJA arrow, for your laptop.', 'stickers', 2, 1, 1),
+  ('cap', 'URJA cap', 120, 0, 150, 'Embroidered arrow, one size.', 'cap', 3, 1, 1),
+  ('bottle', 'Steel bottle', 150, 0, 100, 'Keeps the water cold through a long afternoon.', 'bottle', 4, 1, 1),
+  ('tee', 'URJA 2027 tee', 250, 0, 120, 'The four-era print on the back.', 'tee', 5, 1, 1);

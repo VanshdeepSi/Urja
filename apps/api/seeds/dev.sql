@@ -11,6 +11,8 @@ DELETE FROM predictions WHERE fixture_id LIKE 'dev-%' OR fixture_id LIKE 'sample
 DELETE FROM points_ledger WHERE ref LIKE 'dev-%' OR ref LIKE 'sample-%' OR user_id = 'dev-user' OR user_id LIKE 'lb-%' OR user_id IN (SELECT id FROM users WHERE (email = 'dev@thapar.edu' OR email LIKE 'smoke-%@thapar.edu'));
 DELETE FROM stamps WHERE user_id = 'dev-user' OR user_id LIKE 'lb-%' OR user_id IN (SELECT id FROM users WHERE (email = 'dev@thapar.edu' OR email LIKE 'smoke-%@thapar.edu'));
 DELETE FROM redemptions WHERE user_id = 'dev-user' OR user_id LIKE 'lb-%' OR user_id IN (SELECT id FROM users WHERE (email = 'dev@thapar.edu' OR email LIKE 'smoke-%@thapar.edu'));
+UPDATE fixtures SET home_team_id = NULL, away_team_id = NULL WHERE id LIKE 'dev-%' OR id LIKE 'sample-%' OR home_team_id LIKE 'dev-t-%' OR away_team_id LIKE 'dev-t-%';
+DELETE FROM teams WHERE id LIKE 'dev-t-%' OR registration_id IN (SELECT id FROM registrations WHERE user_id = 'dev-user' OR user_id LIKE 'lb-%' OR user_id IN (SELECT id FROM users WHERE (email = 'dev@thapar.edu' OR email LIKE 'smoke-%@thapar.edu')));
 DELETE FROM registrations WHERE user_id = 'dev-user' OR user_id LIKE 'lb-%' OR user_id IN (SELECT id FROM users WHERE (email = 'dev@thapar.edu' OR email LIKE 'smoke-%@thapar.edu'));
 DELETE FROM users WHERE id = 'dev-user' OR id LIKE 'lb-%' OR (email = 'dev@thapar.edu' OR email LIKE 'smoke-%@thapar.edu');
 
@@ -191,5 +193,52 @@ INSERT INTO registrations (id, user_id, sport_id, team_name, members, status, cr
   ('dev-reg-badminton', 'dev-user', 'badminton', NULL, '[]', 'interested', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-3 days')),
   ('dev-reg-chess', 'dev-user', 'chess', NULL, '[]', 'pending_payment', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-2 days'));
 
-INSERT OR REPLACE INTO goodies (id, name, cost, needs_stamps, stock) VALUES
-  ('wristband', 'URJA wristband', 0, 4, 500);
+-- ---- the merch shop (sample items until the organisers set the real list) ----
+INSERT OR REPLACE INTO goodies (id, name, cost, needs_stamps, stock, blurb, icon, sort, sample, active) VALUES
+  ('wristband', 'URJA wristband', 0, 4, 500, 'Fill all four stamps on your pass and it is yours.', 'wristband', 1, 0, 1),
+  ('stickers', 'Sticker pack', 30, 0, 400, 'The four eras and the URJA arrow, for your laptop.', 'stickers', 2, 1, 1),
+  ('cap', 'URJA cap', 120, 0, 150, 'Embroidered arrow, one size.', 'cap', 3, 1, 1),
+  ('bottle', 'Steel bottle', 150, 0, 100, 'Keeps the water cold through a long afternoon.', 'bottle', 4, 1, 1),
+  ('tee', 'URJA 2027 tee', 250, 0, 120, 'The four-era print on the back.', 'tee', 5, 1, 1),
+  ('tote', 'Canvas tote', 90, 0, 0, 'Back soon.', 'tote', 6, 1, 1);
+
+-- ---- college teams (sample colleges, local development only) and the fixtures they play ----
+INSERT INTO teams (id, sport_id, name, college, registration_id) VALUES
+  ('dev-t-kb-thapar', 'kabaddi', 'Thapar', 'Thapar Institute of Engineering & Technology', NULL),
+  ('dev-t-kb-pec', 'kabaddi', 'PEC', 'Punjab Engineering College, Chandigarh', NULL),
+  ('dev-t-kb-pu', 'kabaddi', 'Punjabi University', 'Punjabi University, Patiala', NULL),
+  ('dev-t-fb-thapar', 'football', 'Thapar', 'Thapar Institute of Engineering & Technology', NULL),
+  ('dev-t-fb-pec', 'football', 'PEC', 'Punjab Engineering College, Chandigarh', NULL),
+  ('dev-t-fb-cu', 'football', 'Chitkara', 'Chitkara University', NULL),
+  ('dev-t-fb-pu', 'football', 'Punjabi University', 'Punjabi University, Patiala', NULL),
+  ('dev-t-bb-thapar', 'basketball', 'Thapar', 'Thapar Institute of Engineering & Technology', NULL),
+  ('dev-t-bb-iitr', 'basketball', 'IIT Ropar', 'IIT Ropar', NULL),
+  ('dev-t-bb-cu', 'basketball', 'Chitkara', 'Chitkara University', NULL),
+  ('dev-t-cr-thapar', 'cricket', 'Hostel J XI', 'Thapar Institute of Engineering & Technology', 'dev-reg-cricket'),
+  ('dev-t-cr-pec', 'cricket', 'PEC', 'Punjab Engineering College, Chandigarh', NULL),
+  ('dev-t-cr-pu', 'cricket', 'Punjabi University', 'Punjabi University, Patiala', NULL),
+  ('dev-t-vb-thapar', 'volleyball', 'Thapar', 'Thapar Institute of Engineering & Technology', NULL),
+  ('dev-t-vb-cu', 'volleyball', 'Chitkara', 'Chitkara University', NULL),
+  ('dev-t-vb-iitr', 'volleyball', 'IIT Ropar', 'IIT Ropar', NULL),
+  ('dev-t-bd-thapar', 'badminton', 'Thapar', 'Thapar Institute of Engineering & Technology', NULL),
+  ('dev-t-bd-pec', 'badminton', 'PEC', 'Punjab Engineering College, Chandigarh', NULL);
+UPDATE registrations SET college = 'Thapar Institute of Engineering & Technology' WHERE id = 'dev-reg-cricket';
+
+UPDATE fixtures SET home_team_id = v.column2, away_team_id = v.column3,
+  home = (SELECT name FROM teams WHERE id = v.column2), away = (SELECT name FROM teams WHERE id = v.column3)
+FROM (VALUES
+  ('sample-kabaddi', 'dev-t-kb-thapar', 'dev-t-kb-pec'),
+  ('dev-fb-g4', 'dev-t-fb-cu', 'dev-t-fb-pu'),
+  ('dev-bb-q1', 'dev-t-bb-iitr', 'dev-t-bb-thapar'),
+  ('dev-cr-sf1', 'dev-t-cr-thapar', 'dev-t-cr-pu'),
+  ('sample-hockey', 'dev-t-fb-pec', 'dev-t-fb-thapar'),
+  ('dev-bb-sf1', 'dev-t-bb-iitr', 'dev-t-bb-cu'),
+  ('dev-vb-sf1', 'dev-t-vb-thapar', 'dev-t-vb-cu'),
+  ('dev-kb-sf1', 'dev-t-kb-pec', 'dev-t-kb-pu'),
+  ('dev-fb-f', 'dev-t-fb-pec', 'dev-t-fb-cu'),
+  ('dev-bd-f1', 'dev-t-bd-thapar', 'dev-t-bd-pec'),
+  ('dev-vb-g2', 'dev-t-vb-iitr', 'dev-t-vb-thapar'),
+  ('dev-cr-g1', 'dev-t-cr-thapar', 'dev-t-cr-pec'),
+  ('dev-fb-g1', 'dev-t-fb-pec', 'dev-t-fb-cu'),
+  ('dev-bb-g1', 'dev-t-bb-cu', 'dev-t-bb-thapar')
+) AS v WHERE fixtures.id = v.column1;
