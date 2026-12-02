@@ -24,6 +24,7 @@ import '../features/profile/points_history_sheet.dart';
 import '../features/profile/register_sheet.dart';
 import '../features/profile/registration_sheet.dart';
 import '../features/profile/settings_sheet.dart';
+import '../features/profile/shop_page.dart';
 import '../features/profile/sport_picker_sheet.dart';
 import '../features/profile/sport_sheet.dart';
 import '../ui/handoff_scroll.dart';
@@ -59,7 +60,8 @@ abstract final class Routes {
   }
 
   static Future<void> openRegistration(String registrationId) => sheet(RegistrationSheet(registrationId: registrationId), detents: const [.6], name: 'registration');
-  static Future<void> openLeaderboard() => push(const LeaderboardPage(), name: 'leaderboard');
+  static Future<void> openLeaderboard([String? view]) => push(LeaderboardPage(initialView: view), name: 'leaderboard');
+  static Future<void> openShop() => push(const ShopPage(), name: 'shop');
   static Future<void> openRules() => sheet(const RulesSheet(), detents: const [.6], name: 'rules');
   static Future<void> openPointsHistory() => sheet(const PointsHistorySheet(), name: 'points');
   static Future<void> openSettings() => sheet(const SettingsSheet(), name: 'settings');
@@ -108,7 +110,9 @@ abstract final class Routes {
       case 'pass':
         openPass();
       case 'leaderboard':
-        openLeaderboard();
+        openLeaderboard(arg.isEmpty ? null : arg);
+      case 'shop':
+        openShop();
       case 'points':
         openPointsHistory();
       case 'settings':
@@ -185,7 +189,7 @@ class UrjaPageRoute<T> extends PageRoute<T> {
   Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) {
     // Material: the default text style and ink surface for every page
     final page = Material(color: C.ink, child: builder(context));
-    return accent == null ? page : Accent(color: accent!, child: page);
+    return accent == null ? page : Accent(color: C.retheme(accent!), child: page);
   }
 
   @override
@@ -274,7 +278,7 @@ class UrjaSheetRoute<T> extends PageRoute<T> {
   @override
   Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) {
     final content = builder(context);
-    return _SheetFrame(route: this, child: accent == null ? content : Accent(color: accent!, child: content));
+    return _SheetFrame(route: this, child: accent == null ? content : Accent(color: C.retheme(accent!), child: content));
   }
 
   @override

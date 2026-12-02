@@ -77,7 +77,7 @@ class _PhotoViewerState extends State<PhotoViewer> {
           valueListenable: UrjaPageRoute.dragReveal,
           builder: (context, r, child) => Stack(fit: StackFit.expand, children: [
             // the backdrop thins as the photo is dragged away
-            ColoredBox(color: C.ink.withValues(alpha: (1 - r * 1.4).clamp(0.0, 1.0))),
+            ColoredBox(color: D.ink.withValues(alpha: (1 - r * 1.4).clamp(0.0, 1.0))),
             child!,
             // chrome
             IgnorePointer(
@@ -97,7 +97,7 @@ class _PhotoViewerState extends State<PhotoViewer> {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [C.ink.withValues(alpha: .7), C.ink.withValues(alpha: 0)],
+                          colors: [D.ink.withValues(alpha: .7), D.ink.withValues(alpha: 0)],
                         ),
                       ),
                     ),
@@ -115,8 +115,8 @@ class _PhotoViewerState extends State<PhotoViewer> {
                           child: Container(
                             width: 40,
                             height: 40,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: C.ink.withValues(alpha: .6)),
-                            child: const Icon(Icons.close_rounded, size: 22, color: C.paper),
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: D.ink.withValues(alpha: .6)),
+                            child: const Icon(Icons.close_rounded, size: 22, color: D.paper),
                           ),
                         ),
                       ),
@@ -129,7 +129,7 @@ class _PhotoViewerState extends State<PhotoViewer> {
                     height: 48,
                     child: Center(
                       child: ExcludeSemantics(
-                        child: Text('${_i + 1} of ${_photos.length}', style: T.label.copyWith(color: C.paper.withValues(alpha: .86))),
+                        child: Text('${_i + 1} of ${_photos.length}', style: TD.label.copyWith(color: D.paper.withValues(alpha: .86))),
                       ),
                     ),
                   ),
@@ -139,9 +139,9 @@ class _PhotoViewerState extends State<PhotoViewer> {
                     bottom: pad.bottom + 20,
                     child: ExcludeSemantics(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                        FixedText("URJA '26", style: T.displayS),
+                        FixedText("URJA '26", style: TD.displayS),
                         const SizedBox(height: 2),
-                        Text('Swipe for more · drag down to close', style: T.bodyS.copyWith(color: C.muted)),
+                        Text('Swipe for more · drag down to close', style: TD.bodyS.copyWith(color: D.muted)),
                       ]),
                     ),
                   ),

@@ -27,7 +27,7 @@ import 'stamp.dart';
 const passSize = Size(358, 231);
 const _stubW = 56.0, _notchR = 9.0;
 /// The stub's slightly deeper paper.
-const _stubPaper = Color(0xFFE8E1CE);
+Color get _stubPaper => C.isDark ? const Color(0xFFE1CAA4) : const Color(0xFFEFE5CF);
 
 /// Where the pass page should open from: the Profile card's rect on screen, when it is visible.
 abstract final class PassOrigin {
@@ -77,8 +77,11 @@ class PassQr extends StatelessWidget {
 // ---------------------------------------------------------------- paper
 /// Printed paper: `print` with a 256 px grain multiplied at 6%.
 class PassPaper extends StatefulWidget {
-  const PassPaper({super.key, this.color = C.print});
-  final Color color;
+  const PassPaper({super.key, this.color});
+  /// Defaults to the pass stock: a warm print under the dark theme, a brighter sheet under the light one, where the
+  /// pass lies on paper-coloured ground and has to read as its own object.
+  final Color? color;
+  static Color get stock => C.isDark ? const Color(0xFFF3E8CE) : const Color(0xFFFDFAF1);
   @override
   State<PassPaper> createState() => _PassPaperState();
 }
@@ -91,7 +94,7 @@ class _PassPaperState extends State<PassPaper> {
   }
 
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _GrainPainter(widget.color, Noise.image), child: const SizedBox.expand());
+  Widget build(BuildContext context) => CustomPaint(painter: _GrainPainter(widget.color ?? PassPaper.stock, Noise.image), child: const SizedBox.expand());
 }
 
 class _GrainPainter extends CustomPainter {
@@ -144,7 +147,7 @@ class _PerforationPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = C.printInk.withValues(alpha: .22)
+      ..color = const Color(0xFF806045)
       ..strokeWidth = 1.2
       ..strokeCap = StrokeCap.round;
     for (var y = _notchR + 6; y < size.height - _notchR - 6; y += 7) {
@@ -163,7 +166,7 @@ class _Stub extends StatelessWidget {
         color: _stubPaper.withValues(alpha: .55),
         child: Column(children: [
           const SizedBox(height: 18),
-          UrjaMark(size: 20, color: C.printInk.withValues(alpha: .85)),
+          const UrjaLogo(height: 20, dark: true),
           Expanded(
             child: Center(
               child: RotatedBox(
@@ -180,6 +183,18 @@ class _Stub extends StatelessWidget {
           const SizedBox(height: 18),
         ]),
       );
+}
+
+class _PrintFrame extends StatelessWidget {
+  const _PrintFrame();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    // one printed keyline, quiet enough to frame the pass without boxing it in
+    child: DecoratedBox(
+      decoration: BoxDecoration(border: Border.fromBorderSide(BorderSide(color: C.printInk.withValues(alpha: .16)))),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------- faces
@@ -201,6 +216,7 @@ class PassFront extends StatelessWidget {
             const Positioned.fill(child: PassPaper()),
             const Positioned(left: 0, top: 0, bottom: 0, width: _stubW, child: _Stub()),
             const Positioned(left: _stubW, top: 0, bottom: 0, child: _Perforation()),
+            const Positioned(left: _stubW + 9, right: 8, top: 9, bottom: 9, child: _PrintFrame()),
             Positioned(
               left: _stubW + 18,
               right: 14,

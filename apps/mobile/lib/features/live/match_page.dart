@@ -209,7 +209,9 @@ class _MatchViewState extends State<_MatchView> {
                 SliverToBoxAdapter(child: _Frame(fixture: f, offset: _offset)),
                 if (widget.channel != null) SliverToBoxAdapter(child: widget.channel),
                 SliverToBoxAdapter(child: _ScoreBlock(fixture: f)),
-                if (!f.isCancelled)
+                if (f.isScheduled)
+                  SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.only(top: 28), child: _BeforeStart(fixture: f)))
+                else if (!f.isCancelled)
                   SliverToBoxAdapter(
                     child: Padding(padding: const EdgeInsets.only(top: 24), child: MatchTimeline(key: ValueKey('tl-${f.id}'), fixtureId: f.id)),
                   ),
@@ -264,7 +266,7 @@ class _Frame extends StatelessWidget {
             ),
           ),
         ),
-        if (f.isLive) const Positioned(left: 0, right: 0, bottom: 0, height: 3, child: ColoredBox(color: C.rose)),
+        if (f.isLive) Positioned(left: 0, right: 0, bottom: 0, height: 3, child: ColoredBox(color: C.rose)),
         if (stream != null && stream.isNotEmpty)
           Center(
             child: Padding(
@@ -304,9 +306,9 @@ class _StreamButton extends StatelessWidget {
         child: Container(
           height: 48,
           padding: const EdgeInsets.only(left: 14, right: 20),
-          decoration: const ShapeDecoration(color: C.paper, shape: R.stadium),
+          decoration: ShapeDecoration(color: C.paper, shape: R.stadium),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.play_arrow_rounded, size: 24, color: C.ink),
+            Icon(Icons.play_arrow_rounded, size: 24, color: C.ink),
             const SizedBox(width: 6),
             Text('Watch stream', style: T.label.copyWith(color: C.ink, fontSize: 15)),
           ]),
@@ -354,7 +356,7 @@ class _TopBar extends StatelessWidget {
                 semanticLabel: 'Back',
                 onTap: () => Navigator.of(context).maybePop(),
                 solid: bg,
-                child: const Icon(Icons.arrow_back_rounded, size: 22, color: C.paper),
+                child: Icon(Icons.arrow_back_rounded, size: 22, color: C.paper),
               ),
               Expanded(
                 child: IgnorePointer(
@@ -517,7 +519,7 @@ class _ScoreBlock extends StatelessWidget {
       final scored = f.isLive || f.isFinal;
       main = Column(children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: _TeamName(name: f.home!, side: Side.home, muted: cancelled)),
+          Expanded(child: _TeamName(name: f.home!, college: f.college(Side.home), side: Side.home, muted: cancelled)),
           SizedBox(
             width: 56,
             child: scored
@@ -527,7 +529,7 @@ class _ScoreBlock extends StatelessWidget {
                     child: Text('vs', textAlign: TextAlign.center, style: T.serif.copyWith(color: C.muted, fontSize: 24), textScaler: TextScaler.noScaling),
                   ),
           ),
-          Expanded(child: _TeamName(name: f.away!, side: Side.away, muted: cancelled)),
+          Expanded(child: _TeamName(name: f.away!, college: f.college(Side.away), side: Side.away, muted: cancelled)),
         ]),
         if (scored) ...[
           const SizedBox(height: 6),
@@ -539,17 +541,34 @@ class _ScoreBlock extends StatelessWidget {
         ],
       ]);
     }
+    final scoreboard = f.hasTeams && (f.isLive || f.isFinal);
+    final details = Text(meta, textAlign: TextAlign.center, style: T.bodyS.copyWith(color: C.muted), maxLines: 2, overflow: TextOverflow.ellipsis);
+    final content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (scoreboard) ...[details, const SizedBox(height: 12)],
+      main,
+      const SizedBox(height: 16),
+      Center(child: _StatusLine(fixture: f)),
+      // before the start the details card below says where and what: no second copy here
+      if (!scoreboard && !f.isScheduled) ...[const SizedBox(height: 6), details],
+    ]);
     return Semantics(
       container: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Sp.gutter, 12, Sp.gutter, 0),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          main,
-          const SizedBox(height: 16),
-          Center(child: _StatusLine(fixture: f)),
-          const SizedBox(height: 6),
-          Text(meta, textAlign: TextAlign.center, style: T.bodyS.copyWith(color: C.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
-        ]),
+        child: scoreboard
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  color: C.ink2,
+                  border: Border(
+                    top: BorderSide(color: f.isLive ? C.rose : C.gold, width: 3),
+                    bottom: BorderSide(color: C.line, width: 3),
+                    left: BorderSide(color: C.line),
+                    right: BorderSide(color: C.line),
+                  ),
+                ),
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14), child: content),
+              )
+            : content,
       ),
     );
   }
@@ -572,12 +591,12 @@ class _BigScore extends StatelessWidget {
           child: SizedBox(
             height: 80,
             child: Row(children: [
-              Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SideScore(fixtureId: fixtureId, side: Side.home, style: T.scoreXL, color: c(Side.home))))),
+              Expanded(child: Padding(padding: const EdgeInsets.only(left: 12), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SideScore(fixtureId: fixtureId, side: Side.home, style: T.scoreXL, color: c(Side.home)))))),
               SizedBox(
                 width: 56,
                 child: Text('–', textAlign: TextAlign.center, style: T.scoreL.copyWith(color: C.faint), textScaler: TextScaler.noScaling),
               ),
-              Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SideScore(fixtureId: fixtureId, side: Side.away, style: T.scoreXL, color: c(Side.away))))),
+              Expanded(child: Padding(padding: const EdgeInsets.only(right: 12), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SideScore(fixtureId: fixtureId, side: Side.away, style: T.scoreXL, color: c(Side.away)))))),
             ]),
           ),
         );
@@ -590,8 +609,10 @@ class _BigScore extends StatelessWidget {
 /// breaks inside a word: the size steps 28 → 18 until the name fits two lines, then 20 → 16 allowing three, and only
 /// then ellipsizes.
 class _TeamName extends StatelessWidget {
-  const _TeamName({required this.name, required this.side, this.muted = false});
+  const _TeamName({required this.name, this.college, required this.side, this.muted = false});
   final String name;
+  /// The team's college, under the name, when the side is a college team.
+  final String? college;
   final Side side;
   final bool muted;
 
@@ -622,6 +643,10 @@ class _TeamName extends StatelessWidget {
               child: FixedText(name, style: style, textAlign: TextAlign.center, maxLines: lines, overflow: TextOverflow.ellipsis),
             ),
           ),
+          if (college != null && college != name) ...[
+            const SizedBox(height: 4),
+            Text(college!, textAlign: TextAlign.center, style: T.bodyS.copyWith(color: C.muted, height: 1.25), maxLines: 2, overflow: TextOverflow.ellipsis),
+          ],
         ]);
       });
 }
@@ -635,17 +660,29 @@ class _StatusLine extends StatelessWidget {
     final f = fixture;
     final store = AppScope.of(context);
     if (f.isLive) {
-      return EverySecond(builder: (context, now) {
-        final m = Fmt.elapsedMinutes(f.startsAt, now);
-        return Semantics(
-          label: 'Live, $m minutes',
-          excludeSemantics: true,
-          child: Text.rich(TextSpan(children: [
-            TextSpan(text: 'Live · ', style: T.label.copyWith(color: C.rose, fontSize: 15)),
-            TextSpan(text: Fmt.minute(m), style: T.mono.copyWith(color: C.rose, fontSize: 14)),
-          ])),
-        );
-      });
+      return ValueListenableBuilder<NetState>(
+        valueListenable: store.net,
+        builder: (context, net, _) {
+          if (!net.online || net.fromCache) {
+            return Text(
+              net.online ? 'Cached · Last known score' : 'Offline · Last known score',
+              textAlign: TextAlign.center,
+              style: T.label.copyWith(color: C.gold, fontSize: 15),
+            );
+          }
+          return EverySecond(builder: (context, now) {
+            final m = Fmt.elapsedMinutes(f.startsAt, now);
+            return Semantics(
+              label: 'Live, $m minutes',
+              excludeSemantics: true,
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: 'Live · ', style: T.label.copyWith(color: C.rose, fontSize: 15)),
+                minuteSpan(m, T.mono.copyWith(color: C.rose, fontSize: 14)),
+              ])),
+            );
+          });
+        },
+      );
     }
     if (f.isCancelled) return Text('Cancelled', style: T.label.copyWith(color: C.muted, fontSize: 15));
     if (f.isFinal) {
@@ -656,8 +693,10 @@ class _StatusLine extends StatelessWidget {
       final left = f.startsAt.difference(now);
       if (left <= Duration.zero) return Text('Awaiting kick-off', style: T.label.copyWith(fontSize: 15));
       if (left < const Duration(minutes: 5)) return Text('Starts soon', style: T.label.copyWith(color: accent, fontSize: 15));
-      final day = Fmt.dayLabel(f.startsAt, now);
-      final at = day == 'Today' ? Fmt.time(f.startsAt) : '$day ${Fmt.time(f.startsAt)}';
+      // a relative day sits mid-sentence ("Starts tomorrow 02:32"); a date keeps its capitals ("Starts Sat 14 Feb 02:32")
+      final rel = Fmt.dayLabel(f.startsAt, now);
+      final day = rel == 'Tomorrow' || rel == 'Yesterday' ? rel.toLowerCase() : rel;
+      final at = rel == 'Today' ? Fmt.time(f.startsAt) : '$day ${Fmt.time(f.startsAt)}';
       final mins = left.inMinutes;
       return Semantics(
         label: 'Starts $at, in ${mins >= 60 ? '${mins ~/ 60} hours ${mins % 60} minutes' : '$mins minutes'}',
@@ -667,13 +706,69 @@ class _StatusLine extends StatelessWidget {
             TextSpan(text: 'Starts $at', style: T.label.copyWith(fontSize: 15)),
             if (left < const Duration(hours: 48)) ...[
               TextSpan(text: ' · in ', style: T.label.copyWith(color: C.muted, fontSize: 15)),
-              TextSpan(text: Fmt.clock(left), style: T.mono.copyWith(color: accent, fontSize: 14)),
+              TextSpan(text: Fmt.countdown(left), style: T.mono.copyWith(color: accent, fontSize: 14)),
             ],
           ]),
           textAlign: TextAlign.center,
         ),
       );
     });
+  }
+}
+
+// ---------------------------------------------------------------- before the start
+/// A scheduled fixture has no score updates yet: instead of an empty timeline, the page says when and where it is
+/// played, and what will happen here once it starts.
+class _BeforeStart extends StatelessWidget {
+  const _BeforeStart({required this.fixture});
+  final Fixture fixture;
+
+  static const _wd = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  static const _mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  @override
+  Widget build(BuildContext context) {
+    final f = fixture;
+    final store = AppScope.of(context);
+    final at = f.startsAt.toLocal();
+    final sport = store.sport(f.sportId);
+    final rows = <(String, String)>[
+      ('When', '${_wd[at.weekday - 1]} ${at.day} ${_mo[at.month - 1]}, ${Fmt.time(f.startsAt)}'),
+      if (f.venue.trim().isNotEmpty) ('Where', f.venue),
+      if (sport != null) ('Sport', sport.name),
+      if (f.hasTeams && f.stage.trim().isNotEmpty) ('Stage', f.stage),
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Sp.gutter),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
+          child: Column(children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) Divider(height: 1, thickness: 1, color: C.line),
+              MergeSemantics(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: 84, child: Text(rows[i].$1, style: T.bodyS.copyWith(color: C.muted))),
+                      Expanded(child: Text(rows[i].$2, style: T.body.copyWith(height: 1.3))),
+                    ]),
+                  ),
+                ),
+              ),
+            ],
+          ]),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          f.hasTeams ? 'The live score and every score update appear here once it starts.' : 'Updates appear here once it starts.',
+          style: T.bodyS.copyWith(color: C.muted),
+        ),
+      ]),
+    );
   }
 }
 
@@ -687,7 +782,7 @@ class _CallBar extends StatelessWidget {
     return Container(
       constraints: BoxConstraints(minHeight: 88 + bottom),
       padding: EdgeInsets.fromLTRB(Sp.gutter, 12, Sp.gutter, 12 + bottom),
-      decoration: const ShapeDecoration(
+      decoration: ShapeDecoration(
         color: C.ink2,
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       ),
@@ -721,7 +816,7 @@ class _Missing extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const FixedText('Off the schedule', style: T.displayM, textAlign: TextAlign.center),
+              FixedText('Off the schedule', style: T.displayM, textAlign: TextAlign.center),
               const SizedBox(height: 10),
               Text("This match isn't on the schedule any more.", textAlign: TextAlign.center, style: T.body.copyWith(color: C.muted)),
               const SizedBox(height: 20),
@@ -732,7 +827,7 @@ class _Missing extends StatelessWidget {
       Positioned(
         left: 8,
         top: top + 4,
-        child: _Circle(semanticLabel: 'Back', onTap: () => Navigator.of(context).maybePop(), child: const Icon(Icons.arrow_back_rounded, size: 22, color: C.paper)),
+        child: _Circle(semanticLabel: 'Back', onTap: () => Navigator.of(context).maybePop(), child: Icon(Icons.arrow_back_rounded, size: 22, color: C.paper)),
       ),
     ]);
   }

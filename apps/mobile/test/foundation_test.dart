@@ -1,6 +1,7 @@
 // Foundation (package F) tests: the loader and boot, PickService, AuthGate, the dock, and formatting.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -582,6 +583,46 @@ void main() {
       expect(Fmt.hms(const Duration(hours: 1, minutes: 58, seconds: 12)), '01:58:12');
       expect(Fmt.clock(const Duration(seconds: 42)), '0:42');
       expect(Fmt.signed(25), '+25');
+    });
+
+    test('one countdown format: padded hours, MM:SS under an hour, days from a day out', () {
+      expect(Fmt.countdown(const Duration(hours: 1, minutes: 58, seconds: 12)), '01:58:12');
+      expect(Fmt.countdown(const Duration(minutes: 58, seconds: 12)), '58:12');
+      expect(Fmt.countdown(const Duration(hours: 27, minutes: 49, seconds: 5)), '1d 03:49:05');
+      expect(Fmt.dayInSentence(DateTime(2027, 2, 13, 10), DateTime(2027, 2, 12, 14)), 'tomorrow');
+    });
+
+    test('themes: Appearance picks the palette, and every accent holds as text on its own background', () {
+      final s = AppSettings(null);
+      expect(s.darkFor(true), isTrue, reason: 'System follows the phone');
+      expect(s.darkFor(false), isFalse);
+      s.setTheme(ThemePref.dark);
+      expect(s.darkFor(false), isTrue);
+      s.setTheme(ThemePref.light);
+      expect(s.darkFor(true), isFalse);
+      double lum(Color c) {
+        double ch(double v) => v <= .03928 ? v / 12.92 : math.pow((v + .055) / 1.055, 2.4).toDouble();
+        return .2126 * ch(c.r) + .7152 * ch(c.g) + .0722 * ch(c.b);
+      }
+
+      double contrast(Color a, Color b) {
+        final la = lum(a), lb = lum(b);
+        return (math.max(la, lb) + .05) / (math.min(la, lb) + .05);
+      }
+
+      for (final p in const [Palette.night, Palette.day]) {
+        expect(contrast(p.paper, p.ink), greaterThan(12));
+        expect(contrast(p.muted, p.ink), greaterThan(4.5));
+        expect(contrast(p.muted, p.ink3), greaterThan(4.5));
+        for (final accent in [p.clay, p.blue, p.indigo, p.gold, p.rose]) {
+          expect(contrast(accent, p.ink), greaterThan(3.4), reason: '$accent as text on the background');
+          expect(contrast(p.onAccent, accent), greaterThan(3.4), reason: 'text on a $accent fill');
+        }
+      }
+      Palette.current = Palette.day;
+      expect(C.retheme(Palette.night.gold), Palette.day.gold);
+      Palette.current = Palette.night;
+      expect(C.retheme(Palette.day.indigo), Palette.night.indigo);
     });
   });
 }

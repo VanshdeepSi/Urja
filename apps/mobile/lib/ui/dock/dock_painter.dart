@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../../core/tokens.dart';
 import 'dock_icons.dart';
+import '../brand.dart';
 
 /// Dock geometry at compact progress [c] (0 full, 1 compact), in the capsule's local coordinates.
 class DockGeometry {
@@ -73,7 +74,7 @@ Color oklabLerp(Color a, Color b, double t) {
 }
 
 class DockPainter extends CustomPainter {
-  DockPainter(this.anim, {required this.screenWidth, required this.labelStyle}) : super(repaint: anim);
+  DockPainter(this.anim, {required this.screenWidth, required this.labelStyle}) : super(repaint: Listenable.merge([anim, Brand.ready]));
   final DockAnim anim;
   final double screenWidth;
   final TextStyle labelStyle;
@@ -89,7 +90,7 @@ class DockPainter extends CustomPainter {
   }
 
   Color pillColor() {
-    final a = AppTab.values[anim.from].accent, b = AppTab.values[anim.to].accent;
+    final a = C.fill(AppTab.values[anim.from].accent), b = C.fill(AppTab.values[anim.to].accent);
     if (anim.from == anim.to) return b;
     final fromC = anim.from.toDouble(), toC = anim.to.toDouble();
     final centre = (anim.left + anim.right) / 2;
@@ -112,7 +113,7 @@ class DockPainter extends CustomPainter {
     _glyphs(canvas, g, C.muted, C.muted, color);
     canvas.save();
     canvas.clipRRect(pill);
-    _glyphs(canvas, g, C.ink, C.ink, color);
+    _glyphs(canvas, g, C.onFill, C.onFill, color);
     canvas.restore();
     canvas.restore();
   }

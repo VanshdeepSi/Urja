@@ -1,5 +1,5 @@
-// FixtureRow (72 tall): a 64-wide mono time column, the title in displayS (teams, or the stage), the meta line
-// "Sport · stage · venue", and a trailing element by state:
+// FixtureRow (72 tall): a 64-wide mono time column, the title in displayS (teams, or the stage) with a trailing element
+// on its line, and under both the full-width meta line "Sport · stage · venue". Trailing, by state:
 //   open and predictable → indigo "Pick"      picked → "Your call" / "Falcons"
 //   live → score, rose 3 px left bar          final → score; winner in paper, loser muted
 //   cancelled → "Cancelled", title struck through and muted
@@ -58,9 +58,13 @@ class FixtureRow extends StatelessWidget {
           if (f.isScheduled) 'starts ${Fmt.dayTime(f.startsAt, now)}',
           if (picked != null) 'your call ${f.team(picked)}',
         ].join(', ');
+        // a scheduled fixture whose start has passed is waiting on the officials, not upcoming: the row says so
+        final awaiting = live.status == FxStatus.scheduled && !f.startsAt.isAfter(now);
+        final canPick = f.hasTeams && f.predictable && picked == null && !isLive && !isFinal && !cancelled && f.openAt(now);
+        final trailing = canPick ? null : _trailing(context, f, live, store);
         return Pressable(
           onTap: onTap ?? () => Routes.openMatch(fixtureId, channel: channel),
-          semanticLabel: semantics,
+          semanticLabel: awaiting ? '$semantics, awaiting kick-off' : semantics,
           scale: .985,
           child: Listener(
             onPointerDown: (_) => Photos.precacheHeader(context, f.sportId),
@@ -69,24 +73,47 @@ class FixtureRow extends StatelessWidget {
               child: Stack(children: [
                 // the live bar sits in the gutter, 5 px off the time column, so it belongs to the row
                 if (isLive) Positioned(left: (padding.left - 8).clamp(0.0, double.infinity), top: 14, bottom: 14, width: 3,
-                    child: const DecoratedBox(decoration: ShapeDecoration(color: C.rose, shape: StadiumBorder()))),
+                    child: DecoratedBox(decoration: ShapeDecoration(color: C.rose, shape: StadiumBorder()))),
                 Padding(
                   padding: padding,
                   child: Row(children: [
-                    ExcludeSemantics(child: SizedBox(width: 64, child: _time(f, live, store))),
+                    ExcludeSemantics(child: SizedBox(width: 64, child: _time(f, live, awaiting))),
                     Expanded(
-                      child: ExcludeSemantics(
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          _title(f, live),
-                          const SizedBox(height: 4),
-                          Text(meta, style: T.bodyS.copyWith(color: C.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        ]),
-                      ),
+                      // The trailing element shares the title's line only, so the meta line keeps the full width and
+                      // "Sport · stage · venue" fits without losing the venue.
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: _titleRowH),
+                          child: Row(children: [
+                            Expanded(child: ExcludeSemantics(child: _title(f, live))),
+                            if (canPick) const SizedBox(width: _pickW + 8) else if (trailing != null) ...[const SizedBox(width: 8), trailing],
+                          ]),
+                        ),
+                        const SizedBox(height: 2),
+                        ExcludeSemantics(
+                          child: Text.rich(
+                            TextSpan(children: [
+                              if (awaiting) TextSpan(text: 'Awaiting kick-off · ', style: TextStyle(color: C.paper.withValues(alpha: .86))),
+                              TextSpan(text: meta),
+                            ]),
+                            style: T.bodyS.copyWith(color: C.muted),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ]),
                     ),
-                    const SizedBox(width: 8),
-                    _trailing(context, f, live, store),
                   ]),
                 ),
+                // "Pick" keeps a full 48 px target, centred on the title's line (the text block is centred in the row)
+                if (canPick)
+                  Positioned(
+                    right: padding.right,
+                    top: 0,
+                    height: 48,
+                    width: _pickW,
+                    child: _pick(f),
+                  ),
               ]),
             ),
           ),
@@ -95,11 +122,9 @@ class FixtureRow extends StatelessWidget {
     );
   }
 
-  Widget _time(Fixture f, FixtureLive live, AppStore store) {
-    if (live.isLive) {
-      return EverySecond(builder: (context, now) => Text(Fmt.minute(Fmt.elapsedMinutes(f.startsAt, now)), style: T.mono.copyWith(color: C.rose)));
-    }
-    final muted = live.status != FxStatus.scheduled;
+  Widget _time(Fixture f, FixtureLive live, bool awaiting) {
+    if (live.isLive) return LiveMinute(f.startsAt);
+    final muted = live.status != FxStatus.scheduled || awaiting;
     return Text(Fmt.time(f.startsAt), style: T.mono.copyWith(color: muted ? C.muted : C.paper));
   }
 
@@ -125,42 +150,48 @@ class FixtureRow extends StatelessWidget {
     return FixedText(f.title, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
   }
 
-  Widget _trailing(BuildContext context, Fixture f, FixtureLive live, AppStore store) {
+  /// The trailing element on the title's line (null when there is none). "Pick" is laid out separately ([_pick]).
+  Widget? _trailing(BuildContext context, Fixture f, FixtureLive live, AppStore store) {
     if (live.status == FxStatus.cancelled) return ExcludeSemantics(child: Text('Cancelled', style: T.bodyS.copyWith(color: C.muted)));
-    if (!f.hasTeams) return const SizedBox.shrink();
+    if (!f.hasTeams) return null;
     if (live.isLive || live.status == FxStatus.finished) {
       return ExcludeSemantics(child: LiveScore(fixtureId: f.id, style: T.scoreS, gap: 5, dimLoser: true));
     }
-    if (!f.predictable) return const SizedBox.shrink();
+    if (!f.predictable) return null;
     final side = store.picks.stateOf(f.id).desired?.side;
-    if (side != null) {
-      return ExcludeSemantics(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 104),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('Your call', style: T.caption.copyWith(color: C.muted)),
-            Text(f.team(side) ?? '', style: T.label.copyWith(color: C.indigo), maxLines: 1, overflow: TextOverflow.ellipsis),
-          ]),
-        ),
-      );
-    }
-    if (!f.openAt(store.clock.now())) return const SizedBox.shrink();
-    // its own semantics node (container), outside the row's excluded children
-    return Semantics(
-      container: true,
-      child: Pressable(
-        onTap: onPick ?? () => Routes.openPick(f.id),
-        semanticLabel: 'Pick a winner for ${f.title}',
-        excludeSemantics: true,
-        haptic: PressHaptic.selection,
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: ShapeDecoration(color: C.indigo.withValues(alpha: .16), shape: R.chipShape),
-          child: Text('Pick', style: T.label.copyWith(color: C.indigo)),
-        ),
+    if (side == null) return null;
+    // two short lines beside the title: one line of "Your call  Mavericks" would squeeze the team names
+    return ExcludeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 104),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('Your call', style: T.caption.copyWith(color: C.muted, height: 1.2), maxLines: 1),
+          Text(f.team(side) ?? '', style: T.label.copyWith(color: C.indigo), maxLines: 1, overflow: TextOverflow.ellipsis),
+        ]),
       ),
     );
   }
+
+  // its own semantics node (container), outside the row's excluded children
+  Widget _pick(Fixture f) => Semantics(
+        container: true,
+        child: Pressable(
+          onTap: onPick ?? () => Routes.openPick(f.id),
+          semanticLabel: 'Pick a winner for ${f.title}',
+          excludeSemantics: true,
+          haptic: PressHaptic.selection,
+          child: Center(
+            child: Container(
+              height: 32,
+              width: _pickW,
+              alignment: Alignment.center,
+              decoration: ShapeDecoration(color: C.indigo.withValues(alpha: .16), shape: R.shape(12)),
+              child: FixedText('Pick', style: T.label.copyWith(color: C.indigo)),
+            ),
+          ),
+        ),
+      );
 }
+
+/// The title line's height (it holds the 32 px "Pick" chip) and the chip's width.
+const double _titleRowH = 32, _pickW = 58;

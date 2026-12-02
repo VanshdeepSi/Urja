@@ -5,9 +5,10 @@ import '../core/motion.dart';
 import '../core/type.dart';
 
 class Odometer extends StatelessWidget {
-  const Odometer(this.value, {super.key, this.style = T.scoreM, this.prefix = '', this.suffix = '', this.minDigits = 1, this.semanticsLabel});
+  const Odometer(this.value, {super.key, TextStyle? style, this.prefix = '', this.suffix = '', this.minDigits = 1, this.semanticsLabel}) : _style = style;
   final int value;
-  final TextStyle style;
+  final TextStyle? _style;
+  TextStyle get style => _style ?? T.scoreM;
   /// Static text around the number (e.g. '+' or ' pts'); never rolls.
   final String prefix, suffix;
   final int minDigits;

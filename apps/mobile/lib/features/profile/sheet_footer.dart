@@ -24,7 +24,7 @@ class FadingFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
-        const Positioned(
+        Positioned(
           left: -Sp.gutter,
           right: -Sp.gutter,
           top: -_top - footerFade,
@@ -35,7 +35,7 @@ class FadingFooter extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x0024201D), Color(0xB324201D), C.ink3],
+                  colors: [C.ink3.withValues(alpha: 0), C.ink3.withValues(alpha: .7), C.ink3],
                   stops: [0, .55, 1],
                 ),
               ),

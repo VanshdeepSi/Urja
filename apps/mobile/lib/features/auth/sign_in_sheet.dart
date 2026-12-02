@@ -65,9 +65,9 @@ class _SignInSheetState extends State<SignInSheet> {
           else if (kIsWeb && !devLogin)
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: const ShapeDecoration(color: C.ink2, shape: R.tileShape),
+              decoration: ShapeDecoration(color: C.ink2, shape: R.tileShape),
               child: Row(children: [
-                const Icon(Icons.phone_iphone_rounded, size: 22, color: C.muted),
+                Icon(Icons.phone_iphone_rounded, size: 22, color: C.muted),
                 const SizedBox(width: 12),
                 Expanded(child: Text('Sign-in works in the URJA app on Android and iOS.', style: T.bodyS)),
               ]),
@@ -90,7 +90,7 @@ class _ErrorLine extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
+        Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
         const SizedBox(width: 8),
         Expanded(child: Text(text, style: T.bodyS)),
       ]);
@@ -143,7 +143,7 @@ class _DevSignInBlockState extends State<DevSignInBlock> {
     final n = DateTime.now().millisecondsSinceEpoch % 100000;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+      decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Development sign-in', style: T.label.copyWith(color: C.muted)),
         const SizedBox(height: 10),
@@ -175,7 +175,7 @@ class _DevSignInBlockState extends State<DevSignInBlock> {
               autocorrect: false,
               textInputAction: TextInputAction.go,
               style: T.body,
-              decoration: const InputDecoration(hintText: 'any@email', fillColor: C.ink4),
+              decoration: InputDecoration(hintText: 'any@email', fillColor: C.ink4),
               onSubmitted: (v) => v.contains('@') ? _go('email', v.trim().toLowerCase()) : null,
             ),
           ),
@@ -205,7 +205,7 @@ class _DevChoice extends StatelessWidget {
         child: Container(
           height: 64,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: const ShapeDecoration(color: C.ink4, shape: R.tileShape),
+          decoration: ShapeDecoration(color: C.ink4, shape: R.tileShape),
           child: Row(children: [
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -214,7 +214,7 @@ class _DevChoice extends StatelessWidget {
                 Text(sub, style: T.caption.copyWith(color: C.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
               ]),
             ),
-            if (busy) const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: C.paper)),
+            if (busy) SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: C.paper)),
           ]),
         ),
       );

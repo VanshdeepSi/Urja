@@ -1,4 +1,4 @@
-// Models mirroring packages/contract/openapi.json (API 1.1.0). Every model round-trips through JSON so the cache can
+// Models mirroring packages/contract/openapi.json (API 1.2.0). Every model round-trips through JSON so the cache can
 // snapshot it. Times are parsed to local DateTime.
 import '../core/tokens.dart';
 
@@ -40,13 +40,28 @@ class Sport {
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'kind': kind, 'venue': venue, 'blurb': blurb};
 }
 
+/// A college's team in one sport (GET /v1/teams, and the sides of a fixture).
+class TeamRef {
+  const TeamRef({required this.id, required this.name, required this.college});
+  final String id, name, college;
+  factory TeamRef.fromJson(Map<String, dynamic> j) => TeamRef(id: j['id'], name: j['name'], college: j['college']);
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'college': college};
+  static TeamRef? maybe(Object? j) => j is Map ? TeamRef.fromJson(Map<String, dynamic>.from(j)) : null;
+}
+
 class Fixture {
   const Fixture({
     required this.id, required this.sportId, required this.stage, this.home, this.away, required this.venue, required this.startsAt,
     required this.status, required this.homeScore, required this.awayScore, this.streamUrl, required this.predictable, required this.updatedAt,
+    this.homeTeam, this.awayTeam,
   });
   final String id, sportId, stage, venue;
   final String? home, away, streamUrl;
+  /// The college teams, when the fixture is linked to them (their names are also in [home] / [away]).
+  final TeamRef? homeTeam, awayTeam;
+  TeamRef? teamRef(Side s) => s == Side.home ? homeTeam : awayTeam;
+  /// The side's college, when it is a college team.
+  String? college(Side s) => teamRef(s)?.college;
   final DateTime startsAt, updatedAt;
   final FxStatus status;
   final int homeScore, awayScore;
@@ -68,16 +83,18 @@ class Fixture {
 
   Fixture withLive(FixtureLive l) => Fixture(
       id: id, sportId: sportId, stage: stage, home: home, away: away, venue: venue, startsAt: startsAt, status: l.status,
-      homeScore: l.homeScore, awayScore: l.awayScore, streamUrl: streamUrl, predictable: predictable, updatedAt: l.updatedAt);
+      homeScore: l.homeScore, awayScore: l.awayScore, streamUrl: streamUrl, predictable: predictable, updatedAt: l.updatedAt,
+      homeTeam: homeTeam, awayTeam: awayTeam);
 
   factory Fixture.fromJson(Map<String, dynamic> j) => Fixture(
       id: j['id'], sportId: j['sportId'], stage: j['stage'], home: j['home'], away: j['away'], venue: j['venue'], startsAt: _t(j['startsAt']),
       status: FxStatus.fromWire(j['status']), homeScore: j['homeScore'] ?? 0, awayScore: j['awayScore'] ?? 0, streamUrl: j['streamUrl'],
-      predictable: j['predictable'] == true, updatedAt: _tn(j['updatedAt']) ?? _t(j['startsAt']));
+      predictable: j['predictable'] == true, updatedAt: _tn(j['updatedAt']) ?? _t(j['startsAt']),
+      homeTeam: TeamRef.maybe(j['homeTeam']), awayTeam: TeamRef.maybe(j['awayTeam']));
   Map<String, dynamic> toJson() => {
         'id': id, 'sportId': sportId, 'stage': stage, 'home': home, 'away': away, 'venue': venue, 'startsAt': _iso(startsAt),
         'status': status.wire, 'homeScore': homeScore, 'awayScore': awayScore, 'streamUrl': streamUrl, 'predictable': predictable,
-        'updatedAt': _iso(updatedAt),
+        'updatedAt': _iso(updatedAt), 'homeTeam': homeTeam?.toJson(), 'awayTeam': awayTeam?.toJson(),
       };
 }
 
@@ -167,18 +184,18 @@ enum RegStatus {
 }
 
 class Registration {
-  const Registration({required this.id, required this.sportId, this.teamName, required this.members, required this.status, required this.createdAt});
+  const Registration({required this.id, required this.sportId, this.teamName, this.college, required this.members, required this.status, required this.createdAt});
   final String id, sportId;
-  final String? teamName;
+  final String? teamName, college;
   final List<Member> members;
   final RegStatus status;
   final DateTime createdAt;
   bool get active => status != RegStatus.withdrawn;
   factory Registration.fromJson(Map<String, dynamic> j) => Registration(
-      id: j['id'], sportId: j['sportId'], teamName: j['teamName'], members: [for (final m in (j['members'] as List? ?? const [])) Member.fromJson(m)],
+      id: j['id'], sportId: j['sportId'], teamName: j['teamName'], college: j['college'], members: [for (final m in (j['members'] as List? ?? const [])) Member.fromJson(m)],
       status: RegStatus.fromWire(j['status']), createdAt: _t(j['createdAt']));
   Map<String, dynamic> toJson() => {
-        'id': id, 'sportId': sportId, 'teamName': teamName, 'members': [for (final m in members) m.toJson()], 'status': status.wire,
+        'id': id, 'sportId': sportId, 'teamName': teamName, 'college': college, 'members': [for (final m in members) m.toJson()], 'status': status.wire,
         'createdAt': _iso(createdAt),
       };
 }
@@ -219,9 +236,13 @@ class Prediction {
 }
 
 class Me {
-  const Me({required this.user, required this.points, required this.stamps, required this.registrations, required this.predictions});
+  const Me({required this.user, required this.points, this.pointsEarned, required this.stamps, required this.registrations, required this.predictions});
   final User user;
+  /// The spendable balance (earned minus redeemed in the shop).
   final int points;
+  /// Everything earned (the leaderboard's number); null from an older cache, read as [points].
+  final int? pointsEarned;
+  int get earned => pointsEarned ?? points;
   final List<Era> stamps;
   final List<Registration> registrations;
   final List<Prediction> predictions;
@@ -240,17 +261,17 @@ class Me {
   }
 
   factory Me.fromJson(Map<String, dynamic> j) => Me(
-      user: User.fromJson(j['user']), points: j['points'] ?? 0,
+      user: User.fromJson(j['user']), points: j['points'] ?? 0, pointsEarned: j['pointsEarned'],
       stamps: [for (final s in (j['stamps'] as List? ?? const [])) ?Era.fromWire(s)],
       registrations: [for (final r in (j['registrations'] as List? ?? const [])) Registration.fromJson(r)],
       predictions: [for (final p in (j['predictions'] as List? ?? const [])) Prediction.fromJson(p)]);
   Map<String, dynamic> toJson() => {
-        'user': user.toJson(), 'points': points, 'stamps': [for (final s in stamps) s.name],
+        'user': user.toJson(), 'points': points, 'pointsEarned': pointsEarned, 'stamps': [for (final s in stamps) s.name],
         'registrations': [for (final r in registrations) r.toJson()], 'predictions': [for (final p in predictions) p.toJson()],
       };
 
-  Me copyWith({List<Prediction>? predictions, List<Registration>? registrations, int? points, List<Era>? stamps}) => Me(
-      user: user, points: points ?? this.points, stamps: stamps ?? this.stamps, registrations: registrations ?? this.registrations,
+  Me copyWith({List<Prediction>? predictions, List<Registration>? registrations, int? points, int? pointsEarned, List<Era>? stamps}) => Me(
+      user: user, points: points ?? this.points, pointsEarned: pointsEarned ?? this.pointsEarned, stamps: stamps ?? this.stamps, registrations: registrations ?? this.registrations,
       predictions: predictions ?? this.predictions);
 }
 
@@ -289,11 +310,15 @@ class PointsEntry {
 }
 
 class PointsHistory {
-  const PointsHistory({required this.total, required this.entries});
+  const PointsHistory({required this.total, this.earned, this.spent = 0, required this.entries});
+  /// The balance.
   final int total;
+  final int? earned;
+  final int spent;
   final List<PointsEntry> entries; // newest first
-  factory PointsHistory.fromJson(Map<String, dynamic> j) =>
-      PointsHistory(total: j['total'] ?? 0, entries: [for (final e in (j['entries'] as List? ?? const [])) PointsEntry.fromJson(e)]);
+  factory PointsHistory.fromJson(Map<String, dynamic> j) => PointsHistory(
+      total: j['total'] ?? 0, earned: j['earned'], spent: j['spent'] ?? 0,
+      entries: [for (final e in (j['entries'] as List? ?? const [])) PointsEntry.fromJson(e)]);
 }
 
 class LeaderEntry {
@@ -319,4 +344,86 @@ class Leaderboard {
         updatedAt: _t(j['updatedAt']), total: j['total'] ?? 0, entries: [for (final e in (j['entries'] as List? ?? const [])) LeaderEntry.fromJson(e)],
         myRank: me?['rank'], myPoints: me?['points']);
   }
+}
+
+
+/// GET /v1/leaderboard/colleges: colleges ranked by the points their fans have earned.
+class CollegeEntry {
+  const CollegeEntry({required this.rank, required this.college, required this.fans, required this.points, required this.isMine});
+  final int rank, fans, points;
+  final String college;
+  final bool isMine;
+  factory CollegeEntry.fromJson(Map<String, dynamic> j) =>
+      CollegeEntry(rank: j['rank'], college: j['college'], fans: j['fans'] ?? 0, points: j['points'] ?? 0, isMine: j['isMine'] == true);
+}
+
+class CollegeBoard {
+  const CollegeBoard({required this.entries, this.myCollege});
+  final List<CollegeEntry> entries;
+  final String? myCollege;
+  factory CollegeBoard.fromJson(Map<String, dynamic> j) =>
+      CollegeBoard(entries: [for (final e in (j['entries'] as List? ?? const [])) CollegeEntry.fromJson(e)], myCollege: j['myCollege']);
+}
+
+/// GET /v1/standings: colleges ranked by final results between college teams (win 3, draw 1, loss 0).
+class CollegeStanding {
+  const CollegeStanding({required this.rank, required this.college, required this.teams, required this.played, required this.won, required this.drawn, required this.lost, required this.points});
+  final int rank, teams, played, won, drawn, lost, points;
+  final String college;
+  factory CollegeStanding.fromJson(Map<String, dynamic> j) => CollegeStanding(
+      rank: j['rank'], college: j['college'], teams: j['teams'] ?? 0, played: j['played'] ?? 0, won: j['won'] ?? 0, drawn: j['drawn'] ?? 0,
+      lost: j['lost'] ?? 0, points: j['points'] ?? 0);
+}
+
+class Standings {
+  const Standings({this.sportId, required this.entries, this.win = 3, this.draw = 1});
+  final String? sportId;
+  final List<CollegeStanding> entries;
+  final int win, draw;
+  factory Standings.fromJson(Map<String, dynamic> j) {
+    final r = (j['rules'] as Map?) ?? const {};
+    return Standings(sportId: j['sportId'], entries: [for (final e in (j['entries'] as List? ?? const [])) CollegeStanding.fromJson(e)], win: r['win'] ?? 3, draw: r['draw'] ?? 1);
+  }
+}
+
+enum Owned {
+  reserved,
+  collected;
+
+  static Owned? fromWire(Object? s) => switch (s) { 'reserved' => reserved, 'collected' => collected, _ => null };
+}
+
+/// One item in the merch shop (GET /v1/shop). Points only: [cost] is in points, never money.
+class ShopItem {
+  const ShopItem({required this.id, required this.name, this.blurb, required this.icon, required this.cost, required this.needsStamps,
+      required this.stockLeft, required this.sample, this.mine});
+  final String id, name, icon;
+  final String? blurb;
+  final int cost, needsStamps, stockLeft;
+  final bool sample;
+  final Owned? mine;
+  bool get stampGoodie => needsStamps > 0 && cost == 0;
+  bool get soldOut => stockLeft <= 0 && mine == null;
+  ShopItem withMine(Owned? m) =>
+      ShopItem(id: id, name: name, blurb: blurb, icon: icon, cost: cost, needsStamps: needsStamps, stockLeft: stockLeft + (m == null && mine != null ? 1 : m != null && mine == null ? -1 : 0), sample: sample, mine: m);
+  factory ShopItem.fromJson(Map<String, dynamic> j) => ShopItem(
+      id: j['id'], name: j['name'], blurb: j['blurb'], icon: j['icon'] ?? 'gift', cost: j['cost'] ?? 0, needsStamps: j['needsStamps'] ?? 0,
+      stockLeft: j['stockLeft'] ?? 0, sample: j['sample'] == true, mine: Owned.fromWire(j['mine']));
+}
+
+class Shop {
+  const Shop({this.balance, this.stamps, required this.items});
+  /// Null when signed out.
+  final int? balance, stamps;
+  final List<ShopItem> items;
+  factory Shop.fromJson(Map<String, dynamic> j) =>
+      Shop(balance: j['balance'], stamps: j['stamps'], items: [for (final i in (j['items'] as List? ?? const [])) ShopItem.fromJson(i)]);
+}
+
+/// POST /v1/me/shop/{id}/redeem and …/cancel.
+class ShopResult {
+  const ShopResult({required this.item, required this.balance});
+  final ShopItem item;
+  final int balance;
+  factory ShopResult.fromJson(Map<String, dynamic> j) => ShopResult(item: ShopItem.fromJson(j['item']), balance: j['balance'] ?? 0);
 }

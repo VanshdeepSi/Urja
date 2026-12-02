@@ -15,8 +15,8 @@ class GalleryPhoto {
 }
 
 abstract final class Photos {
-  static const _tile = {'cricket': '02', 'badminton': '07', 'football': '10', 'volleyball': '16', 'chess': '18', 'basketball': '20', 'athletics': '23'};
-  static const _header = {'cricket': '03', 'badminton': '08', 'football': '10', 'volleyball': '15', 'chess': '17', 'basketball': '21', 'athletics': '22'};
+  static const _tile = {'cricket': '02', 'badminton': '07', 'football': '11', 'volleyball': '16', 'chess': '18', 'basketball': '20', 'athletics': '23'};
+  static const _header = {'cricket': '03', 'badminton': '08', 'football': '11', 'volleyball': '15', 'chess': '17', 'basketball': '21', 'athletics': '22'};
   static const _eraSports = {'kabaddi': 'assets/photos/virasat-sd.webp'};
 
   /// The URJA '26 strip, at natural aspect (Home's gallery and the PhotoViewer).
@@ -30,8 +30,15 @@ abstract final class Photos {
   static String? tile(String sportId) => _eraSports[sportId] ?? (_tile[sportId] == null ? null : 'assets/gallery/urja26-${_tile[sportId]}-sm.webp');
   /// Header asset (`-lg`) for a sport, or null for a typographic cover.
   static String? header(String sportId) => _eraSports[sportId] ?? (_header[sportId] == null ? null : 'assets/gallery/urja26-${_header[sportId]}-lg.webp');
-  /// Basketball's header is framed higher.
-  static Alignment headerAlignment(String sportId) => sportId == 'basketball' ? const Alignment(0, -.3) : Alignment.center;
+  /// Portrait headers are framed on the athlete, not the photo's middle (a wide frame would crop the head).
+  static Alignment headerAlignment(String sportId) => switch (sportId) {
+        'basketball' => const Alignment(0, -.3),
+        'athletics' => const Alignment(0, -.62),
+        _ => Alignment.center,
+      };
+
+  /// Exposure lift for the floodlit night photos (football), which otherwise grade to a near-black card.
+  static double gain(String sportId) => sportId == 'football' ? 1.55 : 1;
 
   /// Decodes the header photo ahead of a Match open (call on pointer-down).
   static void precacheHeader(BuildContext context, String sportId) {
@@ -43,6 +50,11 @@ abstract final class Photos {
 
   /// The grade: −20% saturation then a warm multiply (#F3E3CC), as one colour matrix.
   static const grade = ColorFilter.matrix(_gradeMatrix);
+
+  /// The grade with an exposure [gain] (1 = the plain grade).
+  static ColorFilter gradeWith(double gain) => gain == 1
+      ? grade
+      : ColorFilter.matrix([for (var i = 0; i < 20; i++) i < 15 && i % 5 < 3 ? _gradeMatrix[i] * gain : _gradeMatrix[i]]);
   static const List<double> _gradeMatrix = [
     // saturation .8 (Rec. 709 luma), then × (0xF3, 0xE3, 0xCC) / 255
     0.8851 * .9529, 0.1430 * .9529, 0.0144 * .9529, 0, 0,
@@ -55,7 +67,7 @@ abstract final class Photos {
 /// A graded photo with the bottom scrim. Decodes at [decodeWidth] logical px × dpr (defaults to the layout width).
 class GradedPhoto extends StatelessWidget {
   const GradedPhoto(this.asset, {super.key, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.decodeWidth, this.scrim = true,
-      this.scrimFrom = .35, this.semanticLabel});
+      this.scrimFrom = .35, this.semanticLabel, this.gain = 1});
   final String asset;
   final BoxFit fit;
   final Alignment alignment;
@@ -64,6 +76,8 @@ class GradedPhoto extends StatelessWidget {
   /// Where (0 top – 1 bottom) the scrim starts.
   final double scrimFrom;
   final String? semanticLabel;
+  /// Exposure lift ([Photos.gain]).
+  final double gain;
 
   @override
   Widget build(BuildContext context) {
@@ -82,11 +96,11 @@ class GradedPhoto extends StatelessWidget {
         frameBuilder: (context, child, frame, sync) => sync
             ? child
             : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 220), curve: Curves.easeOut, child: child),
-        errorBuilder: (context, error, stack) => const ColoredBox(color: C.ink3),
+        errorBuilder: (context, error, stack) => const ColoredBox(color: D.ink3),
       );
       return Stack(fit: StackFit.expand, children: [
-        const ColoredBox(color: C.ink3),
-        ColorFiltered(colorFilter: Photos.grade, child: img),
+        const ColoredBox(color: D.ink3),
+        ColorFiltered(colorFilter: Photos.gradeWith(gain), child: img),
         if (scrim)
           DecoratedBox(
             decoration: BoxDecoration(
@@ -94,7 +108,7 @@ class GradedPhoto extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 stops: [scrimFrom, 1],
-                colors: [C.ink.withValues(alpha: 0), C.ink.withValues(alpha: .9)],
+                colors: [D.ink.withValues(alpha: 0), D.ink.withValues(alpha: .9)],
               ),
             ),
           ),
@@ -123,7 +137,7 @@ class SportPhoto extends StatelessWidget {
     final asset = kind == SportPhotoKind.tile ? Photos.tile(sportId) : Photos.header(sportId);
     if (asset != null) {
       return GradedPhoto(asset,
-          alignment: kind == SportPhotoKind.header ? Photos.headerAlignment(sportId) : Alignment.center, scrim: scrim, decodeWidth: decodeWidth);
+          alignment: kind == SportPhotoKind.header ? Photos.headerAlignment(sportId) : Alignment.center, scrim: scrim, decodeWidth: decodeWidth, gain: Photos.gain(sportId));
     }
     final store = AppScope.of(context);
     final sports = store.sports.value;
@@ -142,13 +156,13 @@ class TypographicCover extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRect(
       child: Stack(fit: StackFit.expand, children: [
-        const ColoredBox(color: C.ink3),
+        const ColoredBox(color: D.ink3),
         // a Positioned with only left/bottom lays the name out at its natural width; the ClipRect crops it
         Positioned(
           left: -6,
           bottom: -22,
           child: Text(name, maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling,
-              style: T.displayXL.copyWith(fontSize: 120, height: .85, color: C.paper.withValues(alpha: .09), letterSpacing: -2)),
+              style: TD.displayXL.copyWith(fontSize: 120, height: .85, color: D.paper.withValues(alpha: .09), letterSpacing: -2)),
         ),
         if (band) Positioned(left: 0, right: 0, top: 0, height: 4, child: ColoredBox(color: color)),
       ]),

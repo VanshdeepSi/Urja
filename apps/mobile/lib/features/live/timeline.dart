@@ -199,7 +199,7 @@ class _MatchTimelineState extends State<MatchTimeline> {
         child: SizedBox(
           height: 48,
           child: Row(children: [
-            Semantics(header: true, child: const FixedText('Score updates', style: T.displayS)),
+            Semantics(header: true, child: FixedText('Score updates', style: T.displayS)),
             const SizedBox(width: 12),
             Expanded(
               child: AnimatedOpacity(

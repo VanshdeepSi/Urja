@@ -315,7 +315,7 @@ class _DockState extends State<Dock> with TickerProviderStateMixin {
                 child: ClipRSuperellipse(
                   borderRadius: BorderRadius.circular(g.height / 2),
                   child: _opaque
-                      ? const DecoratedBox(decoration: BoxDecoration(color: C.ink2))
+                      ? DecoratedBox(decoration: BoxDecoration(color: C.ink2))
                       : BackdropFilter(
                           filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                           child: ColoredBox(color: C.ink2.withValues(alpha: .94)),
@@ -326,7 +326,7 @@ class _DockState extends State<Dock> with TickerProviderStateMixin {
                 rect: capsule,
                 child: IgnorePointer(
                   child: DecoratedBox(
-                    decoration: ShapeDecoration(shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(g.height / 2), side: const BorderSide(color: C.line))),
+                    decoration: ShapeDecoration(shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(g.height / 2), side: BorderSide(color: C.line))),
                   ),
                 ),
               ),
@@ -466,7 +466,7 @@ class _DockState extends State<Dock> with TickerProviderStateMixin {
                   height: 18,
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   alignment: Alignment.center,
-                  decoration: const ShapeDecoration(color: C.rose, shape: StadiumBorder()),
+                  decoration: ShapeDecoration(color: C.rose, shape: StadiumBorder()),
                   child: Text('$n', style: T.captionBold.copyWith(fontSize: 11), textScaler: TextScaler.noScaling),
                 ),
               ),
@@ -496,7 +496,7 @@ class _DockState extends State<Dock> with TickerProviderStateMixin {
                 height: 18,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 alignment: Alignment.center,
-                decoration: const ShapeDecoration(color: C.gold, shape: StadiumBorder()),
+                decoration: ShapeDecoration(color: C.gold, shape: StadiumBorder()),
                 child: Text('+$n', style: T.captionBold.copyWith(fontSize: 11), textScaler: TextScaler.noScaling),
               ),
             ),
@@ -531,7 +531,7 @@ class _MiniScore extends StatelessWidget {
     return ValueListenableBuilder<AppTab>(
       valueListenable: s.dock.tab,
       builder: (context, tab, _) => TweenAnimationBuilder<Color?>(
-        tween: ColorTween(end: tab == AppTab.live ? C.ink : C.paper),
+        tween: ColorTween(end: tab == AppTab.live ? C.onFill : C.paper),
         duration: Dur.base,
         builder: (context, color, _) => ValueListenableBuilder<FixtureLive>(
           valueListenable: s.live(fixtureId),
@@ -647,7 +647,7 @@ class DockAvatar extends StatelessWidget {
           width: size,
           height: size,
           alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: onPill ? C.ink : C.ink4),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: onPill ? C.onFill : C.ink4),
           clipBehavior: Clip.antiAlias,
           child: user?.avatarUrl != null && !kIsWeb
               ? Image.network(user!.avatarUrl!, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => _initials(user.name, onPill))
@@ -676,7 +676,7 @@ class _EraRingPainter extends CustomPainter {
     for (final e in Era.values) {
       final start = -math.pi / 2 + e.index * math.pi / 2 + gap / 2;
       final have = stamps.contains(e);
-      final base = onPill ? C.ink : e.color;
+      final base = onPill ? C.onFill : e.color;
       if (unseen.contains(e)) {
         canvas.drawArc(r, start, math.pi / 2 - gap, false,
             Paint()..color = base.withValues(alpha: .45)..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round

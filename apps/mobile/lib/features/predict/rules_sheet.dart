@@ -18,7 +18,7 @@ class RulesSheet extends StatelessWidget {
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: const ShapeDecoration(color: C.ink2, shape: R.tileShape),
+            decoration: ShapeDecoration(color: C.ink2, shape: R.tileShape),
             child: Text.rich(
               TextSpan(children: [
                 TextSpan(text: 'For example: ', style: T.bodyS.copyWith(color: C.muted)),

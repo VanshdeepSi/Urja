@@ -10,6 +10,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
+import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../core/format.dart';
@@ -20,6 +21,7 @@ import '../../data/auth_gate.dart';
 import '../../data/models.dart';
 import '../../data/picks.dart';
 import '../../data/store.dart';
+import '../../ui/buttons.dart';
 import '../../ui/empty_state.dart';
 import '../../ui/fixture_row.dart';
 import '../../ui/odometer.dart';
@@ -28,8 +30,10 @@ import '../../ui/section_title.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/tab_scroll.dart';
 import '../../ui/tune_refresh.dart';
+import '../home/home_page.dart' show TrimAir;
 import 'faceoff_card.dart';
 import 'locked_rows.dart';
+import 'surfaces.dart';
 
 class PredictPage extends StatefulWidget {
   const PredictPage({super.key});
@@ -492,7 +496,14 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
             final results = _resultPreds(preds);
             var section = 0;
             Widget enter(Widget child) => Entrance(group: 'predict', index: section++, play: _seen, child: child);
-            return CustomScrollView(
+            _schedulePagerFit();
+            return NotificationListener<ScrollMetricsNotification>(
+              // content above the pager changed height ("Just scored" growing in, a text-size change): refit the card
+              onNotification: (n) {
+                if (n.depth == 0) _schedulePagerFit();
+                return false;
+              },
+              child: CustomScrollView(
               controller: controller,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
@@ -509,20 +520,29 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
                   SliverToBoxAdapter(key: const ValueKey('pager'), child: enter(_pager(ids))),
                   SliverToBoxAdapter(key: const ValueKey('rail'), child: _Rail(controller: _pc, ids: ids)),
                 ],
+                // Rhythm (as on Home): 12 from a title's line to its content and 32 + the title's own air between
+                // sections, measured from what shows: the 72 px rows' own 12 px of air is trimmed.
                 if (locked.isNotEmpty) ...[
-                  const SliverToBoxAdapter(key: ValueKey('locked-gap'), child: SizedBox(height: Sp.section - 8)),
-                  SliverToBoxAdapter(key: const ValueKey('locked-title'), child: SectionTitle('Locked', trailing: Text('${locked.length}', style: T.label.copyWith(color: C.muted)))),
-                  SliverList.list(key: const ValueKey('locked'), children: [for (final p in locked) LockedRow(key: ValueKey('locked-${p.fixtureId}'), prediction: p)]),
+                  const SliverToBoxAdapter(key: ValueKey('locked-gap'), child: SizedBox(height: _sectionGap)),
+                  SliverToBoxAdapter(key: const ValueKey('locked-title'), child: SectionTitle('Locked', padding: _titlePad, trailing: Text('${locked.length}', style: T.label.copyWith(color: C.muted)))),
+                  SliverToBoxAdapter(
+                    key: const ValueKey('locked'),
+                    child: TrimAir(top: _rowAir, bottom: _rowAir, child: Column(children: [for (final p in locked) LockedRow(key: ValueKey('locked-${p.fixtureId}'), prediction: p)])),
+                  ),
                 ],
                 if (results.isNotEmpty) ...[
-                  const SliverToBoxAdapter(key: ValueKey('results-gap'), child: SizedBox(height: Sp.section - 8)),
-                  SliverToBoxAdapter(key: const ValueKey('results-title'), child: SectionTitle('Results', trailing: _record(results))),
-                  SliverList.list(key: const ValueKey('results'), children: [for (final p in results) ResultRow(key: ValueKey('result-${p.fixtureId}'), prediction: p)]),
+                  const SliverToBoxAdapter(key: ValueKey('results-gap'), child: SizedBox(height: _sectionGap)),
+                  SliverToBoxAdapter(key: const ValueKey('results-title'), child: SectionTitle('Results', padding: _titlePad, trailing: _record(results))),
+                  SliverToBoxAdapter(
+                    key: const ValueKey('results'),
+                    child: TrimAir(top: _rowAir, bottom: _rowAir, child: Column(children: [for (final p in results) ResultRow(key: ValueKey('result-${p.fixtureId}'), prediction: p)])),
+                  ),
                 ],
-                const SliverToBoxAdapter(key: ValueKey('board-gap'), child: SizedBox(height: Sp.section - 8)),
+                const SliverToBoxAdapter(key: ValueKey('board-gap'), child: SizedBox(height: Sp.section)),
                 SliverToBoxAdapter(key: const ValueKey('board'), child: _leaderRow(me)),
                 const TabBottomSpace(key: ValueKey('bottom')),
               ],
+            ),
             );
           },
         ),
@@ -531,6 +551,13 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
     ),
     );
   }
+
+  /// A section title with no padding of its own below: its 48 px box already leaves ~13 under the 22 px line.
+  static const _titlePad = EdgeInsets.fromLTRB(Sp.gutter, 0, 4, 0);
+  /// The air a 72 px row keeps above its title and below its meta line.
+  static const double _rowAir = 12;
+  /// Between sections: 32 from the last visible line to the next title's caps (the title carries ~14 of it).
+  static const double _sectionGap = Sp.section - 14;
 
   /// "Just scored": only the cards that can render (fixture and pick both here). It grows in on `emphasized` rather
   /// than shoving what's below it in one frame.
@@ -559,9 +586,9 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
       child: cards.isEmpty
           ? const SizedBox(width: double.infinity)
           : Padding(
-              padding: const EdgeInsets.only(bottom: 20),
+              padding: const EdgeInsets.only(bottom: 8),
               child: Column(children: [
-                SectionTitle(cards.length == 1 ? 'Just scored' : 'Just scored · ${cards.length}'),
+                SectionTitle(cards.length == 1 ? 'Just scored' : 'Just scored · ${cards.length}', padding: _titlePad),
                 ...cards,
               ]),
             ),
@@ -611,7 +638,7 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
     return Padding(
       padding: EdgeInsets.fromLTRB(Sp.gutter, top + 12, 8, 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Expanded(child: Semantics(header: true, child: const FixedText('Predict', style: T.displayXL))),
+        Expanded(child: Semantics(header: true, child: FixedText('Predict', style: T.displayXL))),
         if (signedIn && me != null)
           Pressable(
             onTap: Routes.openPointsHistory,
@@ -624,7 +651,7 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
                 const SizedBox(width: 6),
                 Padding(padding: const EdgeInsets.only(top: 6), child: Text('pts', style: T.label.copyWith(color: C.gold))),
                 const SizedBox(width: 2),
-                const Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
+                Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
               ]),
             ),
           )
@@ -659,7 +686,7 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
               TextSpan(children: [
                 TextSpan(text: 'Winner +10 · Exact margin +15 · Picks lock at kick-off.  ', style: T.bodyS.copyWith(color: C.muted)),
                 TextSpan(text: 'How scoring works', style: T.bodyS.copyWith(color: C.indigo)),
-                const WidgetSpan(
+                WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: Icon(Icons.chevron_right_rounded, size: 18, color: C.indigo),
                 ),
@@ -670,6 +697,34 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
       );
 
   final _pagerKey = GlobalKey(debugLabel: 'pager');
+
+  /// The pager's height: the full card when it fits between where the pager rests (scrolled to the top) and the dock,
+  /// with the rail under it; otherwise as short as the card goes ([FaceOffCard.minHeight]), so the teams are on screen
+  /// at rest and the reveal glide brings up the rest after a tap.
+  double _pagerH = FaceOffCard.maxHeight;
+  bool _fitScheduled = false;
+  /// The rail under the pager: 14 above its line of text, and 8 of air above the dock.
+  static const double _railRoom = 14 + 20 + 8;
+
+  void _schedulePagerFit() {
+    if (_fitScheduled) return;
+    _fitScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fitScheduled = false;
+      _fitPager();
+    });
+  }
+
+  void _fitPager() {
+    if (!mounted) return;
+    // layout terms only (no transforms, no scroll offset): the extent of everything above the pager's sliver
+    final sliver = _pagerKey.currentContext?.findAncestorRenderObjectOfType<RenderSliver>();
+    if (sliver == null || !sliver.attached) return;
+    final mq = MediaQuery.of(context);
+    final room = mq.size.height - L.dockTop(mq.padding.bottom) - _railRoom - sliver.constraints.precedingScrollExtent;
+    final h = room.clamp(FaceOffCard.minHeight, FaceOffCard.maxHeight).roundToDouble();
+    if (h != _pagerH) setState(() => _pagerH = h);
+  }
   Offset? _downAt;
   /// The reveal waits for a pause in tapping: a scroll animation ignores pointers, so it must never run between a
   /// team tap and the margin tap that quickly follows it.
@@ -741,7 +796,7 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
   Widget _pagerBox(List<String> ids) {
     return SizedBox(
       key: _pagerKey,
-      height: 424,
+      height: _pagerH,
       child: NotificationListener<ScrollNotification>(
         onNotification: (n) {
           if (n.depth != 0) return false;
@@ -777,17 +832,22 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
 
   Widget _empty() {
     final now = store.clock.now();
+    final published = store.fixtures.value.isNotEmpty;
     final next = store.fixtures.value.where((f) {
       final m = store.fixture(f.id)!;
       return m.isScheduled && m.startsAt.isAfter(now);
     }).firstOrNull;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      // UDAAN's photo: a clean cricket frame (VIJAY's carries another event's hoarding)
-      const EmptyState(era: Era.udaan, message: 'No matches are open for predictions yet.', photoHeight: 140),
+      _EmptyFaceOff(
+        title: published ? 'Nothing to call right now' : 'No matches to call yet',
+        message: published
+            ? 'No match is open for picks at the moment. Picks open before a match and lock at kick-off.'
+            : 'Picks open here as soon as the URJA 2027 schedule is published, and lock at kick-off.',
+      ),
       if (next != null) ...[
-        const SizedBox(height: 20),
-        const SectionTitle('Next up'),
-        FixtureRow(next.id, showDay: true),
+        const SizedBox(height: _sectionGap),
+        const SectionTitle('Next up', padding: _titlePad),
+        TrimAir(top: _rowAir, bottom: _rowAir, child: FixtureRow(next.id, showDay: true)),
       ],
     ]);
   }
@@ -817,13 +877,13 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
         child: Container(
           height: 72,
           padding: const EdgeInsets.only(left: 16, right: 8),
-          decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+          decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
           child: Row(children: [
             Container(
               width: 40,
               height: 40,
               decoration: ShapeDecoration(color: C.indigo.withValues(alpha: .14), shape: const CircleBorder()),
-              child: const Icon(Icons.emoji_events_rounded, size: 22, color: C.indigo),
+              child: Icon(Icons.emoji_events_rounded, size: 22, color: C.indigo),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -833,7 +893,7 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
                 Text(sub, style: T.bodyS.copyWith(color: C.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
               ]),
             ),
-            const Icon(Icons.chevron_right_rounded, size: 24, color: C.muted),
+            Icon(Icons.chevron_right_rounded, size: 24, color: C.muted),
           ]),
         ),
       ),
@@ -873,8 +933,8 @@ class _Parallax extends StatelessWidget {
   }
 }
 
-/// The segment rail under the pager: one 3 px segment per card (called ones brighter, the current one indigo and
-/// wider), plus "2 of 7 called".
+/// The segment rail under the pager: one 3 px segment per card. Indigo means called (the same indigo that floods a
+/// picked half); the card on screen is the wider segment. "2 of 7 called" counts the indigo ones.
 class _Rail extends StatelessWidget {
   const _Rail({required this.controller, required this.ids});
   final PageController controller;
@@ -891,7 +951,7 @@ class _Rail extends StatelessWidget {
           final page = pageOf(controller) ?? 0.0;
           final called = ids.where((id) => store.picks.stateOf(id).desired != null).length;
           final n = ids.length;
-          final seg = n > 12 ? 8.0 : 16.0;
+          final seg = n > 12 ? 8.0 : 14.0;
           return Semantics(
             label: 'Card ${page.round() + 1} of $n. $called of $n called',
             excludeSemantics: true,
@@ -901,7 +961,13 @@ class _Rail extends StatelessWidget {
                 _Segment(width: seg, active: (1 - (page - i).abs()).clamp(0.0, 1.0), called: store.picks.stateOf(ids[i]).desired != null),
               ],
               const Spacer(),
-              Text(called == 0 ? '$n open' : '$called of $n called', style: T.bodyS.copyWith(color: C.muted)),
+              if (called == 0)
+                Text('$n open', style: T.bodyS.copyWith(color: C.muted))
+              else
+                Text.rich(TextSpan(children: [
+                  TextSpan(text: '$called', style: T.bodyS.copyWith(color: C.indigo)),
+                  TextSpan(text: ' of $n called', style: T.bodyS.copyWith(color: C.muted)),
+                ])),
             ]),
           );
         },
@@ -916,13 +982,78 @@ class _Segment extends StatelessWidget {
   final bool called;
   @override
   Widget build(BuildContext context) {
-    final base = C.paper.withValues(alpha: called ? .6 : .2);
+    // colour says called (indigo) or not (paper, brighter under the thumb); width and height say where you are
+    final color = called ? C.indigo : Color.lerp(C.paper.withValues(alpha: .22), C.paper.withValues(alpha: .8), active)!;
     return Container(
-      width: width + 8 * active,
-      height: 3,
-      decoration: ShapeDecoration(color: Color.lerp(base, C.indigo, active), shape: const StadiumBorder()),
+      width: width + 12 * active,
+      height: 3 + active,
+      decoration: ShapeDecoration(color: color, shape: const StadiumBorder()),
     );
   }
+}
+
+/// Nothing is open for picks: an unprinted face-off (the bare card, its halfway line and "vs") with the reason and the
+/// way to the rules. No photo: Live's empty state has one, and this is a card waiting for two names.
+class _EmptyFaceOff extends StatelessWidget {
+  const _EmptyFaceOff({required this.title, required this.message});
+  final String title, message;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Sp.gutter),
+        child: ClipRSuperellipse(
+          borderRadius: BorderRadius.circular(R.card),
+          child: ColoredBox(
+            color: C.ink2,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(
+                height: 132,
+                child: ExcludeSemantics(
+                  child: Stack(fit: StackFit.expand, children: [
+                    CustomPaint(painter: SurfacePainter(Surface.plain)),
+                    CustomPaint(painter: HalfwayPainter(Surface.plain)),
+                    // where the two names will be: blank lines on each half
+                    Row(children: [
+                      for (var i = 0; i < 2; i++)
+                        Expanded(
+                          child: Center(
+                            child: Container(
+                              width: 76,
+                              height: 12,
+                              margin: EdgeInsets.only(left: i == 0 ? 0 : 24, right: i == 0 ? 24 : 0),
+                              decoration: ShapeDecoration(color: C.paper.withValues(alpha: .1), shape: const StadiumBorder()),
+                            ),
+                          ),
+                        ),
+                    ]),
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: ShapeDecoration(color: C.ink, shape: CircleBorder()),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 3),
+                          child: Text('vs', style: T.serif.copyWith(fontSize: 20, color: C.muted), textScaler: TextScaler.noScaling),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  FixedText(title, style: T.displayS),
+                  const SizedBox(height: 6),
+                  Text(message, style: T.body.copyWith(color: C.muted)),
+                  const SizedBox(height: 14),
+                  UButton.secondary('How scoring works', onPressed: Routes.openRules),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _CardSkeleton extends StatelessWidget {

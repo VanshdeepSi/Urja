@@ -15,6 +15,7 @@ abstract final class PrefKeys {
   static const seenStamps = 'urja.seenStamps';
   static const badgeOwner = 'urja.badgeOwner';
   static const motion = 'urja.motion'; // 'system' | 'reduced' | 'full'
+  static const theme = 'urja.theme'; // 'system' | 'light' | 'dark'
   static const haptics = 'urja.haptics';
   static const introDay = 'urja.introDay'; // yyyy-mm-dd of the last full intro
   static const introVersion = 'urja.introVersion';

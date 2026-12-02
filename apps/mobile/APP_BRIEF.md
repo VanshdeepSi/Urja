@@ -8,7 +8,7 @@ URJA is the annual sports festival of Thapar Institute of Engineering & Technolo
 
 | Era | Meaning | Colour |
 |---|---|---|
-| AADI | The Origin | clay `#D9733B` |
+| AADI | Era of Kings | clay `#D9733B` |
 | VIRASAT | The Legacy | indigo `#7C7FE6` |
 | UDAAN | The Transformation | stadium blue `#5B9BF2` |
 | VIJAY | The Future | gold `#E3AC4F` |

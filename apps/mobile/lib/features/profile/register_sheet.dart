@@ -117,6 +117,8 @@ class _Player {
 class _RegisterSheetState extends State<RegisterSheet> {
   late final AppStore store = AppScope.of(context);
   final _team = TextEditingController();
+  /// The college the team represents (once confirmed by the organisers, the team plays as this college).
+  final _college = TextEditingController();
   final _players = <_Player>[];
   _Mode _mode = _Mode.individual;
   bool _busy = false, _tried = false, _init = false, _done = false;
@@ -163,6 +165,7 @@ class _RegisterSheetState extends State<RegisterSheet> {
     _seeded = true;
     final existing = me?.registrationFor(widget.sportId);
     _openedWith = existing;
+    _college.text = existing?.college ?? user.college ?? '';
     if (existing != null && (existing.teamName ?? '').isNotEmpty) {
       _mode = _Mode.team;
       _modeSettled = true;
@@ -190,6 +193,7 @@ class _RegisterSheetState extends State<RegisterSheet> {
     store.me.removeListener(_onData);
     store.meLoad.removeListener(_onData);
     _team.dispose();
+    _college.dispose();
     for (final p in _players) {
       p.dispose();
     }
@@ -237,7 +241,7 @@ class _RegisterSheetState extends State<RegisterSheet> {
       _error = null;
     });
     try {
-      await store.register(widget.sportId, teamName: team ? _team.text.trim() : null, members: team ? _members : const []);
+      await store.register(widget.sportId, teamName: team ? _team.text.trim() : null, college: team ? _college.text.trim() : null, members: team ? _members : const []);
       if (!mounted) return;
       Haptics.medium();
       setState(() => _done = true);
@@ -298,7 +302,7 @@ class _RegisterSheetState extends State<RegisterSheet> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Row(children: [
-                  const Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
+                  Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
                   const SizedBox(width: 8),
                   Expanded(child: Text(_error!, style: T.bodyS)),
                 ]),
@@ -343,13 +347,13 @@ class _RegisterSheetState extends State<RegisterSheet> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
         padding: const EdgeInsets.all(16),
-        decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+        decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
         child: Row(children: [
           Container(
             width: 44,
             height: 44,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: C.ink4),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: C.ink4),
             child: FixedText(Fmt.initials(user?.name ?? ''), style: T.label.copyWith(color: C.clay, fontSize: 15)),
           ),
           const SizedBox(width: 14),
@@ -385,6 +389,16 @@ class _RegisterSheetState extends State<RegisterSheet> {
         onChanged: (_) => setState(() {}),
         textCapitalization: TextCapitalization.words,
       ),
+      const SizedBox(height: 16),
+      _Field(
+        controller: _college,
+        label: 'College',
+        hint: 'e.g. Thapar Institute of Engineering & Technology',
+        maxLength: 120,
+        textCapitalization: TextCapitalization.words,
+      ),
+      const SizedBox(height: 4),
+      Text('Once the organisers confirm your entry, your team plays as this college.', style: T.bodyS.copyWith(color: C.muted)),
       const SizedBox(height: 20),
       Row(children: [
         // a field-level head (like "Team name"), quieter than the sheet title
@@ -450,7 +464,7 @@ class _PlayerCard extends StatelessWidget {
     final p = player;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 4, 10),
-      decoration: const ShapeDecoration(color: C.ink2, shape: R.tileShape),
+      decoration: ShapeDecoration(color: C.ink2, shape: R.tileShape),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Text(p.you ? 'You' : 'Player ${index + 1}', style: T.label.copyWith(color: C.muted)),
@@ -460,10 +474,10 @@ class _PlayerCard extends StatelessWidget {
               onTap: onRemove,
               semanticLabel: p.you ? 'Remove yourself' : 'Remove player ${index + 1}',
               excludeSemantics: true,
-              child: const SizedBox.square(dimension: 44, child: Icon(Icons.close_rounded, size: 20, color: C.muted)),
+              child: SizedBox.square(dimension: 48, child: Icon(Icons.close_rounded, size: 20, color: C.muted)),
             )
           else
-            const SizedBox(height: 44),
+            const SizedBox(height: 48),
         ]),
         if (p.you)
           Padding(
@@ -534,7 +548,7 @@ class _Field extends StatelessWidget {
               : Padding(
                   padding: const EdgeInsets.only(top: 6, left: 2),
                   child: Row(children: [
-                    const Icon(Icons.error_outline_rounded, size: 16, color: C.clay),
+                    Icon(Icons.error_outline_rounded, size: 16, color: C.clay),
                     const SizedBox(width: 6),
                     Expanded(child: Text(error!, style: T.bodyS)),
                   ]),
@@ -556,7 +570,7 @@ class _Segmented extends StatelessWidget {
     return Container(
       height: 52,
       padding: const EdgeInsets.all(4),
-      decoration: const ShapeDecoration(color: C.ink2, shape: R.buttonShape),
+      decoration: ShapeDecoration(color: C.ink2, shape: R.buttonShape),
       child: LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth / 2;
         return Stack(children: [

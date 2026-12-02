@@ -174,7 +174,7 @@ class _Row extends StatelessWidget {
             Text('${l.what} · $when', style: T.bodyS.copyWith(color: C.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ),
-        if (l.fixtureId != null) const Icon(Icons.chevron_right_rounded, size: 22, color: C.faint),
+        if (l.fixtureId != null) Icon(Icons.chevron_right_rounded, size: 22, color: C.faint),
       ]),
     );
     final label = '${Fmt.signed(l.delta)} points, ${l.title}, ${l.what}, $when';

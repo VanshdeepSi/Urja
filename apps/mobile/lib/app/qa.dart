@@ -2,7 +2,7 @@
 //   intro=full|quick|none   as=<email>   tab=home|live|predict|profile
 //   open=match:<id>|pick:<id>|sport:<id>|register:<id>|pass|leaderboard|points|settings|signin|rules
 //   net=offline|slow|hang|empty   motion=reduced   insets=0   hold=<ms> (loader starts after a dark hold)
-//   slowmo=<factor> (timeDilation, for motion bursts)
+//   slowmo=<factor> (timeDilation, for motion bursts)   theme=light|dark
 // QaApi wraps the real Api: offline throws, slow adds 3 s, hang never completes, empty returns empty lists.
 import 'dart:async';
 import '../core/tokens.dart';
@@ -14,7 +14,9 @@ import 'boot.dart';
 enum QaNet { offline, slow, hang, empty }
 
 class QaParams {
-  const QaParams({this.slowmo = 1, this.holdMs = 0, this.intro, this.signInAs, this.tab, this.open, this.net, this.reducedMotion = false, this.emulateInsets = false});
+  const QaParams({this.slowmo = 1, this.holdMs = 0, this.intro, this.signInAs, this.tab, this.open, this.net, this.reducedMotion = false, this.emulateInsets = false, this.theme});
+  /// `theme=light|dark`: force a theme for screenshots.
+  final String? theme;
   final IntroMode? intro;
   /// `hold=<ms>`: keep the set dark this long before the power-on (QA bursts start late on slow headless browsers).
   final int holdMs;
@@ -43,6 +45,7 @@ class QaParams {
       open: q['open'],
       net: switch (q['net']) { 'offline' => QaNet.offline, 'slow' => QaNet.slow, 'hang' => QaNet.hang, 'empty' => QaNet.empty, _ => null },
       reducedMotion: q['motion'] == 'reduced',
+      theme: q['theme'],
       emulateInsets: q['insets'] != '0',
     );
   }
@@ -88,8 +91,14 @@ class QaApi extends Api {
   @override
   Future<FixtureEvents> events(String fixtureId, {int? after, int limit = 100}) => _go(() => inner.events(fixtureId, after: after, limit: limit));
   @override
-  Future<Leaderboard> leaderboard({int limit = 50}) =>
-      _go(() => inner.leaderboard(limit: limit), empty: () => Leaderboard(updatedAt: DateTime.now(), total: 0, entries: const []));
+  Future<Leaderboard> leaderboard({int limit = 50, String? college}) =>
+      _go(() => inner.leaderboard(limit: limit, college: college), empty: () => Leaderboard(updatedAt: DateTime.now(), total: 0, entries: const []));
+  @override
+  Future<CollegeBoard> collegeBoard({int limit = 50}) => _go(() => inner.collegeBoard(limit: limit), empty: () => const CollegeBoard(entries: []));
+  @override
+  Future<Standings> standings({String? sportId}) => _go(() => inner.standings(sportId: sportId), empty: () => Standings(sportId: sportId, entries: const []));
+  @override
+  Future<Shop> shop() => _go(inner.shop, empty: () => const Shop(items: []));
   @override
   Future<void> sendMessage({required String name, required String email, required String topic, required String body}) =>
       _go(() => inner.sendMessage(name: name, email: email, topic: topic, body: body));
@@ -109,8 +118,12 @@ class QaApi extends Api {
   @override
   Future<void> deletePrediction(String fixtureId) => _go(() => inner.deletePrediction(fixtureId));
   @override
-  Future<Registration> register(String sportId, {String? teamName, List<Member> members = const []}) =>
-      _go(() => inner.register(sportId, teamName: teamName, members: members));
+  Future<Registration> register(String sportId, {String? teamName, String? college, List<Member> members = const []}) =>
+      _go(() => inner.register(sportId, teamName: teamName, college: college, members: members));
   @override
   Future<Registration> withdraw(String registrationId) => _go(() => inner.withdraw(registrationId));
+  @override
+  Future<ShopResult> redeem(String itemId) => _go(() => inner.redeem(itemId));
+  @override
+  Future<ShopResult> cancelRedeem(String itemId) => _go(() => inner.cancelRedeem(itemId));
 }

@@ -136,7 +136,7 @@ class _ProfilePageState extends State<ProfilePage> {
               SliverToBoxAdapter(child: SizedBox(height: top + 4)),
               SliverToBoxAdapter(child: enter(_Header(signedIn: signedIn))),
               const SliverToBoxAdapter(child: SizedBox(height: 16)),
-              SliverToBoxAdapter(child: enter(Center(child: PassCard(key: _card)))),
+              SliverToBoxAdapter(child: enter(Center(child: _PassGround(child: PassCard(key: _card))))),
               if (signedIn) ..._signedIn(enter) else ..._signedOut(enter),
               const TabBottomSpace(),
             ]);
@@ -159,7 +159,7 @@ class _ProfilePageState extends State<ProfilePage> {
           child: UButton.primary('Show pass', icon: Icons.qr_code_2_rounded, onPressed: Routes.openPass),
         )),
       ),
-      const SliverToBoxAdapter(child: SizedBox(height: Sp.section)),
+      const SliverToBoxAdapter(child: SizedBox(height: _sectionTop)),
       SliverToBoxAdapter(child: enter(SectionTitle('Points', action: 'History', onAction: Routes.openPointsHistory))),
       SliverToBoxAdapter(
         child: enter(waiting
@@ -168,7 +168,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ? InlineError(onRetry: store.refreshMe)
                 : _PointsCard(me: me!)),
       ),
-      const SliverToBoxAdapter(child: SizedBox(height: Sp.section)),
+      const SliverToBoxAdapter(child: SizedBox(height: _sectionTop)),
       SliverToBoxAdapter(child: enter(const SectionTitle('Registrations'))),
       SliverToBoxAdapter(
         child: enter(waiting
@@ -177,21 +177,45 @@ class _ProfilePageState extends State<ProfilePage> {
                 ? InlineError(onRetry: store.refreshMe)
                 : RegistrationsCard(registrations: me!.registrations)),
       ),
-      const SliverToBoxAdapter(child: SizedBox(height: Sp.section)),
-      SliverToBoxAdapter(child: enter(const SectionTitle('Account'))),
+      SliverToBoxAdapter(child: SizedBox(height: _sectionTop)),
+      SliverToBoxAdapter(child: enter(SectionTitle('Account'))),
       SliverToBoxAdapter(child: enter(_AccountCard(user: me?.user ?? store.session.value.user))),
     ];
   }
 
   List<Widget> _signedOut(Widget Function(Widget) enter) => [
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
-        SliverToBoxAdapter(child: enter(const _Promise())),
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
-        SliverToBoxAdapter(child: enter(const _SignInBlock())),
-        const SliverToBoxAdapter(child: SizedBox(height: Sp.section)),
-        SliverToBoxAdapter(child: enter(const SectionTitle('More'))),
-        SliverToBoxAdapter(child: enter(const _AccountCard(user: null))),
+        SliverToBoxAdapter(child: SizedBox(height: 24)),
+        SliverToBoxAdapter(child: enter(_Promise())),
+        SliverToBoxAdapter(child: SizedBox(height: 24)),
+        SliverToBoxAdapter(child: enter(_SignInBlock())),
+        SliverToBoxAdapter(child: SizedBox(height: _sectionTop)),
+        SliverToBoxAdapter(child: enter(SectionTitle('More'))),
+        SliverToBoxAdapter(child: enter(_AccountCard(user: null))),
       ];
+}
+
+/// The space above a section title. The title's 48 px box carries ~14 px of air above its caps, so 26 here reads as
+/// the same 40 px section gap Home uses; the box's ~12 px under the line is the title-to-content gap.
+const double _sectionTop = 26;
+
+/// Under the light theme the pass lies on paper-coloured ground, so it gets what a real ticket on a table has: a
+/// soft contact shadow. The dark theme separates by tone alone and draws none.
+class _PassGround extends StatelessWidget {
+  const _PassGround({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => C.isDark
+      ? child
+      : DecoratedBox(
+          decoration: const BoxDecoration(
+            borderRadius: BorderRadius.all(Radius.circular(R.pass)),
+            boxShadow: [
+              BoxShadow(color: Color(0x1F4A3410), blurRadius: 28, offset: Offset(0, 14), spreadRadius: -6),
+              BoxShadow(color: Color(0x1A4A3410), blurRadius: 3, offset: Offset(0, 1)),
+            ],
+          ),
+          child: child,
+        );
 }
 
 class _Header extends StatelessWidget {
@@ -203,13 +227,13 @@ class _Header extends StatelessWidget {
         child: SizedBox(
           height: 56,
           child: Row(children: [
-            Expanded(child: Semantics(header: true, child: const FixedText('Profile', style: T.displayXL))),
+            Expanded(child: Semantics(header: true, child: FixedText('Profile', style: T.displayXL))),
             Pressable(
               onTap: Routes.openSettings,
               semanticLabel: 'Settings',
               excludeSemantics: true,
               haptic: PressHaptic.selection,
-              child: const SizedBox.square(dimension: 48, child: Icon(Icons.settings_rounded, size: 22, color: C.paper)),
+              child: SizedBox.square(dimension: 48, child: Icon(Icons.settings_rounded, size: 22, color: C.paper)),
             ),
           ]),
         ),
@@ -237,7 +261,7 @@ class _PointsCard extends StatelessWidget {
     final rec = PickRecord.of(me.predictions);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: Sp.gutter),
-      decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+      decoration: ShapeDecoration(color: C.isDark ? C.ink2 : Color.alphaBlend(D.gold.withValues(alpha: .13), C.ink2), shape: R.cardShape),
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         Pressable(
@@ -257,11 +281,12 @@ class _PointsCard extends StatelessWidget {
                 Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('pts', style: T.label.copyWith(color: C.gold))),
               ]),
               const SizedBox(height: 10),
-              Text('+5 check-in · +10 winner · +15 margin', style: T.bodyS.copyWith(color: C.muted)),
+              Text(me.earned > me.points ? '${Fmt.pts(me.earned)} earned · ${Fmt.pts(me.earned - me.points)} redeemed' : '+5 check-in · +10 winner · +15 margin',
+                  style: T.bodyS.copyWith(color: C.muted)),
             ]),
           ),
         ),
-        const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Divider(height: 1, thickness: 1, color: C.line)),
+        Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Divider(height: 1, thickness: 1, color: C.line)),
         if (rec.scored > 0)
           Pressable(
             onTap: () => Routes.switchTab(AppTab.predict),
@@ -294,12 +319,12 @@ class _PointsCard extends StatelessWidget {
                       style: T.bodyS.copyWith(color: C.muted), maxLines: 2),
                 ),
                 if (rec.picks == 0) Text('Make a call', style: T.label.copyWith(color: C.indigo)),
-                const Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
+                Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
                 const SizedBox(width: 14),
               ]),
             ),
           ),
-        const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Divider(height: 1, thickness: 1, color: C.line)),
+        Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Divider(height: 1, thickness: 1, color: C.line)),
         Pressable(
           onTap: Routes.openLeaderboard,
           semanticLabel: 'Leaderboard',
@@ -309,11 +334,29 @@ class _PointsCard extends StatelessWidget {
             height: 56,
             child: Row(children: [
               const SizedBox(width: 20),
-              const Icon(Icons.leaderboard_rounded, size: 22, color: C.muted),
-              const SizedBox(width: 12),
+              Icon(Icons.leaderboard_rounded, size: 22, color: C.muted),
+              SizedBox(width: 12),
               Expanded(child: Text('Leaderboard', style: T.bodyStrong)),
-              const Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
-              const SizedBox(width: 14),
+              Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
+              SizedBox(width: 14),
+            ]),
+          ),
+        ),
+        Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Divider(height: 1, thickness: 1, color: C.line)),
+        Pressable(
+          onTap: Routes.openShop,
+          semanticLabel: 'Merch shop. Redeem your points',
+          excludeSemantics: true,
+          scale: .985,
+          child: SizedBox(
+            height: 56,
+            child: Row(children: [
+              const SizedBox(width: 20),
+              Icon(Icons.redeem_rounded, size: 22, color: C.muted),
+              SizedBox(width: 12),
+              Expanded(child: Text('Merch shop', style: T.bodyStrong)),
+              Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
+              SizedBox(width: 14),
             ]),
           ),
         ),
@@ -324,7 +367,7 @@ class _PointsCard extends StatelessWidget {
 
 /// The last few results, oldest left: gold for a correct call, a quiet block for a miss.
 class _FormStrip extends StatelessWidget {
-  const _FormStrip({required this.form});
+  _FormStrip({required this.form});
   final List<bool> form;
   @override
   Widget build(BuildContext context) {
@@ -332,7 +375,7 @@ class _FormStrip extends StatelessWidget {
     return ExcludeSemantics(
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < last.length; i++) ...[
-          if (i > 0) const SizedBox(width: 4),
+          if (i > 0) SizedBox(width: 4),
           Container(
             width: 10,
             height: 18,
@@ -345,7 +388,7 @@ class _FormStrip extends StatelessWidget {
 }
 
 class _AccountCard extends StatelessWidget {
-  const _AccountCard({required this.user});
+  _AccountCard({required this.user});
   final User? user;
 
   @override
@@ -359,19 +402,19 @@ class _AccountCard extends StatelessWidget {
           child: SizedBox(
             height: 56,
             child: Row(children: [
-              const SizedBox(width: 20),
+              SizedBox(width: 20),
               Icon(icon, size: 22, color: C.muted),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(child: Text(label, style: T.bodyStrong)),
-              const Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
-              const SizedBox(width: 14),
+              Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
+              SizedBox(width: 14),
             ]),
           ),
         );
-    const divider = Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Divider(height: 1, thickness: 1, color: C.line));
+    final divider = Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Divider(height: 1, thickness: 1, color: C.line));
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: Sp.gutter),
-      decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+      decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         if (u != null) ...[
@@ -386,7 +429,7 @@ class _AccountCard extends StatelessWidget {
                   width: 40,
                   height: 40,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: C.ink4),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: C.ink4),
                   child: FixedText(Fmt.initials(u.name), style: T.label.copyWith(color: C.gold, fontSize: 14)),
                 ),
                 const SizedBox(width: 12),
@@ -402,8 +445,7 @@ class _AccountCard extends StatelessWidget {
           ),
           divider,
         ],
-        row(Icons.tune_rounded, 'Settings', Routes.openSettings),
-        divider,
+        // Settings lives on the gear beside the title: one way in, not two
         row(Icons.mail_outline_rounded, 'Contact organisers', Routes.openContact),
       ]),
     );
@@ -420,7 +462,7 @@ class _Promise extends StatelessWidget {
         child: Semantics(
           container: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Semantics(header: true, child: const FixedText('Make this pass yours', style: T.displayM)),
+            Semantics(header: true, child: FixedText('Make this pass yours', style: T.displayM)),
             const SizedBox(height: Sp.titleGap),
             for (final l in lines) Text(l, style: T.body.copyWith(color: C.paper.withValues(alpha: .86))),
           ]),
@@ -464,7 +506,7 @@ class _SignInBlockState extends State<_SignInBlock> {
           if (_error != null) ...[
             const SizedBox(height: 12),
             Row(children: [
-              const Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
+              Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
               const SizedBox(width: 8),
               Expanded(child: Text(_error!, style: T.bodyS)),
             ]),

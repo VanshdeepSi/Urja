@@ -1,13 +1,14 @@
 // Live (blue), APP_DESIGN.md §6.3.
 //
-// A fixed header ("Live", "Updated 0:12", refresh) and a sport filter bar (a 2 px blue underline slides on `glide`),
-// over one centre-anchored CustomScrollView:
+// A collapsing header ("Live", "Updated 0:12", refresh: it slides away 1:1 with the first 64 px of scroll, in either
+// direction) over a pinned sport filter bar (a 2 px blue underline slides on `glide`; the list fades into ink under
+// it), over one centre-anchored CustomScrollView:
 //   above the anchor (it grows upward): earlier days and today's earlier results, in time order;
 //   at the anchor (offset 0, "now"):     "On air now", one LiveCard per live fixture (or "Nothing on air right now" plus
 //                                         the next fixture's card);
 //   below:                                upcoming fixtures under sticky day headers.
-// Opening the tab and re-tapping it both spring to offset 0. A "Now" capsule (bottom-centre, above the dock) appears
-// whenever now is out of view.
+// Opening the tab and re-tapping it both spring to offset 0. A "Now" capsule slides in at the end of the pinned filter
+// bar whenever now is out of view: it never sits over the list.
 // The page rebuilds only when the schedule changes (fixtures, sports, load state, live count): a /v1/live poll that
 // only moves a score rebuilds that fixture's card or row, nothing else.
 import 'dart:async';
@@ -25,7 +26,6 @@ import '../../data/models.dart';
 import '../../data/store.dart';
 import '../../ui/buttons.dart';
 import '../../ui/countdown.dart';
-import '../../ui/empty_state.dart';
 import '../../ui/fixture_row.dart';
 import '../../ui/pressable.dart';
 import '../../ui/skeleton.dart';
@@ -232,78 +232,76 @@ class _LivePageState extends State<LivePage> with TickerProviderStateMixin {
               final load = store.publicLoad.value;
               final loading = load == Load.loading && all.isEmpty;
               final failed = load == Load.error && all.isEmpty;
-              return Column(
-                children: [
-                  _Header(top: top, onRefresh: store.refreshAll),
-                  if (loading || sports.isNotEmpty)
-                    SizedBox(
-                      height: 48,
-                      width: double.infinity,
-                      child: loading ? const _FilterSkeleton() : _FilterBar(sports: sports, live: onAir, selected: sport, onSelect: _setFilter),
-                    )
-                  else
-                    const SizedBox(height: 8),
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: TuneRefresh(
-                            top: 10,
-                            child: AnimatedBuilder(
-                              animation: _swap,
-                              builder: (context, child) {
-                                final t = _swap.value;
-                                return Opacity(
-                                  opacity: t.clamp(0.0, 1.0),
-                                  child: Transform.translate(offset: Offset(0, (1 - t) * 12), child: child),
-                                );
-                              },
-                              child: CustomScrollView(
-                                controller: controller,
-                                center: _nowKey,
-                                slivers: loading
-                                    ? _skeleton()
-                                    : failed
-                                    ? _failed()
-                                    : schedule.isEmpty && sport == null
-                                    ? _unpublished()
-                                    : _slivers(schedule, sport),
-                              ),
+              final chips = loading || sports.isNotEmpty;
+              final unpublished = !loading && !failed && schedule.isEmpty && sport == null;
+              // the pinned part of the header: the top inset and the filter bar. The title row above it collapses.
+              final pinnedH = top + (chips ? _chipsH : 8.0);
+              // with nothing above now the list cannot scroll up, so the title stays open during a pull-to-refresh:
+              // the tuning ticks sit below it
+              final titleStays = loading || failed || unpublished || schedule.earlier.isEmpty;
+              return LayoutBuilder(
+                builder: (context, box) {
+                  final listH = math.max(1.0, box.maxHeight - pinnedH);
+                  return Stack(
+                    children: [
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: pinnedH,
+                        bottom: 0,
+                        child: TuneRefresh(
+                          top: 10 + (titleStays ? _titleH : 0),
+                          child: AnimatedBuilder(
+                            animation: _swap,
+                            builder: (context, child) {
+                              final t = _swap.value;
+                              return Opacity(
+                                opacity: t.clamp(0.0, 1.0),
+                                child: Transform.translate(offset: Offset(0, (1 - t) * 12), child: child),
+                              );
+                            },
+                            child: CustomScrollView(
+                              controller: controller,
+                              center: _nowKey,
+                              // offset 0 ("now") sits just under the open title; the title then collapses 1:1 with
+                              // the scroll, so the list and the filter bar travel together until the bar pins
+                              anchor: (_titleH / listH).clamp(0.0, .5),
+                              slivers: loading
+                                  ? _skeleton()
+                                  : failed
+                                  ? _failed()
+                                  : unpublished
+                                  ? _unpublished()
+                                  : _slivers(schedule, sport),
                             ),
                           ),
                         ),
-                        // the list fades in under the filter bar
-                        const Positioned(
-                          left: 0,
-                          right: 0,
-                          top: 0,
-                          height: 12,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.ink, Color(0x000E0C0B)]),
-                              ),
-                            ),
-                          ),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        child: _CollapsingHeader(
+                          controller: controller,
+                          top: top,
+                          chipsH: chips ? _chipsH : 8,
+                          title: _Header(onRefresh: store.refreshAll),
+                          chips: !chips
+                              ? null
+                              : loading
+                              ? const _FilterSkeleton()
+                              : Row(
+                                  children: [
+                                    Expanded(child: _FilterBar(sports: sports, live: onAir, selected: sport, onSelect: _setFilter)),
+                                    if (!failed && !schedule.isEmpty)
+                                      _NowCapsule(controller: controller, onTap: () => store.dock.scrollToTop(AppTab.live)),
+                                  ],
+                                ),
                         ),
-                        if (!loading && !failed && !schedule.isEmpty)
-                          ValueListenableBuilder<NetState>(
-                            valueListenable: store.net,
-                            builder: (context, net, child) => AnimatedPositioned(
-                              duration: Dur.base,
-                              curve: Ease.emphasized,
-                              left: 0,
-                              right: 0,
-                              // above the dock, and above the offline notice (48 + 8) while it shows
-                              bottom: L.dockTop(MediaQuery.paddingOf(context).bottom) + 12 + (net.online ? 0 : 56),
-                              child: child!,
-                            ),
-                            child: _NowCapsule(controller: controller, onTap: () => store.dock.scrollToTop(AppTab.live)),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+                      ),
+                    ],
+                  );
+                },
               );
             },
           );
@@ -311,6 +309,9 @@ class _LivePageState extends State<LivePage> with TickerProviderStateMixin {
       ),
     );
   }
+
+  /// The collapsing title row (8 + 56) and the pinned filter bar.
+  static const double _titleH = 64, _chipsH = 48;
 
   // ---------------------------------------------------------------- slivers
   List<Widget> _slivers(LiveSchedule s, String? sportId) {
@@ -424,12 +425,29 @@ class _LivePageState extends State<LivePage> with TickerProviderStateMixin {
     ),
   ];
 
+  // Couldn't load, with nothing cached. Offline, the notice above the dock owns the one Retry for this request; this
+  // card only says where things stand.
   List<Widget> _failed() => [
     SliverToBoxAdapter(
       key: _nowKey,
       child: Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: InlineError(message: "Couldn't load the schedule", onRetry: () => store.refreshAll()),
+        padding: const EdgeInsets.only(top: 12),
+        child: ValueListenableBuilder<NetState>(
+          valueListenable: store.net,
+          builder: (context, net, _) => net.online
+              ? _StateCard(
+                  icon: Icons.signal_cellular_connected_no_internet_0_bar_rounded,
+                  title: "Couldn't load the schedule",
+                  message: 'Check your connection and try again.',
+                  actionLabel: 'Retry',
+                  onAction: store.refreshAll,
+                )
+              : const _StateCard(
+                  icon: Icons.wifi_off_rounded,
+                  title: "You're offline",
+                  message: "Fixtures, live scores and results show up here as soon as you're back online.",
+                ),
+        ),
       ),
     ),
   ];
@@ -437,18 +455,148 @@ class _LivePageState extends State<LivePage> with TickerProviderStateMixin {
   List<Widget> _unpublished() => [
     SliverToBoxAdapter(
       key: _nowKey,
-      child: const Padding(
-        padding: EdgeInsets.only(top: 16),
-        child: EmptyState(era: Era.udaan, photoHeight: 200, message: "The URJA 2027 schedule appears here as soon as it's published."),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: _StateCard(
+          icon: Icons.calendar_month_rounded,
+          iconColor: C.blue,
+          title: 'Nothing scheduled yet',
+          message: "The URJA 2027 schedule appears here as soon as it's published.",
+          actionLabel: 'Check again',
+          onAction: store.refreshAll,
+        ),
       ),
     ),
   ];
 }
 
+/// One considered state for the whole tab (nothing published, couldn't load, offline): an ink2 card at the now anchor
+/// with a title, one honest line and, when there is something to do, one action.
+class _StateCard extends StatefulWidget {
+  const _StateCard({required this.icon, required this.title, required this.message, this.iconColor, this.actionLabel, this.onAction});
+  final IconData icon;
+  final Color? iconColor;
+  final String title, message;
+  final String? actionLabel;
+  final Future<void> Function()? onAction;
+  @override
+  State<_StateCard> createState() => _StateCardState();
+}
+
+class _StateCardState extends State<_StateCard> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onAction!();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: Container(
+      margin: const EdgeInsets.symmetric(horizontal: Sp.gutter),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+      decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: ShapeDecoration(color: C.ink3, shape: R.chipShape),
+            child: Icon(widget.icon, size: 24, color: widget.iconColor ?? C.clay),
+          ),
+          const SizedBox(height: 20),
+          FixedText(widget.title, style: T.displayM, maxLines: 2, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 8),
+          Text(widget.message, style: T.body.copyWith(color: C.muted)),
+          if (widget.actionLabel != null && widget.onAction != null) ...[
+            const SizedBox(height: 20),
+            UButton.secondary(widget.actionLabel!, icon: Icons.refresh_rounded, busy: _busy, onPressed: _run),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// The header: the title row slides up and fades as the list leaves now (1:1 with the first 64 px of scroll, in
+/// either direction), the filter bar pins under the top inset, and the list fades into ink below it.
+class _CollapsingHeader extends StatelessWidget {
+  const _CollapsingHeader({required this.controller, required this.top, required this.chipsH, required this.title, required this.chips});
+  final ScrollController controller;
+  final double top, chipsH;
+  final Widget title;
+  final Widget? chips;
+
+  static const double titleH = _LivePageState._titleH;
+
+  /// How far the title has collapsed (0 … [titleH]). Overscroll does not count: a pull-to-refresh at now keeps it open.
+  double _collapse() {
+    final c = controller;
+    if (!c.hasClients || c.positions.length != 1) return 0;
+    final p = c.position;
+    if (!p.hasContentDimensions || !p.hasPixels) return 0;
+    return p.pixels.clamp(p.minScrollExtent, p.maxScrollExtent).abs().clamp(0.0, titleH);
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: controller,
+    builder: (context, _) {
+      final k = _collapse();
+      final fade = (1 - k / 36).clamp(0.0, 1.0);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: top + titleH + chipsH - k,
+            child: ClipRect(
+              child: Stack(
+                children: [
+                  Positioned.fill(child: ColoredBox(color: C.ink)),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: top + 8 - k,
+                    height: 56,
+                    child: IgnorePointer(
+                      ignoring: fade < .5,
+                      child: ExcludeSemantics(excluding: fade < .5, child: Opacity(opacity: fade, child: title)),
+                    ),
+                  ),
+                  if (chips != null) Positioned(left: 0, right: 0, bottom: 0, height: chipsH, child: chips!),
+                ],
+              ),
+            ),
+          ),
+          // the list fades in under the pinned bar
+          IgnorePointer(
+            child: SizedBox(
+              height: 16,
+              width: double.infinity,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.ink, C.ink.withValues(alpha: 0)]),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
 // ---------------------------------------------------------------- header
 class _Header extends StatefulWidget {
-  const _Header({required this.top, required this.onRefresh});
-  final double top;
+  const _Header({required this.onRefresh});
   final Future<bool> Function() onRefresh;
   @override
   State<_Header> createState() => _HeaderState();
@@ -487,13 +635,13 @@ class _HeaderState extends State<_Header> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(Sp.gutter, widget.top + 8, 4, 0),
+      padding: const EdgeInsets.fromLTRB(Sp.gutter, 0, 4, 0),
       child: SizedBox(
         height: 56,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Semantics(header: true, child: const FixedText('Live', style: T.displayXL)),
+            Semantics(header: true, child: FixedText('Live', style: T.displayXL)),
             const SizedBox(width: 12),
             Expanded(
               child: Align(
@@ -550,7 +698,7 @@ class _HeaderState extends State<_Header> with SingleTickerProviderStateMixin {
                   child: AnimatedBuilder(
                     animation: _spin,
                     builder: (context, child) => Transform.rotate(angle: _spin.value * 2 * math.pi, child: child),
-                    child: const Icon(Icons.refresh_rounded, size: 22, color: C.paper),
+                    child: Icon(Icons.refresh_rounded, size: 22, color: C.paper),
                   ),
                 ),
               ),
@@ -829,7 +977,8 @@ class _NowSection extends StatelessWidget {
   }
 }
 
-/// "Now" (with an arrow toward it) whenever the now section is out of view; springs in on `glide`.
+/// "Now" (with an arrow toward it) whenever the now section is out of view; it widens into the end of the filter bar on
+/// `glide`.
 class _NowCapsule extends StatefulWidget {
   const _NowCapsule({required this.controller, required this.onTap});
   final ScrollController controller;
@@ -882,37 +1031,41 @@ class _NowCapsuleState extends State<_NowCapsule> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     final accent = Accent.of(context);
-    // bottom-centre over the list, like a native "jump to now" pill: it never shares a spot with anything in the list
-    // header (the "Earlier" button, the filter), and it sits in the thumb's reach
-    return Center(
-      child: AnimatedBuilder(
-        animation: _show,
-        builder: (context, child) {
-          final t = _show.value;
-          if (t <= .01) return const SizedBox.shrink();
-          return Opacity(
-            opacity: t.clamp(0.0, 1.0),
-            child: Transform.translate(
-              offset: Offset(0, (1 - t) * 16),
-              child: Transform.scale(scale: .9 + .1 * t, child: child),
-            ),
-          );
-        },
+    // at the end of the pinned filter bar: the chips give it room (their trailing fade meets it), so it never covers
+    // a row of the list, and it shares no spot with the "Earlier" button
+    return AnimatedBuilder(
+      animation: _show,
+      builder: (context, child) {
+        final t = _show.value;
+        if (t <= .01) return const SizedBox.shrink();
+        return ClipRect(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: t.clamp(0.0, 1.0),
+            child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.only(left: 4, right: Sp.gutter - 4),
         child: Pressable(
           onTap: widget.onTap,
           semanticLabel: 'Back to now',
           haptic: PressHaptic.light,
-          child: Container(
-            height: 40,
-            padding: const EdgeInsets.only(left: 14, right: 16),
-            decoration: ShapeDecoration(color: accent, shape: R.stadium),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(_dir < 0 ? Icons.south_rounded : Icons.north_rounded, size: 18, color: C.onAccent),
-                const SizedBox(width: 6),
-                Text('Now', style: T.label.copyWith(color: C.onAccent, fontSize: 14)),
-              ],
+          child: Center(
+            widthFactor: 1,
+            child: Container(
+              height: 36,
+              padding: const EdgeInsets.only(left: 10, right: 14),
+              decoration: ShapeDecoration(color: accent, shape: R.stadium),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_dir < 0 ? Icons.south_rounded : Icons.north_rounded, size: 18, color: C.onAccent),
+                  const SizedBox(width: 4),
+                  Text('Now', style: T.label.copyWith(color: C.onAccent, fontSize: 14), textScaler: TextScaler.noScaling),
+                ],
+              ),
             ),
           ),
         ),

@@ -46,9 +46,34 @@ class _SettingsSheetState extends State<SettingsSheet> {
         return SheetScaffold(
           title: 'Settings',
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _Label('Appearance'),
+            const SizedBox(height: 8),
+            _Choice<ThemePref>(
+              name: 'Appearance',
+              values: ThemePref.values,
+              labels: const {ThemePref.system: 'System', ThemePref.light: 'Light', ThemePref.dark: 'Dark'},
+              value: s.theme,
+              onChanged: s.setTheme,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              switch (s.theme) {
+                ThemePref.system => "Follows your phone's light or dark setting.",
+                ThemePref.light => 'Warm paper with ink type, whatever your phone says.',
+                ThemePref.dark => 'Dark broadcast glass, whatever your phone says.',
+              },
+              style: T.bodyS.copyWith(color: C.muted),
+            ),
+            const SizedBox(height: 24),
             _Label('Motion'),
             const SizedBox(height: 8),
-            _MotionChoice(value: s.motion, onChanged: s.setMotion),
+            _Choice<MotionPref>(
+              name: 'Motion',
+              values: MotionPref.values,
+              labels: const {MotionPref.system: 'System', MotionPref.reduced: 'Reduced', MotionPref.full: 'Full'},
+              value: s.motion,
+              onChanged: s.setMotion,
+            ),
             const SizedBox(height: 8),
             Text(
               switch (s.motion) {
@@ -95,7 +120,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       ? Container(
                           key: const ValueKey('confirm'),
                           padding: const EdgeInsets.all(16),
-                          decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+                          decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                             Text('Sign out of URJA?', style: T.bodyStrong),
                             const SizedBox(height: 4),
@@ -148,11 +173,11 @@ class _Group extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+        decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Divider(height: 1, thickness: 1, color: C.line)),
+            if (i > 0) Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Divider(height: 1, thickness: 1, color: C.line)),
             children[i],
           ],
         ]),
@@ -187,7 +212,7 @@ class _Row extends StatelessWidget {
                 ]),
               ),
             ),
-            if (chevron) const Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
+            if (chevron) Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
             const SizedBox(width: 14),
           ]),
         ),
@@ -270,10 +295,10 @@ class _ToggleState extends State<_Toggle> with SingleTickerProviderStateMixin {
           width: 52,
           height: 32,
           padding: const EdgeInsets.all(3),
-          decoration: ShapeDecoration(color: Color.lerp(C.ink4, accent, k), shape: const StadiumBorder()),
+          decoration: ShapeDecoration(color: Color.lerp(C.ink4, C.fill(accent), k), shape: const StadiumBorder()),
           child: Align(
             alignment: Alignment(-1 + 2 * t, 0),
-            child: Container(width: 26, height: 26, decoration: BoxDecoration(shape: BoxShape.circle, color: Color.lerp(C.muted, C.ink, k))),
+            child: Container(width: 26, height: 26, decoration: BoxDecoration(shape: BoxShape.circle, color: Color.lerp(C.muted, C.onFill, k))),
           ),
         );
       },
@@ -281,12 +306,15 @@ class _ToggleState extends State<_Toggle> with SingleTickerProviderStateMixin {
   }
 }
 
-/// System | Reduced | Full, with a sliding accent pill.
-class _MotionChoice extends StatelessWidget {
-  const _MotionChoice({required this.value, required this.onChanged});
-  final MotionPref value;
-  final ValueChanged<MotionPref> onChanged;
-  static const _labels = {MotionPref.system: 'System', MotionPref.reduced: 'Reduced', MotionPref.full: 'Full'};
+/// A three-way choice (System | Reduced | Full; System | Light | Dark) with a sliding accent pill.
+class _Choice<V extends Enum> extends StatelessWidget {
+  const _Choice({required this.name, required this.values, required this.labels, required this.value, required this.onChanged});
+  final String name;
+  final List<V> values;
+  final Map<V, String> labels;
+  final V value;
+  final ValueChanged<V> onChanged;
+  Map<V, String> get _labels => labels;
 
   @override
   Widget build(BuildContext context) {
@@ -295,9 +323,9 @@ class _MotionChoice extends StatelessWidget {
     return Container(
       height: 52,
       padding: const EdgeInsets.all(4),
-      decoration: const ShapeDecoration(color: C.ink2, shape: R.buttonShape),
+      decoration: ShapeDecoration(color: C.ink2, shape: R.buttonShape),
       child: LayoutBuilder(builder: (context, box) {
-        final w = box.maxWidth / 3;
+        final w = box.maxWidth / values.length;
         return Stack(children: [
           AnimatedPositioned(
             duration: reduced ? Dur.reducedFade : Dur.slow,
@@ -306,10 +334,10 @@ class _MotionChoice extends StatelessWidget {
             top: 0,
             bottom: 0,
             width: w,
-            child: DecoratedBox(decoration: ShapeDecoration(color: accent, shape: R.shape(12))),
+            child: DecoratedBox(decoration: ShapeDecoration(color: C.fill(accent), shape: R.shape(12))),
           ),
           Row(children: [
-            for (final m in MotionPref.values)
+            for (final m in values)
               Expanded(
                 child: Pressable(
                   onTap: () {
@@ -318,13 +346,13 @@ class _MotionChoice extends StatelessWidget {
                     onChanged(m);
                   },
                   selected: m == value,
-                  semanticLabel: 'Motion: ${_labels[m]}',
+                  semanticLabel: '$name: ${_labels[m]}',
                   excludeSemantics: true,
                   minSize: const Size(48, 44),
                   child: Center(
                     child: AnimatedDefaultTextStyle(
                       duration: Dur.base,
-                      style: T.label.copyWith(fontSize: 15, color: m == value ? C.onAccent : C.paper),
+                      style: T.label.copyWith(fontSize: 15, color: m == value ? C.onFill : C.paper),
                       child: Text(_labels[m]!),
                     ),
                   ),

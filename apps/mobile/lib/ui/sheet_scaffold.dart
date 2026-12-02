@@ -60,7 +60,7 @@ class SheetScaffold extends StatelessWidget {
               label: 'Close',
               button: true,
               onTap: scope?.close,
-              child: Container(width: 36, height: 4, decoration: const ShapeDecoration(color: C.faint, shape: StadiumBorder())),
+              child: Container(width: 36, height: 4, decoration: ShapeDecoration(color: C.faint, shape: StadiumBorder())),
             ),
           ),
         ),

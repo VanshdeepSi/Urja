@@ -1,6 +1,6 @@
 // Your call (y 363, 358×116, ink2), APP_DESIGN.md §6.2.3: the next open predictable fixture the user hasn't picked.
-//   Row 1: "Football · Semifinal" (bodyS) with "Locks in 01:58:12" (mono, indigo) on the right. No kicker: the two
-//   team buttons say what the strip is for.
+//   Row 1: "Who wins?" (title) over "Football · Semifinal" (bodyS), with "Locks in 01:58:12" (mono, indigo) on the
+//   right. The question is the heading; the two team buttons are its answers.
 //   Row 2: two team buttons (163×56, ink3, displayS). Text and controls share one 12 px inset, and the buttons and
 //   chips are concentric with the card (radius 20 − 12).
 //   Tap a team: it saves at once. The half floods indigo from the halfway line (a clip on `dockLead`), its name turns
@@ -29,7 +29,7 @@ import 'home_page.dart';
 
 /// One inner inset for the text and the controls; the controls' radius stays concentric with the card's.
 const double _inset = 12, _innerR = R.card - _inset;
-const double _row1H = 48, _teamH = 56;
+const double _row1H = 56, _teamH = 56;
 const double _closedH = _row1H + _teamH + _inset, _openH = _closedH + 48 + _inset;
 /// How long a fixture that just closed stays on show before the strip moves on.
 const _holdClosed = Duration(seconds: 2);
@@ -270,7 +270,7 @@ class _CallStripState extends State<_CallStrip> with SingleTickerProviderStateMi
               final h = _closedH + (_openH - _closedH) * t.clamp(0.0, 1.08);
               return Container(
                 height: h,
-                decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+                decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
                 clipBehavior: Clip.antiAlias,
                 child: OverflowBox(
                   alignment: Alignment.topCenter,
@@ -365,21 +365,22 @@ class _StatusLine extends StatelessWidget {
     if (s.locked) {
       k1 = 'locked';
       l1 = Row(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.lock_rounded, size: 14, color: C.paper),
+        Icon(Icons.lock_rounded, size: 16, color: C.paper),
         const SizedBox(width: 6),
-        Flexible(child: Text('Picks closed at kick-off', style: T.label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Flexible(child: FixedText('Picks closed at kick-off', style: T.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
       ]);
       k2 = 'meta';
       l2 = Text(meta, style: detail, maxLines: 1, overflow: TextOverflow.ellipsis);
     } else if (d == null) {
-      k1 = 'meta';
-      l1 = Text(meta, style: detail, maxLines: 1, overflow: TextOverflow.ellipsis);
-      k2 = 'none';
-      l2 = const SizedBox.shrink();
+      // the question is the heading: the two buttons under it are the answers
+      k1 = 'ask';
+      l1 = FixedText('Who wins?', style: T.title, maxLines: 1);
+      k2 = 'meta';
+      l2 = Text(meta, style: detail, maxLines: 1, overflow: TextOverflow.ellipsis);
     } else {
       final team = fixture.team(d.side) ?? '';
       k1 = 'pick:${d.side.name}:${d.margin}';
-      l1 = Text(d.margin == null ? '$team to win' : '$team by ${d.margin}', style: T.label, maxLines: 1, overflow: TextOverflow.ellipsis);
+      l1 = FixedText(d.margin == null ? '$team to win' : '$team by ${d.margin}', style: T.title, maxLines: 1, overflow: TextOverflow.ellipsis);
       switch (s.phase) {
         case PickPhase.sending:
           k2 = 'sending';
@@ -390,7 +391,7 @@ class _StatusLine extends StatelessWidget {
           l2 = Row(mainAxisSize: MainAxisSize.min, children: [
             Text('Saved', style: detail, maxLines: 1),
             const SizedBox(width: 4),
-            const Icon(Icons.check_rounded, size: 16, color: C.indigo),
+            Icon(Icons.check_rounded, size: 16, color: C.indigo),
             if (d.margin == null) Flexible(child: Text('  ·  Exact margin +15', style: detail, maxLines: 1, overflow: TextOverflow.ellipsis)),
           ]);
         default:
@@ -550,7 +551,7 @@ class _TeamButtonState extends State<_TeamButton> with SingleTickerProviderState
         child: ClipRSuperellipse(
           borderRadius: BorderRadius.circular(_innerR),
           child: Stack(fit: StackFit.expand, children: [
-            const ColoredBox(color: C.ink3),
+            ColoredBox(color: C.ink3),
             AnimatedOpacity(
               opacity: widget.pending ? 1 : 0,
               duration: Dur.base,
@@ -568,7 +569,7 @@ class _TeamButtonState extends State<_TeamButton> with SingleTickerProviderState
                 if (t <= 0) return const SizedBox.shrink();
                 return ClipRect(
                   clipper: _HalfwayClip(t, fromRight: widget.side == Side.home),
-                  child: Stack(fit: StackFit.expand, children: [const ColoredBox(color: C.indigo), label(C.ink)]),
+                  child: Stack(fit: StackFit.expand, children: [ColoredBox(color: C.indigo), label(C.ink)]),
                 );
               },
             ),

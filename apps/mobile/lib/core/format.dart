@@ -55,7 +55,22 @@ abstract final class Fmt {
     return '${_pad2(s ~/ 3600)}:${_pad2(s ~/ 60 % 60)}:${_pad2(s % 60)}';
   }
 
-  /// Compact countdown: "1:52:10" or "52:10" or "0:42" (no leading zero hours).
+  /// The one countdown format (to kick-off, to a lock): "01:58:12", "58:12" under an hour, "1d 03:49:05" from a day
+  /// out. Hours stay padded so the digits never shift as they tick. Negative durations clamp to zero.
+  static String countdown(Duration d) {
+    final s = d.isNegative ? 0 : d.inSeconds;
+    final days = s ~/ 86400, h = s ~/ 3600 % 24, m = s ~/ 60 % 60, sec = s % 60;
+    if (days > 0) return '${days}d ${_pad2(h)}:${_pad2(m)}:${_pad2(sec)}';
+    return h > 0 ? '${_pad2(h)}:${_pad2(m)}:${_pad2(sec)}' : '${_pad2(m)}:${_pad2(sec)}';
+  }
+
+  /// A relative day inside a sentence: "today", "tomorrow", "yesterday"; dates keep their capitals ("Sat 14 Feb").
+  static String dayInSentence(DateTime t, DateTime now) {
+    final l = dayLabel(t, now);
+    return l == 'Today' || l == 'Tomorrow' || l == 'Yesterday' ? l.toLowerCase() : l;
+  }
+
+  /// Elapsed or short timers (a refresh age, a pass rotation): "1:52:10" or "52:10" or "0:42". or "52:10" or "0:42" (no leading zero hours).
   static String clock(Duration d) {
     final s = d.isNegative ? 0 : d.inSeconds;
     final h = s ~/ 3600, m = s ~/ 60 % 60, sec = s % 60;

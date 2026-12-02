@@ -39,7 +39,7 @@ List<Registration> sortedRegistrations(List<Registration> regs) {
 }
 
 /// Hairlines between rows, inset 20 on both sides.
-const _divider = Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Divider(height: 1, thickness: 1, color: C.line));
+Widget get _divider => Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Divider(height: 1, thickness: 1, color: C.line));
 
 class RegistrationsCard extends StatelessWidget {
   const RegistrationsCard({super.key, required this.registrations});
@@ -51,7 +51,7 @@ class RegistrationsCard extends StatelessWidget {
     final regs = sortedRegistrations(registrations);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: Sp.gutter),
-      decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+      decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         if (regs.isEmpty)
@@ -78,7 +78,7 @@ class RegistrationsCard extends StatelessWidget {
               Icon(Icons.add_rounded, size: 22, color: Accent.of(context)),
               const SizedBox(width: 12),
               Expanded(child: Text('Register for a sport', style: T.bodyStrong.copyWith(color: Accent.of(context)))),
-              const Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
+              Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
               const SizedBox(width: 14),
             ]),
           ),
@@ -125,7 +125,7 @@ class RegistrationRow extends StatelessWidget {
           const SizedBox(width: 12),
           Text(r.status.label, style: T.label.copyWith(color: c.word)),
           const SizedBox(width: 4),
-          const Icon(Icons.chevron_right_rounded, size: 22, color: C.faint),
+          Icon(Icons.chevron_right_rounded, size: 22, color: C.faint),
           const SizedBox(width: 14),
         ]),
       ),

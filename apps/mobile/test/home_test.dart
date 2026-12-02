@@ -182,7 +182,7 @@ void main() {
     await tearDownApp(tester, store);
   });
 
-  testWidgets('Up next skips the fixture the Your-call strip is showing', (tester) async {
+  testWidgets('Up next lists the schedule in order, including the fixture the Your-call strip is showing', (tester) async {
     final api = FakeApi(fixtures: [
       fx('live-1', status: FxStatus.live, at: const Duration(minutes: -30), home: 'Raiders', away: 'Bulls'),
       fx('open-1', at: const Duration(hours: 2)),
@@ -191,7 +191,7 @@ void main() {
     final store = await launch(tester, api);
     expect(yourCall, findsOneWidget);
     Finder row(String id) => find.byWidgetPredicate((w) => w is FixtureRow && w.fixtureId == id);
-    expect(row('open-1'), findsNothing, reason: 'already the Your-call strip');
+    expect(row('open-1'), findsOneWidget, reason: 'the soonest match is never left out of Up next');
     expect(row('open-2'), findsOneWidget);
     await tearDownApp(tester, store);
   });

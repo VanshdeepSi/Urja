@@ -91,8 +91,8 @@ class _PassApi extends FakeApi {
 class _RegApi extends FakeApi {
   final regs = <Registration>[];
   @override
-  Future<Registration> register(String sportId, {String? teamName, List<Member> members = const []}) async {
-    final r = await super.register(sportId, teamName: teamName, members: members);
+  Future<Registration> register(String sportId, {String? teamName, String? college, List<Member> members = const []}) async {
+    final r = await super.register(sportId, teamName: teamName, college: college, members: members);
     regs
       ..removeWhere((x) => x.sportId == sportId)
       ..add(r);

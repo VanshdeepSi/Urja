@@ -8,6 +8,7 @@
 //   No fixtures at all: the era photos crossfade (6 s each) with the empty line.
 // Tap: MatchPage with all live fixtures as the channel list.
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../core/format.dart';
@@ -27,7 +28,10 @@ import '../../ui/sport_photo.dart';
 import '../../ui/toast.dart';
 import 'home_page.dart';
 
-const double _h = 236;
+/// The card's height: 272 on a regular phone, 232 on a short one (so Your call still shows above the dock).
+double _heightOf(BuildContext context) => MediaQuery.sizeOf(context).height < 700 ? 232 : 272;
+/// The channel strip under the pager (two or more live): a 48 px row, 8 under the card.
+const double _stripH = 48, _stripGap = 8;
 /// The gap between pager cards (also the neighbour's peek at the screen edge).
 const double _gap = 8;
 
@@ -40,6 +44,7 @@ class OnAir extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([store.fixtures, store.liveCount, store.publicLoad]),
       builder: (context, _) {
+        final h = _heightOf(context);
         final load = store.publicLoad.value;
         final live = store.liveFixtures;
         final next = nextOnAir(store);
@@ -47,7 +52,7 @@ class OnAir extends StatelessWidget {
         final Widget child;
         if (store.fixtures.value.isEmpty && load == Load.loading) {
           key = 'loading';
-          child = const _Pad(child: NoSignalSkeleton(semanticLabel: 'Loading what is on air', child: SkeletonBlock(height: _h, radius: R.card)));
+          child = _Pad(child: NoSignalSkeleton(semanticLabel: 'Loading what is on air', child: SkeletonBlock(height: h, radius: R.card)));
         } else if (store.fixtures.value.isEmpty && load == Load.error) {
           key = 'error';
           child = const _Pad(child: _NoSignalCard());
@@ -64,8 +69,12 @@ class OnAir extends StatelessWidget {
           key = 'empty';
           child = const _Pad(child: _EmptyCard());
         }
-        return SizedBox(
-          height: _h,
+        return AnimatedSize(
+          duration: Dur.base,
+          curve: Ease.emphasized,
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+          height: key == 'pager' ? h + _stripGap + _stripH : h,
           child: AnimatedSwitcher(
             duration: Dur.slow,
             reverseDuration: Dur.base,
@@ -77,7 +86,7 @@ class OnAir extends StatelessWidget {
             ),
             child: KeyedSubtree(key: ValueKey(key), child: child),
           ),
-        );
+        ));
       },
     );
   }
@@ -109,9 +118,9 @@ class _CardFrame extends StatelessWidget {
           child: ClipRSuperellipse(
             borderRadius: BorderRadius.circular(R.card),
             child: SizedBox(
-              height: _h,
+              height: _heightOf(context),
               width: double.infinity,
-              child: Stack(fit: StackFit.expand, children: [const ColoredBox(color: C.ink3), ...children]),
+              child: Stack(fit: StackFit.expand, children: [const ColoredBox(color: D.ink3), ...children]),
             ),
           ),
         ),
@@ -192,7 +201,7 @@ class _TopScrim extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               stops: const [0, .45],
-              colors: [C.ink.withValues(alpha: .78), C.ink.withValues(alpha: 0)],
+              colors: [D.ink.withValues(alpha: .78), D.ink.withValues(alpha: 0)],
             ),
           ),
         ),
@@ -209,8 +218,8 @@ class _BottomScrim extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              stops: const [.3, 1],
-              colors: [C.ink.withValues(alpha: 0), C.ink.withValues(alpha: .6)],
+              stops: const [.3, .62, 1],
+              colors: [D.ink.withValues(alpha: 0), D.ink.withValues(alpha: .5), D.ink.withValues(alpha: .7)],
             ),
           ),
         ),
@@ -230,7 +239,18 @@ class _LivePager extends StatefulWidget {
 class _LivePagerState extends State<_LivePager> {
   PageController? _pc;
   double _width = 0;
-  int _page = 0;
+  final _current = ValueNotifier<int>(0);
+  int get _page => _current.value;
+
+  void _select(int i) {
+    final pc = _pc;
+    if (pc == null || !pc.hasClients || i == _page) return;
+    if (Motion.reducedOf(context)) {
+      pc.jumpToPage(i);
+    } else {
+      pc.animateToPage(i, duration: Dur.slow, curve: Ease.emphasized);
+    }
+  }
 
   // The card stays 358 wide on the 16 px gutter; an 8 px gap between cards leaves the next card peeking 8 px.
   PageController _controllerFor(double width) {
@@ -245,7 +265,14 @@ class _LivePagerState extends State<_LivePager> {
   @override
   void dispose() {
     _pc?.dispose();
+    _current.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(_LivePager old) {
+    super.didUpdateWidget(old);
+    if (_page >= widget.ids.length) _current.value = widget.ids.length - 1;
   }
 
   @override
@@ -253,6 +280,16 @@ class _LivePagerState extends State<_LivePager> {
     final reduced = Motion.of(context).reduced;
     return LayoutBuilder(builder: (context, box) {
       final pc = _controllerFor(box.maxWidth);
+      return Column(children: [
+        SizedBox(height: _heightOf(context), child: _pager(pc, reduced)),
+        const SizedBox(height: _stripGap),
+        _ChannelStrip(ids: widget.ids, current: _current, onSelect: _select),
+      ]);
+    });
+  }
+
+  Widget _pager(PageController pc, bool reduced) {
+    {
       return Semantics(
         // the cards announce themselves; this tells a screen reader there are more
         hint: 'Swipe for the other live matches',
@@ -260,7 +297,7 @@ class _LivePagerState extends State<_LivePager> {
           controller: pc,
           itemCount: widget.ids.length,
           onPageChanged: (i) {
-            _page = i;
+            _current.value = i;
             Haptics.selection();
           },
           itemBuilder: (context, i) {
@@ -288,7 +325,124 @@ class _LivePagerState extends State<_LivePager> {
           },
         ),
       );
-    });
+    }
+  }
+}
+
+/// Every live match at a glance, under the pager: the sport and its score. The one on the card is lit; a tap brings
+/// another to the card. It is the pager's position, and the reason no one has to swipe to learn a score.
+class _ChannelStrip extends StatefulWidget {
+  const _ChannelStrip({required this.ids, required this.current, required this.onSelect});
+  final List<String> ids;
+  final ValueListenable<int> current;
+  final ValueChanged<int> onSelect;
+  @override
+  State<_ChannelStrip> createState() => _ChannelStripState();
+}
+
+class _ChannelStripState extends State<_ChannelStrip> {
+  final _keys = <String, GlobalKey>{};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.current.addListener(_reveal);
+  }
+
+  @override
+  void dispose() {
+    widget.current.removeListener(_reveal);
+    super.dispose();
+  }
+
+  /// Keeps the lit chip on screen when the card is swiped.
+  void _reveal() {
+    final i = widget.current.value;
+    if (i < 0 || i >= widget.ids.length) return;
+    final ctx = _keys[widget.ids[i]]?.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(ctx, alignment: .5, duration: Motion.reducedOf(context) ? Duration.zero : Dur.base, curve: Ease.emphasized);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = AppScope.of(context);
+    return SizedBox(
+      height: _stripH,
+      child: ValueListenableBuilder<int>(
+        valueListenable: widget.current,
+        builder: (context, current, _) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: Sp.gutter),
+          child: Row(children: [
+            for (var i = 0; i < widget.ids.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              _ChannelChip(
+                key: _keys.putIfAbsent(widget.ids[i], () => GlobalKey(debugLabel: 'channel-chip')),
+                fixture: store.fixture(widget.ids[i]),
+                selected: i == current,
+                onTap: () => widget.onSelect(i),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChannelChip extends StatelessWidget {
+  const _ChannelChip({super.key, required this.fixture, required this.selected, required this.onTap});
+  final Fixture? fixture;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final f = fixture;
+    if (f == null) return const SizedBox.shrink();
+    final store = AppScope.of(context);
+    final sport = store.sport(f.sportId)?.name ?? f.stage;
+    final ink = selected ? C.paper : C.muted;
+    return Pressable(
+      onTap: onTap,
+      selected: selected,
+      haptic: PressHaptic.selection,
+      semanticLabel: 'Live: $sport, ${f.title}',
+      semanticHint: selected ? 'On the card above' : 'Shows this match on the card above',
+      excludeSemantics: true,
+      child: Center(
+        child: AnimatedContainer(
+          duration: Dur.base,
+          curve: Ease.emphasized,
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: ShapeDecoration(color: selected ? C.ink3 : C.ink2, shape: R.shape(12)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(sport, style: T.label.copyWith(color: ink), maxLines: 1),
+            if (f.hasTeams) ...[
+              const SizedBox(width: 8),
+              LiveScore(fixtureId: f.id, style: T.scoreS.copyWith(fontSize: 14, color: ink), gap: 3),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The live scoreboard on the card: one side per line, the name on the left and its score on the right edge. Long
+/// names get the whole line, and both scores share a column, so the eye reads them without hunting.
+class _Board extends StatelessWidget {
+  const _Board({required this.fixture});
+  final Fixture fixture;
+  @override
+  Widget build(BuildContext context) {
+    Widget line(Side side) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(child: FixedText(fixture.team(side) ?? '', style: TD.displayM.copyWith(height: 1), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          const SizedBox(width: 12),
+          SideScore(fixtureId: fixture.id, side: side, style: TD.scoreL.copyWith(fontSize: 34)),
+        ]);
+    return Column(mainAxisSize: MainAxisSize.min, children: [line(Side.home), const SizedBox(height: 8), line(Side.away)]);
   }
 }
 
@@ -318,16 +472,23 @@ class _LiveCard extends StatelessWidget {
           children: [
             _ParallaxPhoto(fixture: f, delta: delta),
             const _TopScrim(),
-            const Positioned(left: 0, right: 0, top: 0, height: 3, child: ColoredBox(color: C.rose)),
+            const _BottomScrim(),
+            const Positioned(left: 0, right: 0, top: 0, height: 3, child: ColoredBox(color: D.rose)),
+            // on the same ink disc as the bell, so "Live" holds on a bright daylight photo
             Positioned(
-              left: 16,
-              top: 18,
+              left: 12,
+              top: 12,
               child: ExcludeSemantics(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                  Text('Live', style: T.label.copyWith(color: C.rose)),
-                  const SizedBox(width: 8),
-                  EverySecond(builder: (context, now) => Text(Fmt.minute(Fmt.elapsedMinutes(f.startsAt, now)), style: T.mono.copyWith(color: C.rose))),
-                ]),
+                child: Container(
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: ShapeDecoration(color: D.ink.withValues(alpha: .6), shape: R.stadium),
+                  child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+                    Text('Live', style: TD.label.copyWith(color: D.rose)),
+                    const SizedBox(width: 8),
+                    LiveMinute(f.startsAt),
+                  ]),
+                ),
               ),
             ),
             Positioned(right: 4, top: 4, child: FollowButton(fixtureId: f.id)),
@@ -337,12 +498,12 @@ class _LiveCard extends StatelessWidget {
               bottom: 16,
               child: ExcludeSemantics(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  if (f.hasTeams)
-                    Scorebug(f.id, heroTag: 'fx-score-${f.id}')
-                  else
-                    FixedText(f.stage, style: T.displayM, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(meta, style: TD.bodyS.copyWith(color: D.paper.withValues(alpha: .82)), maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 10),
-                  Text(meta, style: T.bodyS.copyWith(color: C.paper.withValues(alpha: .78)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (f.hasTeams)
+                    _Board(fixture: f)
+                  else
+                    FixedText(f.stage, style: TD.displayM, maxLines: 2, overflow: TextOverflow.ellipsis),
                 ]),
               ),
             ),
@@ -369,7 +530,7 @@ class FollowButton extends StatelessWidget {
     }
     store.toggleFollow(fixtureId);
     if (!on) {
-      Toast.show('Following $name. The score sits in your dock.', icon: Icons.notifications_active_rounded, iconColor: Accent.maybeOf(context) ?? C.clay);
+      Toast.show('Following $name. The score sits in your dock.', icon: Icons.notifications_active_rounded, iconColor: Accent.maybeOf(context) ?? D.clay);
     } else {
       Toast.show('Stopped following $name');
     }
@@ -399,12 +560,12 @@ class FollowButton extends StatelessWidget {
                 curve: Ease.emphasized,
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: on ? accent : C.ink.withValues(alpha: .6)),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: on ? accent : D.ink.withValues(alpha: .6)),
                 child: AnimatedSwitcher(
                   duration: Dur.base,
                   transitionBuilder: (child, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: child)),
                   child: Icon(on ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
-                      key: ValueKey(on), size: 20, color: on ? C.onAccent : C.paper),
+                      key: ValueKey(on), size: 20, color: on ? D.onAccent : D.paper),
                 ),
               ),
             ),
@@ -437,17 +598,17 @@ class _NextCard extends StatelessWidget {
                 baseline: TextBaseline.alphabetic,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 7),
-                  child: Text('vs', style: T.serif.copyWith(color: C.paper.withValues(alpha: .7), fontSize: 22), textScaler: TextScaler.noScaling),
+                  child: Text('vs', style: TD.serif.copyWith(color: D.paper.withValues(alpha: .7), fontSize: 22), textScaler: TextScaler.noScaling),
                 ),
               ),
               TextSpan(text: f.away),
             ]),
-            style: T.displayM,
+            style: TD.displayM,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textScaler: TextScaler.noScaling,
           )
-        : FixedText(f.stage, style: T.displayM, maxLines: 2, overflow: TextOverflow.ellipsis);
+        : FixedText(f.stage, style: TD.displayM, maxLines: 2, overflow: TextOverflow.ellipsis);
     return _CardFrame(
       sportId: f.sportId,
       onTap: () => Routes.openMatch(f.id),
@@ -459,7 +620,7 @@ class _NextCard extends StatelessWidget {
         Positioned(
           left: 16,
           top: 18,
-          child: ExcludeSemantics(child: Text('Next on URJA', style: T.label.copyWith(color: C.paper.withValues(alpha: .86)))),
+          child: ExcludeSemantics(child: Text('Next on URJA', style: TD.label.copyWith(color: D.paper.withValues(alpha: .86)))),
         ),
         Positioned(
           left: 16,
@@ -468,7 +629,7 @@ class _NextCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               ExcludeSemantics(child: teams),
               const SizedBox(height: 6),
-              ExcludeSemantics(child: Text(meta, style: T.bodyS.copyWith(color: C.paper.withValues(alpha: .78)), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              ExcludeSemantics(child: Text(meta, style: TD.bodyS.copyWith(color: D.paper.withValues(alpha: .78)), maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(height: 6),
               SizedBox(
                 height: 48,
@@ -477,8 +638,8 @@ class _NextCard extends StatelessWidget {
                     child: Countdown(
                       target: f.startsAt,
                       prefix: 'Starts in ',
-                      color: C.clay,
-                      soonStyle: T.label.copyWith(color: C.clay),
+                      color: D.clay,
+                      soonStyle: TD.label.copyWith(color: D.clay),
                     ),
                   ),
                   if (f.predictable && f.hasTeams) _CallAction(fixture: f),
@@ -512,11 +673,11 @@ class _CallAction extends StatelessWidget {
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
-              decoration: ShapeDecoration(color: C.ink.withValues(alpha: .72), shape: R.stadium),
+              decoration: ShapeDecoration(color: D.ink.withValues(alpha: .72), shape: R.stadium),
               child: Text.rich(
                 TextSpan(children: [
-                  TextSpan(text: 'Your call  ', style: T.label.copyWith(color: C.muted)),
-                  TextSpan(text: team, style: T.label.copyWith(color: C.indigo)),
+                  TextSpan(text: 'Your call  ', style: TD.label.copyWith(color: D.muted)),
+                  TextSpan(text: team, style: TD.label.copyWith(color: D.indigo)),
                 ]),
                 maxLines: 1,
               ),
@@ -533,8 +694,8 @@ class _CallAction extends StatelessWidget {
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.center,
-            decoration: const ShapeDecoration(color: C.indigo, shape: R.stadium),
-            child: Text('Make your call', style: T.label.copyWith(color: C.ink)),
+            decoration: const ShapeDecoration(color: D.indigo, shape: R.stadium),
+            child: Text('Make your call', style: TD.label.copyWith(color: D.ink)),
           ),
         );
       },
@@ -580,15 +741,16 @@ class _EraCycleState extends State<_EraCycle> {
     return ClipRSuperellipse(
       borderRadius: BorderRadius.circular(R.card),
       child: Stack(fit: StackFit.expand, children: [
-        const ColoredBox(color: C.ink3),
+        const ColoredBox(color: D.ink3),
         AnimatedSwitcher(
           duration: reduced ? Dur.reducedFade : const Duration(milliseconds: 1400),
           switchInCurve: Curves.easeInOut,
-          switchOutCurve: Curves.easeInOut,
+          // the outgoing photo stays whole under the incoming one (two half-faded photos read as mud)
+          switchOutCurve: const Threshold(.02),
           layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
           child: GradedPhoto(era.photo, key: ValueKey(era), scrimFrom: .1),
         ),
-        if (widget.veil > 0) IgnorePointer(child: ColoredBox(color: C.ink.withValues(alpha: widget.veil))),
+        if (widget.veil > 0) IgnorePointer(child: ColoredBox(color: D.ink.withValues(alpha: widget.veil))),
         widget.builder(context, era),
       ]),
     );
@@ -627,9 +789,9 @@ class _EmptyCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               _EraTicks(era: era),
               const SizedBox(height: 12),
-              FixedText('On air soon', style: T.displayM),
+              FixedText('On air soon', style: TD.displayM),
               const SizedBox(height: 6),
-              Text(homeEmptyLine, style: T.bodyS.copyWith(color: C.paper.withValues(alpha: .82))),
+              Text(homeEmptyLine, style: TD.bodyS.copyWith(color: D.paper.withValues(alpha: .82))),
             ]),
           ),
         ),
@@ -660,21 +822,19 @@ class _NoSignalCardState extends State<_NoSignalCard> {
     return ValueListenableBuilder<NetState>(
       valueListenable: store.net,
       builder: (context, net, _) => SizedBox(
-        height: _h,
+        height: _heightOf(context),
         child: _EraCycle(
           veil: .38,
           builder: (context, era) => Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
             // bottom-anchored, and the copy gives way first, so large text never overflows the card
             child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _EraTicks(era: era),
-              const SizedBox(height: 12),
               Row(children: [
                 // the same glyph as the offline notice above the dock: one state, one icon
-                Icon(net.online ? Icons.signal_cellular_connected_no_internet_0_bar_rounded : Icons.wifi_off_rounded, size: 22, color: C.clay),
+                Icon(net.online ? Icons.signal_cellular_connected_no_internet_0_bar_rounded : Icons.wifi_off_rounded, size: 22, color: D.clay),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: FixedText(net.online ? "Couldn't load what's on" : "You're offline", style: T.displayM, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: FixedText(net.online ? "Couldn't load what's on" : "You're offline", style: TD.displayM, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ]),
               const SizedBox(height: 6),
@@ -683,7 +843,7 @@ class _NoSignalCardState extends State<_NoSignalCard> {
                     net.online
                         ? 'Check your connection and try again. Pull down to retune any time.'
                         : "What's on URJA shows up here as soon as you're back online. Pull down to retune any time.",
-                    style: T.bodyS.copyWith(color: C.paper.withValues(alpha: .82)),
+                    style: TD.bodyS.copyWith(color: D.paper.withValues(alpha: .82)),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis),
               ),

@@ -95,7 +95,7 @@ class _RegistrationSheetState extends State<RegistrationSheet> {
             // status
             Container(
               padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
-              decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+              decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // the status bar sits inside the card, clear of its curved edge
                 AnimatedContainer(
@@ -132,7 +132,7 @@ class _RegistrationSheetState extends State<RegistrationSheet> {
                       width: 32,
                       height: 32,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: C.ink4),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: C.ink4),
                       child: FixedText(Fmt.initials(m.name), style: T.captionStrong.copyWith(color: C.paper)),
                     ),
                     const SizedBox(width: 12),
@@ -151,7 +151,7 @@ class _RegistrationSheetState extends State<RegistrationSheet> {
             if (_error != null) ...[
               const SizedBox(height: 16),
               Row(children: [
-                const Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
+                Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
                 const SizedBox(width: 8),
                 Expanded(child: Text(_error!, style: T.bodyS)),
               ]),

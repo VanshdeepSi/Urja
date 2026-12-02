@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
+import '../brand.dart';
 import '../../core/tokens.dart';
 import 'noise.dart';
 
@@ -161,6 +162,7 @@ class TvPainter extends CustomPainter {
   }
 
   void _ident(Canvas canvas, Rect r) {
+    if (text.logo != null) return _identLogo(canvas, r, text.logo!);
     final f = frame;
     final word = text.ident;
     final (jx, jskew) = f.jitter;
@@ -191,6 +193,41 @@ class TvPainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// The ident as the URJA logo (the website's loader does the same): the logo, with red and blue ghosts split either
+  /// side of it in screen blend (the channel misregistration), then the tagline and the four era bars.
+  void _identLogo(Canvas canvas, Rect r, ui.Image logo) {
+    final f = frame;
+    final (jx, jskew) = f.jitter;
+    final w = math.min(r.width * .62, 300.0), h = w * logo.height / logo.width;
+    final centre = Offset(r.center.dx, r.center.dy - 30);
+    final src = Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble());
+    canvas.save();
+    canvas.translate(centre.dx + jx, centre.dy);
+    if (jskew != 0) canvas.skew(math.tan(jskew * math.pi / 180), 0);
+    final dst = Rect.fromCenter(center: Offset.zero, width: w, height: h);
+    canvas.saveLayer(dst.inflate(40), Paint()..color = Color.fromRGBO(0, 0, 0, f.ident));
+    final paint = Paint()..filterQuality = FilterQuality.medium;
+    canvas.drawImageRect(logo, src, dst, paint);
+    canvas.saveLayer(null, Paint()..blendMode = BlendMode.screen);
+    canvas.drawImageRect(logo, src, dst.shift(Offset(-f.identSplit, 0)),
+        Paint()..filterQuality = FilterQuality.medium..colorFilter = ColorFilter.mode(_red.withValues(alpha: .55), BlendMode.srcIn));
+    canvas.drawImageRect(logo, src, dst.shift(Offset(f.identSplit, 0)),
+        Paint()..filterQuality = FilterQuality.medium..colorFilter = ColorFilter.mode(_blue.withValues(alpha: .55), BlendMode.srcIn));
+    canvas.restore();
+    canvas.restore();
+    canvas.restore();
+    canvas.saveLayer(r, Paint()..color = Color.fromRGBO(0, 0, 0, f.ident));
+    final tag = text.tagline;
+    final ty = centre.dy + h / 2 + 10;
+    tag.paint(canvas, Offset(r.center.dx - tag.width / 2, ty));
+    final barsW = math.min(224.0, r.width * .62);
+    final bx = r.center.dx - barsW / 2, by = ty + tag.height + 16;
+    for (final e in Era.values) {
+      canvas.drawRect(Rect.fromLTWH(bx + e.index * barsW / 4, by, barsW / 4, 6), Paint()..color = e.color);
+    }
+    canvas.restore();
+  }
+
   void _osd(Canvas canvas, Rect r) {
     final f = frame;
     final inner = Rect.fromLTRB(r.left + r.width * .055, r.top + r.height * .05, r.right - r.width * .055, r.bottom - r.height * .05);
@@ -201,10 +238,11 @@ class TvPainter extends CustomPainter {
     text.osd(canvas, f.timecode, Offset(inner.center.dx - tc.width / 2, inner.top));
     final live = text.measure('Live');
     final lx = inner.right - live.width;
-    text.osd(canvas, 'Live', Offset(lx, inner.top));
-    if (f.recOn) {
+    // with no signal there is nothing on air: the corner says nothing rather than "Live"
+    if (!f.noSignal) text.osd(canvas, 'Live', Offset(lx, inner.top));
+    if (f.recOn && !f.noSignal) {
       final s = live.height * .55;
-      canvas.drawRect(Rect.fromLTWH(lx - s - 7, inner.top + (live.height - s) / 2, s, s), Paint()..color = C.rose);
+      canvas.drawRect(Rect.fromLTWH(lx - s - 7, inner.top + (live.height - s) / 2, s, s), Paint()..color = D.rose);
     }
     // bottom: label + pct, ticks, Thapar · Signal
     final lineH = live.height;
@@ -321,6 +359,10 @@ class TvText {
         TextStyle(fontFamily: 'InstrumentSerif', fontStyle: FontStyle.italic, fontSize: 19, height: 1.2, color: _osdInk.withValues(alpha: .85)));
   }
   late final TextPainter ident, identRed, identBlue, tagline;
+
+  /// The URJA logo for the ident, once decoded (until then, and if it fails, the ident is the word in Archivo).
+  ui.Image? get logo => Brand.logo;
+  Future<void> loadLogo() => Brand.load();
   final _cache = <String, List<TextPainter>>{};
   static const _style = TextStyle(fontFamily: 'PlexMono', fontWeight: FontWeight.w500, fontSize: 12, height: 1.3, letterSpacing: .2);
 

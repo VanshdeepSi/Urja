@@ -44,7 +44,7 @@ class NoSignalSkeleton extends StatefulWidget {
 }
 
 class _NoSignalSkeletonState extends State<NoSignalSkeleton> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  late final _c = AnimationController(vsync: this, duration: Duration(milliseconds: 1600));
 
   @override
   void didChangeDependencies() {
@@ -78,7 +78,7 @@ class _NoSignalSkeletonState extends State<NoSignalSkeleton> with SingleTickerPr
               shaderCallback: (rect) => LinearGradient(
                 begin: Alignment(x - .5, -.2),
                 end: Alignment(x + .5, .2),
-                colors: const [C.ink4, Color(0xFF3B352F), C.ink4], // one light band
+                colors: [C.ink4, Color.lerp(C.ink4, C.paper, .08)!, C.ink4], // one light band
                 stops: const [0, .5, 1],
               ).createShader(rect),
               child: child,

@@ -5,14 +5,15 @@ import 'tokens.dart';
 import 'type.dart';
 
 ThemeData buildTheme() {
-  const scheme = ColorScheme.dark(
+  final dark = C.isDark;
+  final scheme = (dark ? ColorScheme.dark : ColorScheme.light)(
     primary: C.paper, onPrimary: C.ink, secondary: C.clay, onSecondary: C.ink, surface: C.ink, onSurface: C.paper,
     surfaceContainerLowest: C.ink, surfaceContainerLow: C.ink2, surfaceContainer: C.ink2, surfaceContainerHigh: C.ink3, surfaceContainerHighest: C.ink4,
     error: C.clay, onError: C.ink, outline: C.line, outlineVariant: C.line,
   );
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: dark ? Brightness.dark : Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: C.ink,
     canvasColor: C.ink,
@@ -39,19 +40,19 @@ ThemeData buildTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.button), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.button), borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.button), borderSide: const BorderSide(color: C.muted, width: 1)),
-      errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.button), borderSide: const BorderSide(color: C.clay, width: 1)),
-      focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.button), borderSide: const BorderSide(color: C.clay, width: 1)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.button), borderSide: BorderSide(color: C.muted, width: 1)),
+      errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.button), borderSide: BorderSide(color: C.clay, width: 1)),
+      focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.button), borderSide: BorderSide(color: C.clay, width: 1)),
       errorStyle: T.caption.copyWith(color: C.paper),
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? C.ink : C.muted),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? C.gold : C.ink4),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? C.onFill : C.muted),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? C.fill(C.gold) : C.ink4),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: C.paper, linearTrackColor: C.ink4),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: C.paper, linearTrackColor: C.ink4),
     scrollbarTheme: const ScrollbarThemeData(thickness: WidgetStatePropertyAll(0)),
-    iconTheme: const IconThemeData(color: C.paper, size: 22),
+    iconTheme: IconThemeData(color: C.paper, size: 22),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
       TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),

@@ -1,12 +1,13 @@
-// SectionTitle: "Up next" (displayS) with an optional trailing text action ("Full schedule" + chevron). Gutter 16,
-// 12 to the content below. No eyebrow kickers, no uppercase labels.
+// SectionTitle: "Up next" (displayS) with an optional trailing text action ("Full schedule" + chevron). Gutter 16.
+// The 48 px box centres the 22 px line, which already leaves ~12 px under it: that is the title-to-content gap, so
+// the default padding adds nothing below. No eyebrow kickers, no uppercase labels.
 import 'package:material_ui/material_ui.dart';
 import '../core/tokens.dart';
 import '../core/type.dart';
 import 'buttons.dart';
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.action, this.onAction, this.trailing, this.padding = const EdgeInsets.fromLTRB(Sp.gutter, 0, 4, Sp.titleGap)});
+  const SectionTitle(this.title, {super.key, this.action, this.onAction, this.trailing, this.padding = const EdgeInsets.fromLTRB(Sp.gutter, 0, 4, 0)});
   final String title;
   final String? action;
   final VoidCallback? onAction;

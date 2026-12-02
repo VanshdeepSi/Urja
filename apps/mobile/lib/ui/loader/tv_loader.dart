@@ -57,6 +57,9 @@ class _TvLoaderState extends State<TvLoader> with SingleTickerProviderStateMixin
     Noise.load().then((_) {
       if (mounted) _frame.value++;
     });
+    _text.loadLogo().then((_) {
+      if (mounted) _frame.value++;
+    });
     _ticker = createTicker(_tick)..start();
     widget.boot.addListener(_onBoot);
   }
@@ -248,9 +251,9 @@ class _NoSignal extends StatelessWidget {
       right: MediaQuery.sizeOf(context).width - g.glass.right + 20,
       top: g.glass.center.dy - 64,
       child: Accent(
-        color: C.paper,
+        color: D.paper,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text("We can't reach URJA right now.", style: T.body.copyWith(color: const Color(0xFFEDE6D6))),
+          Text("We can't reach URJA right now.", style: TD.body.copyWith(color: const Color(0xFFEDE6D6))),
           const SizedBox(height: 14),
           Row(children: [
             // an equal pair: one height (56), one shape (stadium); paper marks Retry as the primary choice

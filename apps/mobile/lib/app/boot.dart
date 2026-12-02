@@ -11,6 +11,7 @@ import '../core/tokens.dart';
 import '../data/cache.dart';
 import '../data/store.dart';
 import '../ui/loader/noise.dart';
+import '../ui/brand.dart';
 import '../ui/sport_photo.dart';
 import 'qa.dart';
 
@@ -68,6 +69,7 @@ class BootController extends ChangeNotifier {
     _started = true;
     _watchStall();
     unawaited(Noise.load());
+    unawaited(Brand.load());
     // QA: ?as=<email> signs in before boot
     if (qa.signInAs != null) {
       try {

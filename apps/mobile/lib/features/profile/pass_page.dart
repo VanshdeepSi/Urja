@@ -276,9 +276,9 @@ class _PassPageState extends State<PassPage> with TickerProviderStateMixin {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                UrjaMark(size: 22, color: ink),
+                const UrjaLogo(height: 22, dark: true),
                 const SizedBox(width: 8),
-                FixedText('URJA 2027 Pass', style: T.title.copyWith(color: ink)),
+                FixedText('2027 pass', style: T.title.copyWith(color: ink)),
               ]),
             ),
           ),

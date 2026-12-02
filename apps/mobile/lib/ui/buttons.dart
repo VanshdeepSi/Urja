@@ -24,7 +24,7 @@ class UButton extends StatelessWidget {
   const UButton.tonal(this.label, {super.key, this.onPressed, this.icon, this.trailingIcon, this.color, this.expand = true, this.busy = false, this.semanticLabel})
       : _kind = _Kind.tonal;
   /// 56 tall, stadium, paper fill, ink label ("Continue with Google").
-  const UButton.paper(this.label, {super.key, this.onPressed, this.icon, this.trailingIcon, this.expand = true, this.busy = false, this.semanticLabel})
+  UButton.paper(this.label, {super.key, this.onPressed, this.icon, this.trailingIcon, this.expand = true, this.busy = false, this.semanticLabel})
       : _kind = _Kind.paper,
         color = C.paper;
 
@@ -41,7 +41,7 @@ class UButton extends StatelessWidget {
     final accent = color ?? Accent.of(context);
     final enabled = onPressed != null && !busy;
     final (double h, Color bg, Color fg, ShapeBorder shape, double padX) = switch (_kind) {
-      _Kind.primary => (56.0, accent, C.onAccent, R.stadium, 24.0),
+      _Kind.primary => (56.0, C.fill(accent), C.onFill, R.stadium, 24.0),
       _Kind.paper => (56.0, C.paper, C.ink, R.stadium, 24.0),
       _Kind.tonal => (56.0, SheetScope.maybeOf(context) != null ? C.ink4 : C.ink3, color ?? C.paper, R.stadium, 24.0),
       // sheets are ink3, so a secondary button inside one steps up to ink4

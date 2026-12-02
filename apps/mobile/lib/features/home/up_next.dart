@@ -1,6 +1,6 @@
 // Up next, APP_DESIGN.md §6.2.4: the title with "Full schedule" (Live at now), then three FixtureRows. Live fixtures
-// are On Air's; the fixtures featured as "Next on URJA" and in the Your-call strip are skipped (one call to action per
-// match). Rows on a later day get a quiet day label.
+// are On Air's, and the fixture featured as "Next on URJA" is skipped. Everything else shows in order, so the list is
+// literally what is next. Days get a quiet label whenever the rows span more than one ("Today", "Tomorrow").
 // Only fixtures that haven't reached their start time: a scheduled fixture past its start is "awaiting kick-off" (On
 // Air's Next card and Live say so); as a bare "09:21" row here it would read as upcoming or missed. The list
 // re-evaluates at the next start time.
@@ -15,7 +15,6 @@ import '../../ui/fixture_row.dart';
 import '../../ui/section_title.dart';
 import '../../ui/skeleton.dart';
 import 'home_page.dart';
-import 'your_call.dart';
 
 class UpNext extends StatefulWidget {
   const UpNext({super.key});
@@ -52,9 +51,8 @@ class _UpNextState extends State<UpNext> {
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
-    final slot = HomeShared.yourCallOf(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([store.fixtures, store.liveCount, store.publicLoad, store.me, ?slot]),
+      listenable: Listenable.merge([store.fixtures, store.liveCount, store.publicLoad, store.me]),
       builder: (context, _) {
         final load = store.publicLoad.value;
         final none = store.fixtures.value.isEmpty;
@@ -69,10 +67,9 @@ class _UpNextState extends State<UpNext> {
           rowCount = 3;
           body = const NoSignalSkeleton(semanticLabel: 'Loading the schedule', child: Column(children: [_RowSkeleton(), _RowSkeleton(), _RowSkeleton()]));
         } else {
-          final skip = {
-            nextOnAir(store)?.id,
-            slot != null && slot.known ? slot.id : yourCallCandidate(store)?.id,
-          };
+          // Only the fixture already on the big card is skipped. The one in the Your-call strip stays: "Up next"
+          // is the schedule in order, and leaving the soonest match out made the list wrong.
+          final skip = {nextOnAir(store)?.id};
           final now = store.clock.now();
           final rows = [for (final f in store.upcoming) if (!skip.contains(f.id) && f.startsAt.isAfter(now)) f].take(3).toList();
           _arm(rows.isEmpty ? null : rows.first.startsAt, now);
@@ -87,7 +84,7 @@ class _UpNextState extends State<UpNext> {
             final groups = Fmt.groupByDay(rows, (f) => f.startsAt, now);
             body = Column(children: [
               for (final g in groups) ...[
-                if (g.day != today)
+                if (g.day != today || groups.length > 1)
                   Padding(
                     // first in the list: the trimmed air puts it 12 under the title, like any content
                     padding: EdgeInsets.fromLTRB(Sp.gutter, g == groups.first ? _rowAir : 8, Sp.gutter, 0),

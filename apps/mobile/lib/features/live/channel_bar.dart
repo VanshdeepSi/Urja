@@ -64,7 +64,7 @@ class ChannelBar extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text('Next', style: T.label.copyWith(fontSize: 14)),
                 const SizedBox(width: 2),
-                const Icon(Icons.chevron_right_rounded, size: 22, color: C.paper),
+                Icon(Icons.chevron_right_rounded, size: 22, color: C.paper),
               ]),
             ),
           ),

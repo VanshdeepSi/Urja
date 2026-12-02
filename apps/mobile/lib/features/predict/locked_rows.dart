@@ -152,7 +152,7 @@ class _Row extends StatelessWidget {
           child: Stack(children: [
             // inset in the gutter 5 px off the text, like FixtureRow's live bar (never on the screen edge)
             if (liveBar)
-              const Positioned(
+              Positioned(
                 left: Sp.gutter - 8,
                 top: 18,
                 bottom: 18,
@@ -256,7 +256,7 @@ class _JustScoredCardState extends State<JustScoredCard> with TickerProviderStat
         child: Container(
           height: 104,
           padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
-          decoration: const ShapeDecoration(color: C.ink2, shape: R.cardShape),
+          decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
           child: Row(children: [
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [

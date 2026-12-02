@@ -47,9 +47,9 @@ class InlineError extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: Sp.gutter),
         padding: const EdgeInsets.only(left: 16, right: 4),
         height: 56,
-        decoration: const ShapeDecoration(color: C.ink2, shape: R.tileShape),
+        decoration: ShapeDecoration(color: C.ink2, shape: R.tileShape),
         child: Row(children: [
-          const Icon(Icons.signal_cellular_connected_no_internet_0_bar_rounded, size: 20, color: C.clay),
+          Icon(Icons.signal_cellular_connected_no_internet_0_bar_rounded, size: 20, color: C.clay),
           const SizedBox(width: 10),
           Expanded(child: Text(message, style: T.bodyS)),
           UButton.text('Retry', onPressed: onRetry),

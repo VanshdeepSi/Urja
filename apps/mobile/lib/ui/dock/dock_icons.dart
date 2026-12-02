@@ -1,13 +1,15 @@
 // Dock glyphs: custom painters on a 24 grid, 2 px stroke, round caps, each with a filled variant ([fill] 0 → 1 morphs
-// stroke → fill). Home: the URJA three-bar mark. Live: a CRT with an antenna. Predict: a split circle. Profile: a ticket
+// stroke → fill). Home: the URJA logo (a one-colour silhouette; the three-bar mark until it has loaded). Live: a CRT with an antenna. Predict: a split circle. Profile: a ticket
 // stub (or the avatar, drawn by the dock as a widget).
 import 'dart:ui';
 import '../../core/tokens.dart';
 import '../urja_mark.dart';
+import '../brand.dart';
 
 /// Paints [tab]'s glyph centred on [c] in a 24 px box.
 /// [cutColor] is the surface under a filled glyph (the pill), used for the ticket's perforation.
-void paintDockIcon(Canvas canvas, AppTab tab, Offset c, {required double fill, required Color color, double scanline = -1, Color cutColor = C.ink}) {
+void paintDockIcon(Canvas canvas, AppTab tab, Offset c, {required double fill, required Color color, double scanline = -1, Color? cutColor}) {
+  cutColor ??= C.ink;
   canvas.save();
   canvas.translate(c.dx - 12, c.dy - 12);
   final stroke = Paint()
@@ -34,6 +36,10 @@ void paintDockIcon(Canvas canvas, AppTab tab, Offset c, {required double fill, r
 }
 
 void _home(Canvas canvas, Paint stroke, Paint solid, double fill) {
+  // the logo, wider than the 24 box (a word-mark needs the width), 34 × 14 centred; the active tab draws it at full
+  // strength, the others a touch lighter (there is no outline form of a picture)
+  final c = stroke.color;
+  if (Brand.paintSilhouette(canvas, const Offset(12, 12.5), 34, c.withValues(alpha: c.a * (.82 + .18 * fill.clamp(0, 1))))) return;
   // the mark in a 32 grid → 24: scale .75, nudged to centre
   canvas.save();
   canvas.translate(-.4, -.4);

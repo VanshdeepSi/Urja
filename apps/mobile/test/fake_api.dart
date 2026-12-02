@@ -62,7 +62,18 @@ class FakeApi extends Api {
   Future<FixtureEvents> events(String fixtureId, {int? after, int limit = 100}) =>
       _go('events', () => FixtureEvents(fixtureList.firstWhere((f) => f.id == fixtureId), const []));
   @override
-  Future<Leaderboard> leaderboard({int limit = 50}) => _go('leaderboard', () => Leaderboard(updatedAt: DateTime.now(), total: 0, entries: const []));
+  Future<Leaderboard> leaderboard({int limit = 50, String? college}) => _go('leaderboard', () => Leaderboard(updatedAt: DateTime.now(), total: 0, entries: const []));
+  @override
+  Future<CollegeBoard> collegeBoard({int limit = 50}) => _go('colleges', () => const CollegeBoard(entries: []));
+  @override
+  Future<Standings> standings({String? sportId}) => _go('standings', () => Standings(sportId: sportId, entries: const []));
+  /// The shop the fake serves; redeem / cancel move items between it and the balance.
+  Shop shopState = const Shop(balance: 60, stamps: 2, items: [
+    ShopItem(id: 'stickers', name: 'Sticker pack', icon: 'stickers', cost: 30, needsStamps: 0, stockLeft: 10, sample: true),
+    ShopItem(id: 'tee', name: 'URJA 2027 tee', icon: 'tee', cost: 250, needsStamps: 0, stockLeft: 10, sample: true),
+  ]);
+  @override
+  Future<Shop> shop() => _go('shop', () => shopState);
   @override
   Future<void> sendMessage({required String name, required String email, required String topic, required String body}) => _go('message', () {});
   @override
@@ -135,8 +146,23 @@ class FakeApi extends Api {
   }
 
   @override
-  Future<Registration> register(String sportId, {String? teamName, List<Member> members = const []}) =>
-      _go('register', () => Registration(id: 'r1', sportId: sportId, members: members, status: RegStatus.interested, createdAt: DateTime.now()));
+  Future<Registration> register(String sportId, {String? teamName, String? college, List<Member> members = const []}) =>
+      _go('register', () => Registration(id: 'r1', sportId: sportId, teamName: teamName, college: college, members: members, status: RegStatus.interested, createdAt: DateTime.now()));
+  @override
+  Future<ShopResult> redeem(String itemId) => _go('redeem:$itemId', () {
+        final it = shopState.items.firstWhere((i) => i.id == itemId);
+        if ((shopState.balance ?? 0) < it.cost) throw ApiException(409, 'not_enough_points');
+        final next = it.withMine(Owned.reserved), bal = (shopState.balance ?? 0) - it.cost;
+        shopState = Shop(balance: bal, stamps: shopState.stamps, items: [for (final i in shopState.items) i.id == itemId ? next : i]);
+        return ShopResult(item: next, balance: bal);
+      });
+  @override
+  Future<ShopResult> cancelRedeem(String itemId) => _go('cancel:$itemId', () {
+        final it = shopState.items.firstWhere((i) => i.id == itemId);
+        final next = it.withMine(null), bal = (shopState.balance ?? 0) + it.cost;
+        shopState = Shop(balance: bal, stamps: shopState.stamps, items: [for (final i in shopState.items) i.id == itemId ? next : i]);
+        return ShopResult(item: next, balance: bal);
+      });
   @override
   Future<Registration> withdraw(String registrationId) =>
       _go('withdraw', () => Registration(id: registrationId, sportId: 'chess', members: const [], status: RegStatus.withdrawn, createdAt: DateTime.now()));

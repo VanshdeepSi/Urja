@@ -14,7 +14,7 @@ abstract final class Toast {
 
   /// Shows [message] for [duration]. [icon] is drawn in [iconColor] (errors: clay icon, paper text).
   /// [actionLabel]/[onAction] add one text action (e.g. "Undo").
-  static void show(String message, {IconData? icon, Color iconColor = C.paper, String? actionLabel, VoidCallback? onAction,
+  static void show(String message, {IconData? icon, Color? iconColor, String? actionLabel, VoidCallback? onAction,
       Duration duration = const Duration(seconds: 3)}) {
     final overlay = rootNavigatorKey.currentState?.overlay;
     if (overlay == null) return;
@@ -44,10 +44,10 @@ abstract final class Toast {
 }
 
 class _ToastView extends StatefulWidget {
-  const _ToastView({super.key, required this.message, this.icon, required this.iconColor, this.actionLabel, this.onAction});
+  const _ToastView({super.key, required this.message, this.icon, this.iconColor, this.actionLabel, this.onAction});
   final String message;
   final IconData? icon;
-  final Color iconColor;
+  final Color? iconColor;
   final String? actionLabel;
   final VoidCallback? onAction;
   @override
@@ -101,7 +101,7 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
               builder: (context, sheets, _) {
                 final inverse = sheets > 0;
                 final fg = inverse ? C.ink : C.paper;
-                final icon = inverse && widget.iconColor == C.paper ? C.ink : widget.iconColor;
+                final icon = widget.iconColor ?? (inverse ? C.ink : C.paper);
                 return AnimatedContainer(
                   duration: Dur.base,
                   constraints: const BoxConstraints(minHeight: 48),

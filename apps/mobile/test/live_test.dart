@@ -126,12 +126,12 @@ void main() {
     testWidgets('now is the anchor: "On air now" sits at offset 0, earlier results above it, upcoming below', (tester) async {
       final store = await loadedStore(tester);
       await pumpPage(tester, store, const LivePage());
-      final scroll = tester.state<ScrollableState>(find.byType(Scrollable).last).position;
+      final scroll = tester.state<ScrollableState>(find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first).position;
       expect(scroll.pixels, 0);
       expect(scroll.minScrollExtent, lessThan(0), reason: 'earlier results live above the anchor');
       final now = tester.getTopLeft(find.text('On air now')).dy;
       final list = tester.getTopLeft(find.byType(CustomScrollView)).dy;
-      expect(now - list, lessThan(60), reason: 'the now section starts at the top of the list');
+      expect(now - list, lessThan(60 + 64), reason: 'the now section starts at the top of the list, under the open title');
       expect(tester.getTopLeft(find.text('Aces vs Spikers', skipOffstage: false)).dy, lessThan(now), reason: 'an earlier result is above now');
       expect(tester.getTopLeft(find.text('Falcons vs Titans', skipOffstage: false)).dy, greaterThan(now));
       expect(find.byType(LiveCard), findsNWidgets(2));
@@ -206,7 +206,7 @@ void main() {
           child: MaterialApp(
             home: MediaQuery(
               data: MediaQueryData(size: const Size(390, 844), textScaler: TextScaler.linear(scale)),
-              child: const Material(color: C.ink, child: LivePage()),
+              child: Material(color: C.ink, child: LivePage()),
             ),
           ),
         ));
@@ -263,7 +263,7 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 50));
       await tester.tap(find.bySemanticsLabel('Shooting'));
       await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      final scroll = tester.state<ScrollableState>(find.byType(Scrollable).last).position;
+      final scroll = tester.state<ScrollableState>(find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first).position;
       expect(scroll.pixels, lessThan(0), reason: 'the list moved up into the earlier results');
       final result = find.text('10 m air rifle final');
       expect(result, findsOneWidget);
@@ -322,8 +322,9 @@ void main() {
       await pumpPage(tester, store, const MatchPage(fixtureId: 'u-relay'));
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('4 × 100 m relay'), findsWidgets);
-      expect(find.text('Score updates'), findsOneWidget);
-      expect(find.text('Score updates appear here as they happen.'), findsOneWidget);
+      expect(find.text('Score updates'), findsNothing, reason: 'nothing to list before the start');
+      expect(find.text('When'), findsOneWidget);
+      expect(find.text('Updates appear here once it starts.'), findsOneWidget);
       expect(find.text('Follow'), findsNothing, reason: 'no score to follow');
 
       await pumpPage(tester, store, const MatchPage(fixtureId: 'e-cancel'));

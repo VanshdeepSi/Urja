@@ -56,10 +56,10 @@ class SportSheet extends StatelessWidget {
                                 right: 20,
                                 bottom: 18,
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Semantics(header: true, child: FixedText(name, style: T.displayL, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                  Semantics(header: true, child: FixedText(name, style: TD.displayL, maxLines: 1, overflow: TextOverflow.ellipsis)),
                                   if (s != null) ...[
                                     const SizedBox(height: 6),
-                                    Text(sportKindLabel(s), style: T.label.copyWith(color: C.paper.withValues(alpha: .85))),
+                                    Text(sportKindLabel(s), style: TD.label.copyWith(color: D.paper.withValues(alpha: .85))),
                                   ],
                                 ]),
                               ),
@@ -82,7 +82,7 @@ class SportSheet extends StatelessWidget {
                     if ((s?.venue ?? '').isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Row(children: [
-                        const Icon(Icons.place_rounded, size: 18, color: C.muted),
+                        Icon(Icons.place_rounded, size: 18, color: C.muted),
                         const SizedBox(width: 6),
                         Expanded(child: Text(s!.venue, style: T.bodyS.copyWith(color: C.muted))),
                       ]),
@@ -159,7 +159,7 @@ class _TypeCover extends StatelessWidget {
           }
         }
         return Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: C.ink2),
+          ColoredBox(color: C.ink2),
           Positioned(
             left: 14,
             right: 0,
@@ -252,14 +252,14 @@ class _FooterState extends State<_Footer> {
           child: Container(
             height: 56,
             padding: const EdgeInsets.only(left: 20, right: 16),
-            decoration: const ShapeDecoration(color: C.ink4, shape: StadiumBorder()),
+            decoration: ShapeDecoration(color: C.ink4, shape: StadiumBorder()),
             child: Row(children: [
-              const Icon(Icons.check_circle_rounded, size: 20, color: C.clay),
+              Icon(Icons.check_circle_rounded, size: 20, color: C.clay),
               const SizedBox(width: 10),
               Text('Registered', style: T.label.copyWith(fontSize: 15)),
               Text(' · ', style: T.label.copyWith(fontSize: 15, color: C.muted)),
               Expanded(child: Text(r.status.label, style: T.label.copyWith(fontSize: 15, color: c.word == C.muted ? C.paper.withValues(alpha: .8) : c.word))),
-              const Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
+              Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
             ]),
           ),
         ),

@@ -3,6 +3,8 @@
 // The Shell is built through onGenerateInitialRoutes with UrjaPageRoute, so pushes scale it back like any page.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/keys.dart';
 import '../core/motion.dart';
@@ -22,9 +24,10 @@ class UrjaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     Routes.store = store;
     if (qa.reducedMotion) store.settings.forceReduced = true;
+    if (qa.theme != null) store.settings.forceTheme = switch (qa.theme) { 'light' => ThemePref.light, 'dark' => ThemePref.dark, _ => null };
     return AppScope(
       store: store,
-      child: MaterialApp(
+      child: ThemeDriver(settings: store.settings, builder: (context) => MaterialApp(
         title: 'URJA 2027',
         debugShowCheckedModeBanner: false,
         navigatorKey: rootNavigatorKey,
@@ -52,9 +55,66 @@ class UrjaApp extends StatelessWidget {
             ),
           );
         },
-      ),
+      )),
     );
   }
+}
+
+/// Applies the theme (Settings → Appearance, or the phone's own setting): sets [Palette.current], the system bars'
+/// icon colours, and rebuilds and repaints the whole tree in place, so switching keeps every route, sheet and scroll
+/// position where it was. [C] and [T] are plain getters over the palette, which is why the tree is told by hand.
+class ThemeDriver extends StatefulWidget {
+  const ThemeDriver({super.key, required this.settings, required this.builder});
+  final AppSettings settings;
+  final WidgetBuilder builder;
+  @override
+  State<ThemeDriver> createState() => _ThemeDriverState();
+}
+
+class _ThemeDriverState extends State<ThemeDriver> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.settings.addListener(_apply);
+    _apply(first: true);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.settings.removeListener(_apply);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => _apply();
+
+  void _apply({bool first = false}) {
+    final platformDark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+    final next = widget.settings.darkFor(platformDark) ? Palette.night : Palette.day;
+    if (!first && identical(next, Palette.current)) return;
+    Palette.current = next;
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+      statusBarColor: const Color(0x00000000),
+      statusBarIconBrightness: next.dark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: next.dark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: next.ink,
+      systemNavigationBarIconBrightness: next.dark ? Brightness.light : Brightness.dark,
+    ));
+    if (first || !mounted) return;
+    void visit(Element e) {
+      e.markNeedsBuild();
+      final r = e.renderObject;
+      if (r != null && r.attached) r.markNeedsPaint();
+      e.visitChildren(visit);
+    }
+
+    visit(context as Element);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
 }
 
 class _UrjaScroll extends MaterialScrollBehavior {

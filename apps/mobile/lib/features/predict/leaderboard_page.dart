@@ -1,4 +1,8 @@
-// LeaderboardPage (APP_DESIGN.md §6.5): "Leaderboard" with "Updated 0:12" (the board's fetch age: the words in bodyS
+// LeaderboardPage (APP_DESIGN.md §6.5): three views under one segmented control.
+// - Fans: people ranked by points earned (redeeming in the shop never costs a place), optionally only my college's fans.
+// - Colleges: colleges ranked by the points their fans have earned.
+// - Standings: colleges ranked by results between college teams (win 3, draw 1), for all sports or one.
+// The Fans view, as before: "Leaderboard" with "Updated 0:12" (the board's fetch age: the words in bodyS
 // muted, only the ticking number in mono, as on Live). The top 3 rows are 88 tall with
 // the rank in scoreL (gold, paper, clay); the rest are 64: rank (mono), name (body), college (bodyS muted), points
 // (scoreS). My row is ink3 with a 3 px indigo bar, and is pinned above the inset while it is off screen. Signed out, the
@@ -15,11 +19,23 @@ import '../../data/store.dart';
 import '../../ui/countdown.dart';
 import '../../ui/empty_state.dart';
 import '../../ui/pressable.dart';
+import '../../ui/segmented.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/tune_refresh.dart';
 
+enum _View {
+  fans('Fans'),
+  colleges('Colleges'),
+  standings('Standings');
+
+  const _View(this.label);
+  final String label;
+}
+
 class LeaderboardPage extends StatefulWidget {
-  const LeaderboardPage({super.key});
+  const LeaderboardPage({super.key, this.initialView});
+  /// 'fans' | 'colleges' | 'standings' (QA deep links).
+  final String? initialView;
   @override
   State<LeaderboardPage> createState() => _LeaderboardPageState();
 }
@@ -28,7 +44,14 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   late final AppStore _store = AppScope.of(context);
   final _scroll = ScrollController();
   final _myKey = GlobalKey();
+  late _View _view = _View.values.firstWhere((v) => v.name == widget.initialView, orElse: () => _View.fans);
   Leaderboard? _board;
+  CollegeBoard? _colleges;
+  Standings? _standings;
+  /// Fans view: only my college's fans.
+  bool _mineOnly = false;
+  /// Standings view: one sport, or all (null).
+  String? _sportId;
   /// When this client last fetched the board (the "Updated" age): the server's updatedAt is the last award, which reads
   /// stale on a board fetched a second ago.
   DateTime? _fetchedAt;
@@ -58,23 +81,38 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     final t = _store.session.value.token;
     if (t == _token) return;
     _token = t;
+    if (!_store.signedIn) _mineOnly = false;
     unawaited(_load());
   }
 
+  String? get _myCollege => _store.me.value?.user.college;
+
   Future<void> _load() async {
+    final view = _view;
     try {
-      // Anonymous boards are public, max-age=30 without `Vary: Authorization`: a distinct URL when signed in keeps the
-      // browser from answering a signed-in request with a cached anonymous board (no "me").
-      final b = await _store.api.leaderboard(limit: _store.signedIn ? 100 : 99);
-      if (!mounted) return;
+      switch (view) {
+        case _View.fans:
+          // Anonymous boards are public, max-age=30 without `Vary: Authorization`: a distinct URL when signed in keeps the
+          // browser from answering a signed-in request with a cached anonymous board (no "me").
+          final b = await _store.api.leaderboard(limit: _store.signedIn ? 100 : 99, college: _mineOnly ? _myCollege : null);
+          if (!mounted || view != _view) return;
+          _board = b;
+        case _View.colleges:
+          final c = await _store.api.collegeBoard();
+          if (!mounted || view != _view) return;
+          _colleges = c;
+        case _View.standings:
+          final st = await _store.api.standings(sportId: _sportId);
+          if (!mounted || view != _view) return;
+          _standings = st;
+      }
       setState(() {
-        _board = b;
         _fetchedAt = DateTime.now();
         _error = null;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || view != _view) return;
       setState(() {
         _error = e;
         _loading = false;
@@ -83,28 +121,128 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkPin());
   }
 
-  /// Pins my row while it is off screen (or absent from the list).
+  void _switch(_View v) {
+    setState(() {
+      _view = v;
+      _error = null;
+      _loading = switch (v) { _View.fans => _board == null, _View.colleges => _colleges == null, _View.standings => _standings == null };
+      _pinned = false;
+    });
+    unawaited(_load());
+  }
+
+  void _reload(VoidCallback change) {
+    setState(() {
+      change();
+      _loading = true;
+      _error = null;
+    });
+    unawaited(_load());
+  }
+
+  /// Pins my row while it is off screen (or absent from the list). Fans view only.
   void _checkPin() {
     if (!mounted) return;
     final b = _board;
     var pin = false;
-    if (b != null) {
+    if (b != null && _view == _View.fans) {
       final box = _myKey.currentContext?.findRenderObject() as RenderBox?;
       if (box == null || !box.attached) {
         pin = true; // not in the list (signed out, not ranked, or past the limit)
       } else {
         final mq = MediaQuery.of(context);
         final top = box.localToGlobal(Offset.zero).dy;
-        final visibleTop = mq.padding.top, visibleBottom = mq.size.height - mq.padding.bottom - 80;
+        final visibleTop = mq.padding.top, visibleBottom = mq.size.height - mq.padding.bottom - _pinBase;
         pin = top + box.size.height < visibleTop + 8 || top > visibleBottom;
       }
     }
     if (pin != _pinned) setState(() => _pinned = pin);
   }
 
+  /// The pinned row's solid base (12 below the row, the 64 px row, 12 above it) and the fade above that.
+  static const double _pinBase = 12 + 64 + 12, _pinFade = 28;
+
   Future<void> _signIn() async {
     final ok = await Routes.openSignIn(reason: 'Sign in to join the leaderboard');
     if (ok) await _load();
+  }
+
+  String get _subtitle => switch (_view) {
+        _View.fans => _board == null
+            ? 'Points earned from calls and check-ins'
+            : '${_board!.total} ${_board!.total == 1 ? 'fan' : 'fans'}${_mineOnly ? ' from your college' : ' on the board'}',
+        _View.colleges => 'Colleges by the points their fans have earned',
+        _View.standings => 'College teams by results · win ${_standings?.win ?? 3}, draw ${_standings?.draw ?? 1}',
+      };
+
+  List<Widget> _body(BuildContext context) {
+    final loadingNothing = _loading && switch (_view) { _View.fans => _board == null, _View.colleges => _colleges == null, _View.standings => _standings == null };
+    if (loadingNothing) return [const SliverToBoxAdapter(child: _Skeleton())];
+    final empty = switch (_view) { _View.fans => _board == null, _View.colleges => _colleges == null, _View.standings => _standings == null };
+    if (_error != null && empty) {
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: InlineError(message: "Couldn't load the ${_view == _View.standings ? 'standings' : 'leaderboard'}", onRetry: () => _reload(() {})),
+          ),
+        ),
+      ];
+    }
+    switch (_view) {
+      case _View.fans:
+        final b = _board!;
+        if (b.entries.isEmpty) {
+          return [
+            SliverToBoxAdapter(
+              child: EmptyState(
+                era: Era.aadi,
+                message: _mineOnly ? 'Nobody from your college has points yet. Be the first.' : 'Nobody has points yet. Calls that come good put you on the board.',
+                actionLabel: 'Make a call',
+                onAction: () => Routes.switchTab(AppTab.predict),
+              ),
+            ),
+          ];
+        }
+        return [
+          SliverList.builder(
+            itemCount: b.entries.length,
+            itemBuilder: (context, i) {
+              final e = b.entries[i];
+              final row = _LeaderRow(key: e.isMe ? _myKey : null, entry: e);
+              return i < 8 ? Entrance(group: 'leaderboard', index: i, child: row) : row;
+            },
+          ),
+        ];
+      case _View.colleges:
+        final c = _colleges!;
+        if (c.entries.isEmpty) {
+          return [const SliverToBoxAdapter(child: EmptyState(era: Era.virasat, message: 'No college is on the board yet. Every fan’s points count for their college.'))];
+        }
+        return [
+          SliverList.builder(
+            itemCount: c.entries.length,
+            itemBuilder: (context, i) {
+              final row = _CollegeRow(entry: c.entries[i]);
+              return i < 8 ? Entrance(group: 'colleges', index: i, child: row) : row;
+            },
+          ),
+        ];
+      case _View.standings:
+        final st = _standings!;
+        if (st.entries.isEmpty) {
+          return [const SliverToBoxAdapter(child: EmptyState(era: Era.udaan, message: 'No college teams yet. Standings fill in as teams are confirmed and matches finish.'))];
+        }
+        return [
+          SliverList.builder(
+            itemCount: st.entries.length,
+            itemBuilder: (context, i) {
+              final row = _StandingRow(entry: st.entries[i], mine: st.entries[i].college == _myCollege);
+              return i < 8 ? Entrance(group: 'standings', index: i, child: row) : row;
+            },
+          ),
+        ];
+    }
   }
 
   @override
@@ -113,6 +251,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     final b = _board;
     final signedIn = _store.signedIn;
     final mine = b?.entries.where((e) => e.isMe).firstOrNull;
+    final pinOn = _pinned && b != null && _view == _View.fans;
+    final sports = [for (final sp in _store.sports.value) if (!sp.isIndividual) sp];
     return Stack(children: [
       TuneRefresh(
         onRefresh: _load,
@@ -125,58 +265,63 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             controller: _scroll,
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             slivers: [
-              SliverToBoxAdapter(child: _Header(board: b, fetchedAt: _fetchedAt, top: mq.padding.top)),
-              if (_loading && b == null)
-                const SliverToBoxAdapter(child: _Skeleton())
-              else if (_error != null && b == null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: InlineError(message: "Couldn't load the leaderboard", onRetry: () {
-                      setState(() => _loading = true);
-                      unawaited(_load());
-                    }),
-                  ),
-                )
-              else if (b != null && b.entries.isEmpty)
-                SliverToBoxAdapter(
-                  child: EmptyState(
-                    era: Era.aadi,
-                    message: 'Nobody has points yet. Calls that come good put you on the board.',
-                    actionLabel: 'Make a call',
-                    onAction: () => Routes.switchTab(AppTab.predict),
-                  ),
-                )
-              else if (b != null)
-                SliverList.builder(
-                  itemCount: b.entries.length,
-                  itemBuilder: (context, i) {
-                    final e = b.entries[i];
-                    final row = _LeaderRow(key: e.isMe ? _myKey : null, entry: e);
-                    return i < 8 ? Entrance(group: 'leaderboard', index: i, child: row) : row;
+              SliverToBoxAdapter(
+                child: _Header(
+                  subtitle: _subtitle,
+                  fetchedAt: _fetchedAt,
+                  top: mq.padding.top,
+                  control: USegmented<_View>(values: _View.values, value: _view, label: (v) => v.label, onChanged: _switch),
+                  filters: switch (_view) {
+                    _View.fans when signedIn && _myCollege != null => _Chips(
+                        options: const ['Everyone', 'My college'],
+                        selected: _mineOnly ? 1 : 0,
+                        onSelect: (i) => _reload(() => _mineOnly = i == 1),
+                      ),
+                    _View.standings when sports.isNotEmpty => _Chips(
+                        options: ['All sports', for (final sp in sports) sp.name],
+                        selected: _sportId == null ? 0 : 1 + sports.indexWhere((sp) => sp.id == _sportId),
+                        onSelect: (i) => _reload(() => _sportId = i == 0 ? null : sports[i - 1].id),
+                      ),
+                    _ => null,
+                  },
+                  columns: switch (_view) {
+                    _View.fans when (b?.entries.isNotEmpty ?? false) => const _Columns(left: 'Rank', right: ['Points']),
+                    _View.colleges when (_colleges?.entries.isNotEmpty ?? false) => const _Columns(left: 'Rank', right: ['Points']),
+                    _View.standings when (_standings?.entries.isNotEmpty ?? false) => const _Columns(left: 'College', right: ['P', 'W', 'D', 'L', 'Pts']),
+                    _ => null,
                   },
                 ),
-              SliverToBoxAdapter(child: SizedBox(height: mq.padding.bottom + 104)),
+              ),
+              ..._body(context),
+              // the last row clears the pinned row's base
+              SliverToBoxAdapter(child: SizedBox(height: mq.padding.bottom + _pinBase + 16)),
             ],
           ),
         ),
       ),
-      // a scrim so the pinned row sits on ink, not on top of rows
+      // The pinned row's base: solid ink from the screen bottom to 12 above the row, then a short fade. Rows scroll
+      // away under the fade and never show beside or below the pinned row.
       Positioned(
         left: 0,
         right: 0,
         bottom: 0,
-        height: mq.padding.bottom + 104,
+        height: mq.padding.bottom + _pinBase + _pinFade,
         child: IgnorePointer(
           child: AnimatedOpacity(
-            opacity: _pinned && b != null ? 1 : 0,
+            opacity: pinOn ? 1 : 0,
             duration: Dur.base,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: const [0, .45],
-                    colors: [C.ink.withValues(alpha: 0), C.ink.withValues(alpha: .92)]),
+            child: Column(children: [
+              SizedBox(
+                height: _pinFade,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.ink.withValues(alpha: 0), C.ink]),
+                  ),
+                  child: const SizedBox.expand(),
+                ),
               ),
-            ),
+              Expanded(child: ColoredBox(color: C.ink, child: SizedBox.expand())),
+            ]),
           ),
         ),
       ),
@@ -186,13 +331,13 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         right: Sp.gutter,
         bottom: mq.padding.bottom + 12,
         child: IgnorePointer(
-          ignoring: !_pinned || b == null,
+          ignoring: !pinOn,
           child: AnimatedSlide(
-            offset: _pinned && b != null ? Offset.zero : const Offset(0, 1.6),
+            offset: pinOn ? Offset.zero : const Offset(0, 1.6),
             duration: Dur.slow,
             curve: Ease.emphasized,
             child: AnimatedOpacity(
-              opacity: _pinned && b != null ? 1 : 0,
+              opacity: pinOn ? 1 : 0,
               duration: Dur.base,
               child: _PinnedRow(
                 board: b,
@@ -218,15 +363,16 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.board, required this.fetchedAt, required this.top});
-  final Leaderboard? board;
+  const _Header({required this.subtitle, required this.fetchedAt, required this.top, required this.control, this.filters, this.columns});
+  final String subtitle;
   final DateTime? fetchedAt;
   final double top;
+  final Widget control;
+  final Widget? filters, columns;
   @override
   Widget build(BuildContext context) {
-    final b = board;
     return Padding(
-      padding: EdgeInsets.fromLTRB(8, top + 4, Sp.gutter, 12),
+      padding: EdgeInsets.fromLTRB(8, top + 4, Sp.gutter, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Pressable(
           onTap: () => Navigator.of(context).maybePop(),
@@ -238,35 +384,177 @@ class _Header extends StatelessWidget {
             child: Container(
               width: 40,
               height: 40,
-              decoration: const ShapeDecoration(color: C.ink2, shape: CircleBorder()),
-              child: const Icon(Icons.arrow_back_rounded, size: 22, color: C.paper),
+              decoration: ShapeDecoration(color: C.ink2, shape: CircleBorder()),
+              child: Icon(Icons.arrow_back_rounded, size: 22, color: C.paper),
             ),
           ),
         ),
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.only(left: 8),
-          child: Semantics(header: true, child: const FixedText('Leaderboard', style: T.displayXL)),
+          child: Semantics(header: true, child: FixedText('Leaderboard', style: T.displayXL)),
         ),
         const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.only(left: 8),
           child: Row(children: [
-            Expanded(
-              child: Text(b == null ? 'Points from calls and check-ins' : '${b.total} ${b.total == 1 ? 'fan' : 'fans'} on the board',
-                  style: T.bodyS.copyWith(color: C.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-            if (b != null && fetchedAt != null) _Updated(at: fetchedAt!),
+            Expanded(child: Text(subtitle, style: T.bodyS.copyWith(color: C.muted), maxLines: 2, overflow: TextOverflow.ellipsis)),
+            if (fetchedAt != null) ...[const SizedBox(width: 12), _Updated(at: fetchedAt!)],
           ]),
         ),
+        const SizedBox(height: 16),
+        Padding(padding: const EdgeInsets.only(left: 8), child: control),
+        if (filters != null) ...[const SizedBox(height: 12), filters!],
+        if (columns != null) ...[const SizedBox(height: 18), columns!],
       ]),
+    );
+  }
+}
+
+/// The column labels, said once (no "pts" on every row).
+class _Columns extends StatelessWidget {
+  const _Columns({required this.left, required this.right});
+  final String left;
+  final List<String> right;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(left: 16, right: 8),
+          child: Row(children: [
+            Expanded(child: Text(left, style: T.caption.copyWith(color: C.muted))),
+            if (right.length == 1)
+              Text(right.single, style: T.caption.copyWith(color: C.muted))
+            else
+              for (final r in right) SizedBox(width: r == 'Pts' ? 40 : 26, child: Text(r, textAlign: TextAlign.right, style: T.caption.copyWith(color: C.muted))),
+          ]),
+        ),
+      );
+}
+
+/// A row of filter chips (one selected), scrolling sideways when they run out of room.
+class _Chips extends StatelessWidget {
+  const _Chips({required this.options, required this.selected, required this.onSelect});
+  final List<String> options;
+  final int selected;
+  final ValueChanged<int> onSelect;
+  @override
+  Widget build(BuildContext context) {
+    final accent = Accent.of(context);
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(left: 8),
+        itemCount: options.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final on = i == selected;
+          return Pressable(
+            onTap: on ? null : () => onSelect(i),
+            selected: on,
+            semanticLabel: options[i],
+            excludeSemantics: true,
+            minSize: const Size(44, 40),
+            child: AnimatedContainer(
+              duration: Dur.base,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: ShapeDecoration(color: on ? C.fill(accent) : C.ink2, shape: R.chipShape),
+              child: Text(options[i], style: T.label.copyWith(fontSize: 14, color: on ? C.onFill : C.paper)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Colleges view: rank, the college (two lines when it needs them), its fan count, and its points.
+class _CollegeRow extends StatelessWidget {
+  const _CollegeRow({required this.entry});
+  final CollegeEntry entry;
+  static List<Color> get _podium => [C.gold, C.paper, C.clay];
+  @override
+  Widget build(BuildContext context) {
+    final e = entry, top = e.rank <= 3;
+    return Semantics(
+      label: '${Fmt.ordinal(e.rank)}, ${e.college}${e.isMine ? ', your college' : ''}, ${e.fans} ${e.fans == 1 ? 'fan' : 'fans'}, ${Fmt.pts(e.points)}',
+      excludeSemantics: true,
+      child: Container(
+        constraints: BoxConstraints(minHeight: top ? 84 : 68),
+        margin: e.isMine ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2) : EdgeInsets.zero,
+        decoration: e.isMine ? ShapeDecoration(color: C.ink3, shape: R.tileShape) : null,
+        child: Stack(children: [
+          if (e.isMine) Positioned(left: 0, top: 14, bottom: 14, width: 3, child: ColoredBox(color: C.indigo)),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: e.isMine ? 16 : 24, vertical: 12),
+            child: Row(children: [
+              SizedBox(
+                width: top ? 56 : 44,
+                child: top
+                    ? FixedText('${e.rank}', style: T.scoreL.copyWith(color: _podium[e.rank - 1]))
+                    : Text('${e.rank}', style: T.mono.copyWith(color: e.isMine ? C.indigo : C.muted)),
+              ),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(e.college, style: (top ? T.bodyStrong : T.body).copyWith(height: 1.25), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 2),
+                  Text('${e.fans} ${e.fans == 1 ? 'fan' : 'fans'}${e.isMine ? ' · your college' : ''}', style: T.bodyS.copyWith(color: C.muted)),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              FixedText('${e.points}', style: (top ? T.scoreM : T.scoreS).copyWith(color: e.isMine ? C.indigo : C.paper)),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Standings view: rank and college, then played / won / drawn / lost and the points.
+class _StandingRow extends StatelessWidget {
+  const _StandingRow({required this.entry, required this.mine});
+  final CollegeStanding entry;
+  final bool mine;
+  @override
+  Widget build(BuildContext context) {
+    final e = entry, lead = e.rank == 1 && e.points > 0;
+    Widget n(int v, {bool strong = false}) => SizedBox(
+          width: strong ? 40 : 26,
+          child: Text('$v', textAlign: TextAlign.right, style: (strong ? T.scoreS : T.mono).copyWith(color: strong ? (mine ? C.indigo : C.paper) : C.muted)),
+        );
+    return Semantics(
+      label: '${Fmt.ordinal(e.rank)}, ${e.college}${mine ? ', your college' : ''}: played ${e.played}, won ${e.won}, drawn ${e.drawn}, lost ${e.lost}, ${e.points} points',
+      excludeSemantics: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 64),
+        margin: mine ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2) : EdgeInsets.zero,
+        decoration: mine ? ShapeDecoration(color: C.ink3, shape: R.tileShape) : null,
+        child: Stack(children: [
+          if (mine) Positioned(left: 0, top: 14, bottom: 14, width: 3, child: ColoredBox(color: C.indigo)),
+          Padding(
+            padding: EdgeInsets.fromLTRB(mine ? 16 : 24, 12, mine ? 16 : 16, 12),
+            child: Row(children: [
+              SizedBox(width: 32, child: Text('${e.rank}', style: T.mono.copyWith(color: lead ? C.gold : (mine ? C.indigo : C.muted)))),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(e.college, style: (lead ? T.bodyStrong : T.body).copyWith(height: 1.25), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text('${e.teams} ${e.teams == 1 ? 'team' : 'teams'}', style: T.bodyS.copyWith(color: C.muted)),
+                ]),
+              ),
+              n(e.played), n(e.won), n(e.drawn), n(e.lost), n(e.points, strong: true),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }
 
 /// "Updated 0:12": the words in bodyS muted, only the ticking age in mono (Law 2); past an hour, plain words.
 class _Updated extends StatelessWidget {
-  const _Updated({required this.at});
+  _Updated({required this.at});
   final DateTime at;
   @override
   Widget build(BuildContext context) => EverySecond(builder: (context, _) {
@@ -289,10 +577,10 @@ class _Updated extends StatelessWidget {
 }
 
 class _LeaderRow extends StatelessWidget {
-  const _LeaderRow({super.key, required this.entry});
+  _LeaderRow({super.key, required this.entry});
   final LeaderEntry entry;
 
-  static const _podium = [C.gold, C.paper, C.clay];
+  static List<Color> get _podium => [C.gold, C.paper, C.clay];
 
   @override
   Widget build(BuildContext context) {
@@ -313,27 +601,25 @@ class _LeaderRow extends StatelessWidget {
               : Text(name, style: e.isMe ? T.bodyStrong : T.body, maxLines: 1, overflow: TextOverflow.ellipsis),
           if (e.college != null) ...[
             const SizedBox(height: 2),
-            Text(e.college!, style: T.bodyS.copyWith(color: C.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+            // the whole name, on two lines when it needs them (the row grows): a clipped college tells nobody apart
+            Text(e.college!, style: T.bodyS.copyWith(color: C.muted, height: 1.25), maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ]),
       ),
       const SizedBox(width: 12),
-      Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, mainAxisSize: MainAxisSize.min, children: [
-        FixedText('${e.points}', style: (top ? T.scoreM : T.scoreS).copyWith(color: e.isMe ? C.indigo : C.paper)),
-        const SizedBox(width: 4),
-        Text('pts', style: T.caption.copyWith(color: C.muted)),
-      ]),
+      // the unit is said once, by the header's "Points" column label
+      FixedText('${e.points}', style: (top ? T.scoreM : T.scoreS).copyWith(color: e.isMe ? C.indigo : C.paper)),
     ]);
     return Semantics(
       label: '${Fmt.ordinal(e.rank)}, ${e.isMe ? 'you, ' : ''}${e.displayName}${e.college == null ? '' : ', ${e.college}'}, ${Fmt.pts(e.points)}',
       excludeSemantics: true,
       child: Container(
-        height: top ? 88 : 64,
+        constraints: BoxConstraints(minHeight: top ? 88 : 64),
         margin: e.isMe ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2) : EdgeInsets.zero,
-        decoration: e.isMe ? const ShapeDecoration(color: C.ink3, shape: R.tileShape) : null,
+        decoration: e.isMe ? ShapeDecoration(color: C.ink3, shape: R.tileShape) : null,
         child: Stack(children: [
-          if (e.isMe) const Positioned(left: 0, top: 14, bottom: 14, width: 3, child: ColoredBox(color: C.indigo)),
-          Padding(padding: EdgeInsets.symmetric(horizontal: e.isMe ? 16 : 24), child: row),
+          if (e.isMe) Positioned(left: 0, top: 14, bottom: 14, width: 3, child: ColoredBox(color: C.indigo)),
+          Padding(padding: EdgeInsets.symmetric(horizontal: e.isMe ? 16 : 24, vertical: 10), child: row),
         ]),
       ),
     );
@@ -381,7 +667,7 @@ class _PinnedRow extends StatelessWidget {
     } else {
       lead = '${me?.user.displayName ?? 'You'} (you)';
       sub = 'Not on the board yet · make a call';
-      trailing = const Icon(Icons.chevron_right_rounded, size: 22, color: C.muted);
+      trailing = Icon(Icons.chevron_right_rounded, size: 22, color: C.muted);
       onTap = () => Routes.switchTab(AppTab.predict);
     }
     return Pressable(
@@ -391,9 +677,9 @@ class _PinnedRow extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         height: 64,
-        decoration: const ShapeDecoration(color: C.ink3, shape: R.tileShape),
+        decoration: ShapeDecoration(color: C.ink3, shape: R.tileShape),
         child: Stack(children: [
-          const Positioned(left: 0, top: 14, bottom: 14, width: 3, child: ColoredBox(color: C.indigo)),
+          Positioned(left: 0, top: 14, bottom: 14, width: 3, child: ColoredBox(color: C.indigo)),
           Padding(
             padding: const EdgeInsets.only(left: 16, right: 16),
             child: Row(children: [

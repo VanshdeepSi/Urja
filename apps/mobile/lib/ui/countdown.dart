@@ -76,14 +76,14 @@ class EverySecond extends StatelessWidget {
 ///   Countdown(target: f.startsAt, prefix: 'Locks in ', color: C.indigo)
 class Countdown extends StatefulWidget {
   const Countdown({super.key, required this.target, this.prefix = 'Starts in ', this.soon = 'Starts soon', this.after = 'Awaiting kick-off',
-      this.color = C.paper, this.soonStyle, this.style = T.mono, this.compact = false, this.onZero, this.soonThreshold = const Duration(minutes: 5)});
+      this.color, this.soonStyle, this.style, this.compact = false, this.onZero, this.soonThreshold = const Duration(minutes: 5)});
   final DateTime target;
   final String prefix, soon, after;
-  final Color color;
-  final TextStyle style;
+  final Color? color;
+  final TextStyle? style;
   /// The style for the "Starts soon"/after words (DMSans label by default; they are words, not ticking numbers).
   final TextStyle? soonStyle;
-  /// "1:52:10" instead of "01:58:12".
+  /// Kept for call sites in tight rows; every countdown now reads the same ([Fmt.countdown]).
   final bool compact;
   final Duration soonThreshold;
   /// Called once when the countdown reaches zero (e.g. to mark a pick locked).
@@ -104,8 +104,8 @@ class _CountdownState extends State<Countdown> {
   @override
   Widget build(BuildContext context) {
     final w = widget;
-    final (target, prefix, soon, after, color, style, soonStyle, compact, soonThreshold) =
-        (w.target, w.prefix, w.soon, w.after, w.color, w.style, w.soonStyle, w.compact, w.soonThreshold);
+    final (target, prefix, soon, after, color, style, soonStyle, soonThreshold) =
+        (w.target, w.prefix, w.soon, w.after, w.color ?? C.paper, w.style ?? T.mono, w.soonStyle, w.soonThreshold);
     return EverySecond(builder: (context, now) {
       final left = target.difference(now);
       final words = soonStyle ?? T.label.copyWith(color: color);
@@ -127,11 +127,34 @@ class _CountdownState extends State<Countdown> {
         child: Text.rich(
           TextSpan(children: [
             if (prefix.isNotEmpty) TextSpan(text: prefix, style: T.bodyS.copyWith(color: color)),
-            TextSpan(text: compact ? Fmt.clock(left) : Fmt.hms(left), style: style.copyWith(color: color)),
+            TextSpan(text: Fmt.countdown(left), style: style.copyWith(color: color)),
           ]),
           maxLines: 1,
         ),
       );
     });
   }
+}
+
+/// Elapsed minutes, "32′", in mono. The prime sits in a full mono cell, which leaves a hole after the digits ("32 ′"):
+/// the last digit pulls it in. Use this wherever a live minute shows.
+TextSpan minuteSpan(int m, TextStyle style) {
+  final d = '$m';
+  final tight = style.copyWith(letterSpacing: (style.letterSpacing ?? 0) - (style.fontSize ?? 13) * .22);
+  return TextSpan(children: [
+    if (d.length > 1) TextSpan(text: d.substring(0, d.length - 1), style: style),
+    TextSpan(text: d.substring(d.length - 1), style: tight),
+    TextSpan(text: '′', style: style),
+  ]);
+}
+
+/// The ticking live minute of a fixture that started at [start].
+class LiveMinute extends StatelessWidget {
+  const LiveMinute(this.start, {super.key, this.style});
+  final DateTime start;
+  final TextStyle? style;
+  @override
+  Widget build(BuildContext context) => EverySecond(
+        builder: (context, now) => Text.rich(minuteSpan(Fmt.elapsedMinutes(start, now), style ?? T.mono.copyWith(color: C.rose)), maxLines: 1),
+      );
 }

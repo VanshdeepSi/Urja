@@ -1,7 +1,8 @@
 // LiveCard (358×128), APP_DESIGN.md §6.3: one live fixture at Live's "now" anchor, or the next fixture when nothing
-// is on air. The card face (graded `-sm` photo, ink veil, words) is the `fx-photo-<id>` Hero and the score is the
-// `fx-score-<id>` Hero, so tapping the card grows the photo into the Match frame and the score into the score block
-// (the face crossfades into the frame photo in flight: [livePhotoShuttle]).
+// is on air. The card is a plain ink2 surface (no photo: the score and names never sit on a picture). Its face is
+// the `fx-photo-<id>` Hero and the score is the `fx-score-<id>` Hero, so tapping the card grows the surface into the
+// Match frame and the score into the score block (the face crossfades into the frame photo in flight:
+// [livePhotoShuttle]).
 //   live:  rose 3 px top line · "Kabaddi · Group round" · Raiders  21 – 18  Bulls (displayS / scoreL) · "Indoor court · 32′"
 //   next:  "Football · Semifinal" · Falcons vs Titans · "Main ground · Starts in 01:58:12"
 // Listens to store.live(id) only: a poll that changes another fixture never rebuilds this card.
@@ -246,7 +247,7 @@ class _Face extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (isLive) const Positioned(left: 0, right: 0, top: 0, height: 3, child: ColoredBox(color: C.rose)),
+        if (isLive) Positioned(left: 0, right: 0, top: 0, height: 3, child: ColoredBox(color: C.rose)),
         Padding(
           padding: padding,
           child: Column(
@@ -259,7 +260,7 @@ class _Face extends StatelessWidget {
                     Expanded(
                       child: Text(
                         top,
-                        style: T.bodyS.copyWith(color: C.paper.withValues(alpha: .78)),
+                        style: T.bodyS.copyWith(color: C.muted),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -276,7 +277,16 @@ class _Face extends StatelessWidget {
                   ],
                 ),
               ),
-              Expanded(child: Center(child: _middle(f))),
+              Expanded(
+                child: DecoratedBox(
+                  decoration: isLive && f.hasTeams
+                      ? const BoxDecoration(
+                          border: Border.symmetric(horizontal: BorderSide(color: Color(0xFF9A7957))),
+                        )
+                      : const BoxDecoration(),
+                  child: Center(child: _middle(f)),
+                ),
+              ),
               SizedBox(height: rowH, child: _bottom(context, f)),
             ],
           ),
@@ -329,7 +339,7 @@ class _Face extends StatelessWidget {
   }
 
   Widget _bottom(BuildContext context, Fixture f) {
-    final muted = T.bodyS.copyWith(color: C.paper.withValues(alpha: .78));
+    final muted = T.bodyS.copyWith(color: C.muted);
     return Row(
       children: [
         Flexible(
@@ -337,7 +347,7 @@ class _Face extends StatelessWidget {
         ),
         if (isLive)
           EverySecond(
-            builder: (context, now) => Text(Fmt.minute(Fmt.elapsedMinutes(f.startsAt, now)), style: T.mono.copyWith(color: C.rose)),
+            builder: (context, now) => Text.rich(minuteSpan(Fmt.elapsedMinutes(f.startsAt, now), T.mono.copyWith(color: C.rose))),
           )
         else
           Countdown(target: f.startsAt, prefix: 'Starts in ', color: Accent.of(context), compact: true),
@@ -346,28 +356,15 @@ class _Face extends StatelessWidget {
   }
 }
 
-/// The card face: the graded `-sm` tile under an ink veil (heavier on the left, where the words start) with the
-/// card's words on top. It is the card side of the `fx-photo-<id>` Hero; [livePhotoShuttle] crossfades it with the
-/// Match frame's photo in flight.
+/// The card face: one ink2 surface with the card's words on it (every card is the same component, whatever the
+/// sport). It is the card side of the `fx-photo-<id>` Hero; [livePhotoShuttle] crossfades it with the Match frame's
+/// photo in flight.
 class CardPhoto extends StatelessWidget {
-  const CardPhoto({super.key, required this.sportId, this.veil = .66, this.face});
+  const CardPhoto({super.key, required this.sportId, this.face});
   final String sportId;
 
-  /// Ink opacity over the photo.
-  final double veil;
-
-  /// The words over the photo (fade out first on the way to the Match, in last on the way back).
+  /// The words on the card (fade out first on the way to the Match, in last on the way back).
   final Widget? face;
-
-  /// The tile photo (or the typographic cover with its era band) under the veil. Photos only get the veil: the cover
-  /// is already quiet ink3.
-  Widget photo() => Stack(
-    fit: StackFit.expand,
-    children: [
-      LivePhoto(sportId: sportId, kind: SportPhotoKind.tile),
-      if (Photos.tile(sportId) != null) _Veil(veil: veil),
-    ],
-  );
 
   @override
   Widget build(BuildContext context) => ClipRSuperellipse(
@@ -375,41 +372,17 @@ class CardPhoto extends StatelessWidget {
     child: Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: C.ink2),
-        photo(),
+        ColoredBox(color: C.ink2),
         ?face,
       ],
     ),
   );
 }
 
-class _Veil extends StatelessWidget {
-  const _Veil({required this.veil, this.k = 1});
-  final double veil;
-
-  /// 0..1: how much of the veil is on (it thins out in flight).
-  final double k;
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-        colors: [
-          C.ink.withValues(alpha: (veil + .2) * k),
-          C.ink.withValues(alpha: veil * k),
-          C.ink.withValues(alpha: (veil + .12) * k),
-        ],
-        stops: const [0, .55, 1],
-      ),
-    ),
-  );
-}
-
 /// The `fx-photo-<id>` shuttle used by Live and Match. When one end is a [CardPhoto] the flight crossfades the card
-/// face (its `-sm` photo, already decoded, under the veil, plus the words) into the Match frame's photo while the clip
-/// radius lerps 20 → 0: the words leave in the first third and return in the last third on the way back, so neither
-/// end ever shows a bare or half-decoded photo. Other ends (Home's On Air card) use [photoHeroShuttle] unchanged.
+/// face (the ink2 surface and its words) into the Match frame's photo while the clip radius lerps 20 → 0: the words
+/// leave in the first third and return in the last third on the way back, so neither end ever shows a half-decoded
+/// photo. Other ends (Home's On Air card) use [photoHeroShuttle] unchanged.
 Widget livePhotoShuttle(BuildContext flight, Animation<double> animation, HeroFlightDirection direction, BuildContext from, BuildContext to) {
   final push = direction == HeroFlightDirection.push;
   final cardEnd = (push ? from : to).widget as Hero;
@@ -432,11 +405,9 @@ Widget livePhotoShuttle(BuildContext flight, Animation<double> animation, HeroFl
           child: Stack(
             fit: StackFit.expand,
             children: [
-              const ColoredBox(color: C.ink2),
-              // fixed decode widths (LivePhoto): every flight frame reuses the images the card and frame already hold
-              LivePhoto(sportId: card.sportId, kind: SportPhotoKind.tile),
+              ColoredBox(color: C.ink2),
+              // fixed decode width (LivePhoto): every flight frame reuses the image the frame already holds
               if (frameIn > 0) Opacity(opacity: frameIn, child: frameEnd.child),
-              if (t < 1 && Photos.tile(card.sportId) != null) _Veil(veil: card.veil, k: 1 - Curves.easeOut.transform(t)),
               if (words > .01 && card.face != null)
                 Opacity(
                   opacity: words,
@@ -492,7 +463,7 @@ class LivePhoto extends StatelessWidget {
     final name = store.sport(sportId)?.name ?? sportId;
     return ClipRect(
       child: Stack(fit: StackFit.expand, children: [
-        const ColoredBox(color: C.ink3),
+        ColoredBox(color: C.ink3),
         OverflowBox(
           alignment: Alignment.bottomLeft,
           maxWidth: double.infinity,

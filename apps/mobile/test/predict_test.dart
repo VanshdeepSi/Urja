@@ -1,4 +1,4 @@
-// Predict (M3) tests: the turf rule, the signed-out gate with its reason, Undo with no prior pick sending a DELETE, the
+// Predict (M3) tests: a surface per sport (turf only for field sports), the signed-out gate with its reason, Undo with no prior pick sending a DELETE, the
 // lock shutter on a 409, the "+N" stamp clearing the badge (and waiting for its card), long names never breaking
 // mid-word, and the card fitting a 360-dp phone.
 import 'dart:async';
@@ -17,6 +17,7 @@ import 'package:urja/data/picks.dart';
 import 'package:urja/data/store.dart';
 import 'package:urja/features/predict/faceoff_card.dart';
 import 'package:urja/features/predict/locked_rows.dart';
+import 'package:urja/features/predict/surfaces.dart';
 import 'fake_api.dart';
 
 /// FakeApi plus a scored pick (for the stamp) and a points ledger.
@@ -93,13 +94,16 @@ Finder inCard(Finder f) => find.descendant(of: find.byType(FaceOffCard), matchin
 void main() {
   setUp(() => BootController.precacheEnabled = false);
 
-  test('turf only for football, cricket and hockey', () {
-    for (final s in ['football', 'cricket', 'hockey']) {
-      expect(isTurf(s), isTrue, reason: s);
+  test('every sport has its own surface; turf only for football, cricket and hockey', () {
+    const sports = ['football', 'cricket', 'hockey', 'kabaddi', 'basketball', 'volleyball', 'tennis', 'badminton', 'table-tennis', 'chess',
+        'athletics', 'shooting'];
+    final surfaces = sports.map(surfaceFor).toList();
+    expect(surfaces, isNot(contains(Surface.plain)));
+    expect(surfaces.toSet().length, sports.length);
+    for (final s in sports) {
+      expect(surfaceFor(s).isTurf, ['football', 'cricket', 'hockey'].contains(s), reason: s);
     }
-    for (final s in ['table-tennis', 'kabaddi', 'basketball', 'badminton', 'volleyball', 'chess', 'athletics', 'shooting']) {
-      expect(isTurf(s), isFalse, reason: s);
-    }
+    expect(surfaceFor('archery'), Surface.plain);
   });
 
   test('standing words: leading in indigo, trailing muted, awaiting kick-off', () {
@@ -206,7 +210,7 @@ void main() {
     expect(inCard(find.text('Picks closed')), findsOneWidget, reason: 'the shutter reopened on the locked state');
     await pumpFor(tester, const Duration(seconds: 2));
     expect(find.byType(FaceOffCard), findsNothing, reason: 'the only open card was retired');
-    expect(find.text('No matches are open for predictions yet.'), findsOneWidget);
+    expect(find.text('Nothing to call right now'), findsOneWidget);
     await tearDownApp(tester, store);
   });
 

@@ -1,11 +1,11 @@
-// FaceOffCard (APP_DESIGN.md §6.5): the call. 342×424 on Predict (meta 56 · halves 216 · slip 104 · footer 48), a
+// FaceOffCard (APP_DESIGN.md §6.5): the call. 342×424 on Predict (meta 56 · halves 216 · slip 104 · footer 48), down to 324 in a shorter box, a
 // compact 356-tall version in PickSheet.
 //   - Tap a half: it saves (no Save button). The half floods indigo from the halfway line outward (a clip on dockLead);
 //     its name turns ink, the other turns muted. Signed out: the half shows pending (indigo 30%) and the gate opens.
 //   - The slip (print paper with notches): "By how much?" and the margin chips; re-tap the selected margin to clear it.
 //   - The footer: "Sending…" (after 300 ms), "Saved" with Undo (5 s), "Clear pick", or "Locked".
 //   - At kick-off (the countdown reaches zero) or on a 409 the CRT shutters lock the slip.
-// Turf stripes and chalk only for football, cricket and hockey; everything else is ink2 with an indigo radial.
+// Every sport plays on its own top-down surface (surfaces.dart); its markings show through a flooded half in ink.
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -24,10 +24,7 @@ import '../../ui/loader/noise.dart';
 import '../../ui/pressable.dart';
 import '../../ui/shake.dart';
 import 'lock_shutter.dart';
-
-/// Field sports get the turf surface (stripes and chalk); everything else is ink.
-const turfSports = {'football', 'cricket', 'hockey'};
-bool isTurf(String sportId) => turfSports.contains(sportId);
+import 'surfaces.dart';
 
 /// "Falcons by 2", "Falcons" (no margin).
 String callLabel(Fixture f, Side side, String? margin) => '${f.team(side) ?? ''}${margin == null ? '' : ' by $margin'}';
@@ -95,6 +92,10 @@ class FaceOffCard extends StatefulWidget {
   final void Function(String fixtureId)? onLocked;
   /// "Card 1 of 5".
   final int? semanticIndex, semanticCount;
+
+  /// The Predict card's height range. Given a shorter box (a small phone, or "Just scored" above it) the surface gives
+  /// way first, then the meta and slip take their compact heights; the controls keep their 48 px targets.
+  static const double maxHeight = 424, minHeight = 324;
 
   @override
   State<FaceOffCard> createState() => _FaceOffCardState();
@@ -218,14 +219,21 @@ class _FaceOffCardState extends State<FaceOffCard> {
         if (shouldLock && !_lockedView && !_locking) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _lock() : null);
         final sport = store.sport(f.sportId);
         final locked = _lockedView;
-        final turf = isTurf(f.sportId);
-        final metaH = c ? 48.0 : 56.0, halvesH = c ? 168.0 : 216.0, slipH = c ? 100.0 : 104.0, footH = 48.0;
+        final surface = surfaceFor(f.sportId);
+        const footH = 48.0;
         final label = [
           if (widget.semanticIndex != null && widget.semanticCount != null) 'Card ${widget.semanticIndex} of ${widget.semanticCount}',
           f.title,
           [sport?.name, f.stage].whereType<String>().join(' '),
           if (locked) 'locked',
         ].join(', ');
+        return LayoutBuilder(builder: (context, box) {
+        // Predict hands the card a tight height (see [maxHeight]); the sheet lets it take its compact size
+        final fitted = !c && box.maxHeight.isFinite;
+        final tight = fitted && box.maxHeight < FaceOffCard.maxHeight - 12;
+        final metaH = c || tight ? 48.0 : 56.0, slipH = c || tight ? 100.0 : 104.0;
+        final halvesH = fitted ? math.max(96.0, box.maxHeight - metaH - slipH - footH) : (c ? 168.0 : 216.0);
+        final short = c || halvesH < 180;
         return Semantics(
           container: true,
           label: label,
@@ -243,7 +251,7 @@ class _FaceOffCardState extends State<FaceOffCard> {
                     trigger: s.shakes,
                     child: SizedBox(
                       height: halvesH,
-                      child: _Halves(fixture: f, state: s, locked: locked, turf: turf, compact: c, onTap: (side) {
+                      child: _Halves(fixture: f, state: s, locked: locked, surface: surface, compact: short, onTap: (side) {
                         _undone = false;
                         tapPick(context, f, side);
                       }),
@@ -253,7 +261,7 @@ class _FaceOffCardState extends State<FaceOffCard> {
                     trigger: _nudges,
                     child: SizedBox(
                       height: slipH,
-                      child: _Slip(state: s, locked: locked, hint: _hint, compact: c, onTap: (m) => _tapMargin(s, m)),
+                      child: _Slip(state: s, locked: locked, hint: _hint, compact: c || tight, onTap: (m) => _tapMargin(s, m)),
                     ),
                   ),
                   SizedBox(height: footH, child: _Footer(fixture: f, state: s, locked: locked, undone: _undone && s.saved, onUndo: () => setState(() => _undone = true), onClear: () => _undone = false)),
@@ -262,6 +270,7 @@ class _FaceOffCardState extends State<FaceOffCard> {
             ),
           ),
         );
+        });
       },
     );
   }
@@ -269,7 +278,7 @@ class _FaceOffCardState extends State<FaceOffCard> {
 
 // ------------------------------------------------------------------------------------------------------------- meta
 class _Meta extends StatelessWidget {
-  const _Meta({required this.fixture, required this.sportName, required this.locked, required this.onZero, required this.compact});
+  _Meta({required this.fixture, required this.sportName, required this.locked, required this.onZero, required this.compact});
   final Fixture fixture;
   final String? sportName;
   final bool locked, compact;
@@ -283,14 +292,14 @@ class _Meta extends StatelessWidget {
     final line2 = [Fmt.dayTime(f.startsAt, store.clock.now()), f.venue].join(' · ');
     final Widget status = locked
         ? Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.lock_rounded, size: 16, color: C.muted),
-            const SizedBox(width: 6),
+            Icon(Icons.lock_rounded, size: 16, color: C.muted),
+            SizedBox(width: 6),
             Text('Picks closed', style: T.label.copyWith(color: C.muted)),
           ])
         : Countdown(target: f.startsAt, prefix: 'Locks in ', soon: 'Locks soon', color: C.indigo, onZero: onZero, after: 'Locking…');
     return LayoutBuilder(builder: (context, box) {
       // narrow cards (360 dp phones): the sport and stage get the full first line; the countdown sits on the second
-      const line1Style = T.label;
+      final line1Style = T.label;
       final need = _textWidth(line1, line1Style) + 12 + (locked ? 22 + _textWidth('Picks closed', T.label) : _textWidth('Locks in 00:00:00', T.mono));
       if (box.maxWidth - 32 < need * MediaQuery.textScalerOf(context).scale(13) / 13) {
         return Padding(
@@ -339,10 +348,11 @@ final _widthCache = <String, double>{};
 
 // ----------------------------------------------------------------------------------------------------------- halves
 class _Halves extends StatelessWidget {
-  const _Halves({required this.fixture, required this.state, required this.locked, required this.turf, required this.compact, required this.onTap});
+  const _Halves({required this.fixture, required this.state, required this.locked, required this.surface, required this.compact, required this.onTap});
   final Fixture fixture;
   final PickState state;
-  final bool locked, turf, compact;
+  final bool locked, compact;
+  final Surface surface;
   final void Function(Side side) onTap;
 
   @override
@@ -350,9 +360,18 @@ class _Halves extends StatelessWidget {
     final chosen = state.side;
     return LayoutBuilder(builder: (context, box) {
       // both names share one fitted size (the smaller of the two), measured against the real half width
-      final nameStyle = fitNamePair(fixture.home ?? '', fixture.away ?? '', box.maxWidth / 2 - _Half.hPad, compact: compact);
+      final outer = surface.nameInset, half = box.maxWidth / 2;
+      final nameW = half - outer - _Half.innerFor(surface);
+      final nameStyle = fitNamePair(fixture.home ?? '', fixture.away ?? '', nameW, compact: compact);
+      // where each name sits (surface coordinates): the markings fade out behind it, so no line runs through a letter
+      Rect inkOf(Side side) {
+        final sz = _nameSize(fixture.team(side) ?? '', nameStyle, nameW);
+        final cx = side == Side.home ? outer + nameW / 2 : box.maxWidth - outer - nameW / 2;
+        return Rect.fromCenter(center: Offset(cx, box.maxHeight / 2), width: sz.width, height: sz.height);
+      }
+      final clear = [inkOf(Side.home), inkOf(Side.away)];
       return Stack(fit: StackFit.expand, children: [
-        RepaintBoundary(child: CustomPaint(painter: _SurfacePainter(turf: turf))),
+        RepaintBoundary(child: CustomPaint(painter: SurfacePainter(surface, clear: clear))),
         Row(children: [
           for (final side in Side.values)
             Expanded(
@@ -364,14 +383,15 @@ class _Halves extends StatelessWidget {
                 other: chosen != null && chosen != side,
                 pending: chosen == null && state.pendingSide == side,
                 locked: locked,
-                turf: turf,
+                surface: surface,
+                clear: clear,
                 compact: compact,
                 onTap: locked ? null : () => onTap(side),
               ),
             ),
         ]),
         // the halfway line, drawn above the fills
-        IgnorePointer(child: CustomPaint(painter: _HalfwayPainter(turf: turf))),
+        IgnorePointer(child: CustomPaint(painter: HalfwayPainter(surface))),
         // "vs" in a 44 px ink disc on the halfway line
         Center(
           child: IgnorePointer(
@@ -379,10 +399,10 @@ class _Halves extends StatelessWidget {
               width: 44,
               height: 44,
               alignment: Alignment.center,
-              decoration: const ShapeDecoration(color: C.ink, shape: CircleBorder()),
+              decoration: const ShapeDecoration(color: D.ink, shape: CircleBorder()),
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 3),
-                child: Text('vs', style: T.serif.copyWith(fontSize: 20), textScaler: TextScaler.noScaling),
+                child: Text('vs', style: TD.serif.copyWith(fontSize: 20), textScaler: TextScaler.noScaling),
               ),
             ),
           ),
@@ -394,13 +414,18 @@ class _Halves extends StatelessWidget {
 
 class _Half extends StatefulWidget {
   const _Half({required this.side, required this.name, required this.style, required this.chosen, required this.other, required this.pending,
-      required this.locked, required this.turf, required this.compact, required this.onTap});
-  /// Horizontal padding around a name: 14 at the outer edge, 40 toward the halfway line (clear of the centre circle).
-  static const hPad = 54.0;
+      required this.locked, required this.surface, required this.clear, required this.compact, required this.onTap});
+  /// Padding toward the halfway line: clear of the centre circle (radius 33) where there is one, else of the "vs"
+  /// disc (radius 22). The outer edge is the surface's
+  /// [Surface.nameInset], so a name stays inside the court's lines.
+  static double innerFor(Surface s) => s == Surface.football || s == Surface.basketball ? 40 : 30;
+  /// The names' ink boxes in surface coordinates (the markings fade out behind them).
+  final List<Rect> clear;
   final Side side;
   final String name;
   final TextStyle style;
-  final bool chosen, other, pending, locked, turf, compact;
+  final bool chosen, other, pending, locked, compact;
+  final Surface surface;
   final VoidCallback? onTap;
   @override
   State<_Half> createState() => _HalfState();
@@ -437,12 +462,14 @@ class _HalfState extends State<_Half> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final home = widget.side == Side.home;
     final style = widget.style;
-    final baseColor = widget.other ? C.muted : C.paper;
+    // names sit on the pitch drawing, which is the same dark object in both themes
+    final baseColor = widget.other ? D.muted : D.paper;
     // the fitted size keeps every word whole on two lines (three only for the rare name that needed the fallback)
     Widget name(Color color) => Text(widget.name, style: style.copyWith(color: color), maxLines: 3, textAlign: TextAlign.center,
         overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling);
-    // 40 toward the halfway line keeps names clear of the centre circle (radius 33)
-    final pad = EdgeInsets.fromLTRB(home ? 14 : 40, widget.compact ? 16 : 24, home ? 40 : 14, widget.compact ? 16 : 24);
+    final outer = widget.surface.nameInset;
+    final inner = _Half.innerFor(widget.surface);
+    final pad = EdgeInsets.fromLTRB(home ? outer : inner, widget.compact ? 16 : 24, home ? inner : outer, widget.compact ? 16 : 24);
     return Pressable(
       onTap: widget.onTap,
       scale: .985,
@@ -466,8 +493,12 @@ class _HalfState extends State<_Half> with TickerProviderStateMixin {
                   rect: fillRect,
                   child: ColoredBox(color: C.indigo.withValues(alpha: strength.clamp(0.0, 1.0))),
                 ),
-              if (p > 0 && widget.turf && solid)
-                Positioned.fromRect(rect: fillRect, child: CustomPaint(painter: _StripePainter(offsetX: home ? 0 : w, color: C.ink.withValues(alpha: .07)))),
+              // the field's markings in ink, so the flooded half still reads as the field
+              if (p > 0 && solid)
+                ClipRect(
+                  clipper: _RectClipper(fillRect),
+                  child: RepaintBoundary(child: CustomPaint(painter: SurfaceInkPainter(widget.surface, home: home, clear: widget.clear))),
+                ),
               // base name
               AnimatedOpacity(
                 opacity: widget.locked && !widget.chosen ? .7 : 1,
@@ -494,7 +525,7 @@ class _HalfState extends State<_Half> with TickerProviderStateMixin {
                       left: home ? 16 : null,
                       right: home ? null : 16,
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.check_rounded, size: 16, color: C.ink),
+                        Icon(Icons.check_rounded, size: 16, color: C.ink),
                         const SizedBox(width: 4),
                         Text('Your call', style: T.label.copyWith(color: C.ink)),
                       ]),
@@ -520,6 +551,18 @@ TextStyle fitNamePair(String home, String away, double maxWidth, {bool compact =
 }
 
 final _pairCache = <String, TextStyle>{};
+
+/// The laid-out size of a name in its half (centred, up to three lines), for the markings' knockout.
+Size _nameSize(String name, TextStyle style, double maxWidth) {
+  final tp = TextPainter(text: TextSpan(text: name, style: style), maxLines: 3, textAlign: TextAlign.center, textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling)
+    ..layout(maxWidth: math.max(0, maxWidth));
+  final lines = tp.computeLineMetrics();
+  final w = lines.isEmpty ? tp.width : lines.map((l) => l.width).reduce(math.max);
+  final size = Size(w, tp.height);
+  tp.dispose();
+  return size;
+}
 final _sizeCache = <String, double>{};
 
 /// displayL (40) stepping down until [name] fits [maxWidth] without a word ever breaking: one line at a generous size
@@ -555,9 +598,9 @@ double _measureName(String name, double maxW, bool compact) {
     return ok;
   }
 
-  // a name that starts with an initial ("A. Sharma") never breaks after it, so it may go down to 28 on one line
+  // a name that starts with an initial ("A. Sharma") never breaks after it, so it may go down to 24 on one line
   final initial = RegExp(r'^\S{1,2}\s').hasMatch(name);
-  final oneLine = sizes.where((s) => s >= (initial ? 28 : (compact ? 31 : 32)));
+  final oneLine = sizes.where((s) => s >= (initial ? 24 : (compact ? 31 : 32)));
   for (final size in oneLine) {
     if (fits(size, 1)) return size;
   }
@@ -576,75 +619,6 @@ class _RectClipper extends CustomClipper<Rect> {
   Rect getClip(Size size) => rect;
   @override
   bool shouldReclip(_RectClipper old) => old.rect != rect;
-}
-
-/// The halves' surface: turf (24 px stripes) or ink2 with an indigo 10% radial.
-class _SurfacePainter extends CustomPainter {
-  _SurfacePainter({required this.turf});
-  final bool turf;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = Offset.zero & size;
-    if (turf) {
-      canvas.drawRect(r, Paint()..color = C.turf1);
-      final p = Paint()..color = C.turf2;
-      // stripes mirrored about the halfway line, so both halves read the same
-      final mid = size.width / 2;
-      for (var i = 0; mid + i * 24 < size.width; i += 2) {
-        canvas.drawRect(Rect.fromLTWH(mid + i * 24, 0, 24, size.height), p);
-        canvas.drawRect(Rect.fromLTWH(mid - (i + 1) * 24, 0, 24, size.height), p);
-      }
-      // a soft vignette keeps the names legible toward the edges
-      canvas.drawRect(r, Paint()..shader = RadialGradient(colors: [C.ink.withValues(alpha: 0), C.ink.withValues(alpha: .28)], radius: .9).createShader(r));
-    } else {
-      canvas.drawRect(r, Paint()..color = C.ink2);
-      canvas.drawRect(r, Paint()..shader = RadialGradient(colors: [C.indigo.withValues(alpha: .10), C.indigo.withValues(alpha: 0)], radius: .75).createShader(r));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SurfacePainter old) => old.turf != turf;
-}
-
-/// Faint mowing stripes over a filled turf half (so the flood still reads as grass underneath).
-class _StripePainter extends CustomPainter {
-  _StripePainter({required this.offsetX, required this.color});
-  final double offsetX;
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color;
-    for (var x = 0.0; x < size.width + 48; x += 48) {
-      canvas.drawRect(Rect.fromLTWH(x, 0, 24, size.height), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_StripePainter old) => old.color != color;
-}
-
-/// The halfway line (chalk with a centre circle on turf; a `line` hairline otherwise).
-class _HalfwayPainter extends CustomPainter {
-  _HalfwayPainter({required this.turf});
-  final bool turf;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final mid = size.width / 2;
-    if (turf) {
-      final chalk = Paint()
-        ..color = C.chalk
-        ..strokeWidth = 2
-        ..style = PaintingStyle.stroke;
-      canvas.drawLine(Offset(mid, 0), Offset(mid, size.height), chalk);
-      canvas.drawCircle(Offset(mid, size.height / 2), 33, chalk);
-    } else {
-      canvas.drawRect(Rect.fromLTWH(mid - .5, 0, 1, size.height), Paint()..color = C.line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_HalfwayPainter old) => old.turf != turf;
 }
 
 // ------------------------------------------------------------------------------------------------------------- slip
@@ -696,7 +670,7 @@ class _SlipState extends State<_Slip> {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
-                      child: Text('Exact margin +15', style: T.caption.copyWith(color: C.printInk.withValues(alpha: .62))),
+                      child: Text('Exact margin +15', style: T.caption.copyWith(color: C.printInk.withValues(alpha: .8))),
                     ),
                   ),
               ]),
@@ -737,8 +711,11 @@ class _MarginChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? C.print : C.printInk.withValues(alpha: enabled ? 1 : (locked ? .3 : .38));
-    final bg = selected ? C.printInk : C.printInk.withValues(alpha: enabled ? .07 : .04);
+    // Waiting for a winner, the numbers stay readable (5.5:1 on print) and the chip's fill drops back to an outline;
+    // locked and unselected they fade, since they no longer mean anything.
+    final fg = selected ? C.print : C.printInk.withValues(alpha: enabled ? 1 : (locked ? .45 : .64));
+    final bg = selected ? C.printInk : C.printInk.withValues(alpha: enabled ? .1 : 0);
+    final edge = selected || enabled ? Colors.transparent : C.printInk.withValues(alpha: locked ? .14 : .26);
     return Pressable(
       onTap: onTap,
       scale: .94,
@@ -752,7 +729,10 @@ class _MarginChip extends StatelessWidget {
         width: width,
         height: height,
         alignment: Alignment.center,
-        decoration: ShapeDecoration(color: bg, shape: R.chipShape),
+        decoration: ShapeDecoration(
+          color: bg,
+          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(R.chip), side: BorderSide(color: edge, width: 1.5)),
+        ),
         child: AnimatedDefaultTextStyle(
           duration: const Duration(milliseconds: 160),
           style: T.scoreS.copyWith(color: fg),
@@ -934,8 +914,8 @@ class _SavedTickState extends State<_SavedTick> with SingleTickerProviderStateMi
           child: Container(
             width: 20,
             height: 20,
-            decoration: const ShapeDecoration(color: C.indigo, shape: CircleBorder()),
-            child: const Icon(Icons.check_rounded, size: 14, color: C.ink),
+            decoration: ShapeDecoration(color: C.indigo, shape: CircleBorder()),
+            child: Icon(Icons.check_rounded, size: 14, color: C.ink),
           ),
         ),
         const SizedBox(width: 8),

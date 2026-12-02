@@ -92,13 +92,13 @@ class _Tile extends StatelessWidget {
             right: 10,
             bottom: 10,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              FixedText(sport.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.displayS),
+              FixedText(sport.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TD.displayS),
               const SizedBox(height: 2),
               Row(children: [
-                if (active) ...[Icon(Icons.check_circle_rounded, size: 14, color: c!.word == C.muted ? C.paper : c.word), const SizedBox(width: 4)],
+                if (active) ...[Icon(Icons.check_circle_rounded, size: 14, color: c!.word == C.muted ? D.paper : c.word), const SizedBox(width: 4)],
                 Expanded(
                   child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: T.caption.copyWith(color: active ? C.paper : C.paper.withValues(alpha: .78))),
+                      style: TD.caption.copyWith(color: active ? D.paper : D.paper.withValues(alpha: .78))),
                 ),
               ]),
             ]),
@@ -117,14 +117,14 @@ class SheetCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRect(
         child: Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: C.ink2),
+          const ColoredBox(color: D.ink2),
           // a positioned child with only right/top gets unbounded width, so the one-line name lays out at its natural
           // size and the ClipRect crops it (no OverflowBox: under unbounded constraints it would size to infinity)
           Positioned(
             right: -6,
             top: 6,
             child: Text(name, maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling,
-                style: T.displayXL.copyWith(fontSize: size, height: .85, color: C.paper.withValues(alpha: .12), letterSpacing: -1.5)),
+                style: TD.displayXL.copyWith(fontSize: size, height: .85, color: D.paper.withValues(alpha: .12), letterSpacing: -1.5)),
           ),
         ]),
       );

@@ -26,6 +26,20 @@ URJA 2027 is a broadcast you carry in your pocket. The app powers on like the we
 
 ### 2.1 Colour (`core/tokens.dart`, class `C`)
 
+**Two themes.** The table below is the dark theme ("night", the original). The light theme ("day") keeps every token name and swaps the values, so screens follow it without knowing:
+
+| Token | Day | Note |
+|---|---|---|
+| `ink` / `ink2` / `ink3` / `ink4` | #E9E1D0 / #F2ECDD / #F9F5EA / #DBD2BE | warm newsprint; raised surfaces get lighter; `ink4` is the skeleton and disabled tone |
+| `paper` / `muted` / `faint` | #191512 / #5F574B / #9C9281 | ink type on paper |
+| `clay` / `blue` / `indigo` / `gold` / `rose` | #B8501B / #2563C4 / #4A4ECC / #96670B / #C22F4B | deepened so each holds as text on paper (4.5:1 or better) |
+| `onAccent` | #FFF9EC | text on an accent fill turns cream |
+
+- `C` and `T` are getters over `Palette.current`, so they cannot sit in `const` expressions.
+- **Always dark, in both themes** (class `D`, type `TD`): the TV loader, scrims and type over photographs (On Air, sport tiles and headers, the Match frame, the photo viewer), and the pitch surfaces with their team names. The pass and the slip are the same printed paper in both.
+- Era colours (`Era.color`) are the festival's own and do not change with the theme.
+- **Choosing:** Settings → Appearance (System / Light / Dark), default System. `ThemeDriver` (`app/app.dart`) sets the palette and the system bar icon colours and rebuilds the tree in place, so a switch keeps every route, sheet and scroll position.
+
 | Token | Hex | Use |
 |---|---|---|
 | `ink` / `ink2` / `ink3` / `ink4` | #0E0C0B / #1A1715 / #24201D / #2E2925 | background; cards, rows, dock; sheets, buttons, pressed, selected; skeleton, disabled |
@@ -356,36 +370,37 @@ On a fast network this totals about 4.5 s. After 100%, a tap anywhere skips stra
 1. **Top bar (y 47–103).**
    - Left: the URJA mark and "URJA" in Archivo 22.
    - Right: the avatar (36, gold ring) or a "Sign in" text button (48). Either goes to Profile.
-2. **On Air (y 111–347), 358×236, radius 20.**
+2. **On Air (from y 111), 358×272 (232 on screens shorter than 700), radius 20.**
    - **Live:**
      - the graded `-lg` photo with a 3 px rose top line;
-     - "Live" (rose `label`) and the elapsed "32′" (mono, rose);
-     - bottom-left, `Scorebug`: an ink panel at 82% with home, score, score, away in `scoreM`;
-     - "Kabaddi · Group round · Indoor court" in `bodyS`.
-   - **Two or more live:** a `PageView` (viewportFraction .92) with a peek and no counter.
+     - top-left, "Live" (rose `label`) and the elapsed "32′" (mono, rose) on an ink 60% capsule, the bell's twin;
+     - "Kabaddi · Group round · Indoor court" in `bodyS`;
+     - under it the scoreboard: one side per line, the name in `displayM` on the left and its score (Archivo 34) on the right edge, so long names get the whole line and both scores share a column.
+   - **Two or more live:** a `PageView` with an 8 px peek, and under it the channel strip: one 36 px chip per live match ("Kabaddi 21–18", `ink2`; the one on the card `ink3` with paper text). It shows every live score at once, marks the pager's position, and a tap brings that match to the card.
    - **No-teams fixtures:** the stage name in `displayM`.
    - **Nothing live:** "Next on URJA": the photo, teams in `displayM`, "Starts in 01:58:12" (mono, clay), "Starts soon" under 5 minutes, and "Make your call" if the fixture is predictable.
    - **No fixtures at all:** the era photos crossfade (6 s each) with "The URJA 2027 schedule appears here as soon as it's published."
    - **Tap:** `MatchPage`, with all live fixtures as the channel list.
-3. **Your call (y 363, 358×112, `ink2`).** The next open predictable fixture that the user hasn't picked.
-   - Row 1: "Football · Semifinal" (`bodyS`) with "Locks in 01:58:12" (mono, indigo) on the right.
+3. **Your call (358×124, `ink2`).** The next open predictable fixture that the user hasn't picked.
+   - Row 1: "Who wins?" (`title`) over "Football · Semifinal" (`bodyS`), with "Locks in 01:58:12" (mono, indigo) on the right. The question is the heading; the buttons are its answers.
    - Row 2: two team buttons, 171×56, `ink3`, `displayS`.
    - **Tap a team:** it saves immediately. The strip grows to 176 on `sheet` to show the margin chips 1 2 3 4+ (76×48), plus "Falcons to win · Saved" with "Undo" (5 s), then "Clear pick".
    - **Signed out:** the team shows pending (indigo at 30%) and the gate opens.
    - Hidden when nothing is open.
-4. **Up next.** Title plus "Full schedule" (it goes to Live at now), then three `FixtureRow`s.
+4. **Up next.** Title plus "Full schedule" (it goes to Live at now), then the next three `FixtureRow`s in schedule order (only the fixture on the Next-on-URJA card is skipped), with a quiet day label ("Today", "Tomorrow") whenever they span more than one day.
 5. **Sports.** 11 tiles, 124×168: photo or typographic cover, the name in `displayS`, and an era band cycling clay → indigo → blue → gold. Tap opens `SportSheet`.
 6. **URJA '26.** A 160-tall strip of `-sm` photos at their natural aspect. Tap opens `PhotoViewer` (swipe between photos, drag down to close).
 
 ### 6.3 Live (blue), M2
 
-**Fixed header.**
-- "Live" in `displayXL`, with "Updated 0:12" (mono, muted) and a refresh button (48).
-- A filter bar, 48 tall: "All" plus the sports that have fixtures. The selected chip is paper text with a 2 px blue underline that slides on `glide`; the others are `muted`.
+**Collapsing header.**
+- "Live" in `displayXL`, with "Updated 0:12" (mono, muted) and a refresh button (48). This row slides away 1:1 with the first 64 px of scroll in either direction.
+- A filter bar, 48 tall, pinned under the top inset: "All" plus the sports that have fixtures. The selected chip is paper text with a 2 px blue underline that slides on `glide`; the others are `muted`. The list fades into ink under it.
+- A blue "Now" capsule widens into the end of the filter bar whenever now is out of view. It never sits over the list.
 
 **List: `CustomScrollView(center: nowKey)`.**
 - **Above the anchor** (it grows upward): earlier days and today's earlier results, in time order. They are never hidden behind a mode.
-- **At the anchor:** "On air now". Each live fixture is a 358×128 card with:
+- **At the anchor:** "On air now". Each live fixture is a 358×128 `ink2` card (no photo) with:
   - a rose top line;
   - the teams in `displayS`;
   - the score in `scoreL`;
@@ -396,7 +411,9 @@ On a fast network this totals about 4.5 s. After 100%, a tap anywhere skips stra
 - **Open and re-tap** both animate to offset 0, which is now.
 
 **`FixtureRow`** (shared, from F; 72 tall).
-- A 64-wide mono time column, the title in `displayS` (teams, or the stage), and the meta line "Sport · stage · venue".
+- A 64-wide mono time column, the title in `displayS` (teams, or the stage) with the trailing element on its line, and under both the meta line "Sport · stage · venue" at the full row width (so the venue is never the part that truncates).
+- A scheduled fixture past its start leads the meta with "Awaiting kick-off" and mutes its time.
+- Countdowns everywhere use one format (`Fmt.countdown`): "01:58:12", "58:12" under an hour, "1d 03:49:05" from a day out.
 - The trailing element by state:
 
   | State | Trailing |
@@ -409,7 +426,8 @@ On a fast network this totals about 4.5 s. After 100%, a tap anywhere skips stra
 
 **Empty states:**
 - an empty filter: "No kabaddi fixtures yet";
-- nothing published: the Home empty line.
+- nothing published: an `ink2` card, "Nothing scheduled yet", the Home empty line and "Check again";
+- couldn't load: the same card with "Retry"; offline, the card has no button (the `OfflineNotice` owns Retry).
 
 ### 6.4 MatchPage, M2
 
@@ -427,7 +445,7 @@ On a fast network this totals about 4.5 s. After 100%, a tap anywhere skips stra
    - The names in `displayM` (two lines at most) at either side, with the score centred in `scoreXL` (Hero, odometer).
    - The status line:
      - "Live · 32′" (rose);
-     - "Starts 18:30 · in 1:52:10" (mono);
+     - "Starts 18:30 · in 01:52:10" (mono);
      - "Starts soon";
      - "Awaiting kick-off" (scheduled, past `startsAt`);
      - "Final";
@@ -441,7 +459,7 @@ On a fast network this totals about 4.5 s. After 100%, a tap anywhere skips stra
    - the running score in `scoreS`;
    - the time in mono.
 
-   Empty: "Score updates appear here as they happen." Cancelled fixtures have no timeline.
+   Empty: "Score updates appear here as they happen." Cancelled fixtures have no timeline. A scheduled fixture shows an `ink2` details card instead (When, Where, Sport, Stage) and "The live score and every score update appear here once it starts."
 5. **Call bar.** Pinned above the inset, 88 tall, `ink2`, predictable fixtures only. It hosts `PickPanel(fixtureId, compact: true)`:
 
    | State | Content |
@@ -466,7 +484,7 @@ On a fast network this totals about 4.5 s. After 100%, a tap anywhere skips stra
 
 1. **Header.** "Predict" in `displayXL`, with the gold `Odometer` total (`scoreM`, "pts") on the right. Tap opens `PointsHistorySheet`.
 2. **Rules line** (`bodyS` muted): "Winner +10 · Exact margin +15 · Picks lock at kick-off", with a "How scoring works" button that opens `RulesSheet`.
-3. **Open: `FaceOffCard` pager** (viewportFraction .9; 342×424; Semantics "Card 1 of 5").
+3. **Open: `FaceOffCard` pager** (viewportFraction .9; 342×424, shrinking to 324 when the space above the dock is shorter: the surface gives way, the controls keep their size; Semantics "Card 1 of 5").
 
    | Part | Height | Content |
    |---|---|---|
@@ -475,7 +493,14 @@ On a fast network this totals about 4.5 s. After 100%, a tap anywhere skips stra
    | Slip | 104 | `print` paper with 9 px side notches; "By how much?" (`label`, `printInk`); chips 1 2 3 4+ (72×56, `scoreS`; selected: `printInk` fill) |
    | Footer | 44 | "Sending…" (after 300 ms), "Saved" ✓icon, "Undo" (5 s), "Clear pick", or "Locked" |
 
-   - **Half surface:** turf stripes (24 px) with a chalk halfway line for football, cricket and hockey. Every other sport gets `ink2` with an indigo 10% radial and a `line` halfway line.
+   - **Half surface:** every sport plays on its own top-down field, to real proportions, mirrored about the halfway line, in chalk markings under a floodlight gradient and vignette (`surfaces.dart`):
+     - football, cricket, hockey: turf (24 px mowing stripes; hockey is flat astro). Football has boxes and the centre circle; cricket the pitch strip, creases, 30-yard circle and rope; hockey the 23 m lines and shooting circles.
+     - kabaddi: a limed earth court with the midline, baulk, bonus and lobby lines.
+     - basketball: hardwood planks, clay-tinted keys and centre circle, three-point arcs.
+     - volleyball, tennis, badminton, table tennis: their courts (or the table), with the net and posts on the halfway line.
+     - chess: an 8×8 board; athletics: tartan lanes with the finish as the halfway line; shooting: a target in each half.
+     - An unknown sport falls back to `ink2` with an indigo 10% radial and a `line` halfway line. Green appears only as grass.
+     - A flooded (picked) half keeps its markings, drawn in ink at about 11%.
    - **Names** are solid paper `displayL`, two lines at most, autoscaling down to 28. "vs" sits in a 44 px ink disc, in `serif`.
    - **Interactions:**
      - Tap a half or a margin: it saves (there is no Save button).
@@ -563,6 +588,7 @@ Behaviour:
   - On success: the toast "Registered for Chess".
 - **`PointsHistorySheet`:** "+25 · Strikers vs Royals · winner and margin · Yesterday 18:40".
 - **`SettingsSheet`:**
+  - Appearance (System / Light / Dark);
   - Motion (System / Reduced / Full);
   - Haptics;
   - Replay intro;
@@ -573,6 +599,28 @@ Behaviour:
 **Taps:**
 - pass: 2 (Profile → Show pass), or 1 long-press;
 - register: 3 from Home (tile → Register → Confirm).
+
+### 6.6.1 Leaderboard views, merch shop and college teams (added 2026-12-02)
+
+- **Leaderboard** (`features/predict/leaderboard_page.dart`) has three views under one `USegmented` control
+  (`ui/segmented.dart`):
+  - **Fans:** people ranked by points earned. Redeeming in the shop never costs a place. An "Everyone / My college"
+    chip pair appears when the account has a college.
+  - **Colleges:** colleges ranked by their fans' points (`GET /v1/leaderboard/colleges`).
+  - **Standings:** colleges ranked by final results between college teams (`GET /v1/standings`: win 3, draw 1), with
+    sport chips. The columns are P W D L Pts.
+- **Merch shop** (`features/profile/shop_page.dart`, `Routes.openShop`, opened from the Profile points card):
+  - It works in points only. The words price, pay, buy, cart and checkout, and any currency, never appear (test:
+    `shop_test.dart`).
+  - The balance card shows the spendable balance and what was earned and redeemed.
+  - A two-column grid of items in era colours. Each card shows one state: Redeem, N more to go, stamp card progress,
+    Reserved (Cancel), Collected or All gone. Sample items carry a "Sample" badge.
+  - Redeem asks once in a sheet, then reserves the item. It is collected at the merch desk when a volunteer scans the
+    pass (`POST /v1/volunteer/handover`).
+- **College teams:**
+  - A team registration carries a college (a new field on the register sheet).
+  - When organisers confirm the registration, it becomes a team. Organisers can also add teams directly.
+  - Fixtures link to teams. The match page shows each side's college under its name.
 
 ### 6.7 Sign-in gate and dev sign-in, F
 
@@ -923,7 +971,7 @@ flutter build web --release --no-web-resources-cdn --dart-define=URJA_API=http:/
 ### M3: Predictions and Leaderboard (§6.5)
 
 **Checklist:**
-- `FaceOffCard` (turf only for field sports);
+- `FaceOffCard` (a surface per sport; turf only for field sports);
 - `PickPanel` and `PickSheet`;
 - locked and results rows;
 - the shutter;

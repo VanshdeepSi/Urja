@@ -123,7 +123,7 @@ class _ContactSheetState extends State<ContactSheet> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Row(children: [
-                      const Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
+                      Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
                       const SizedBox(width: 8),
                       Expanded(child: Text(_error!, style: T.bodyS)),
                     ]),
@@ -175,9 +175,9 @@ class _ContactSheetState extends State<ContactSheet> {
         Container(
           height: 52,
           padding: const EdgeInsets.only(left: 14, right: 4),
-          decoration: const ShapeDecoration(color: C.ink2, shape: R.chipShape),
+          decoration: ShapeDecoration(color: C.ink2, shape: R.chipShape),
           child: Row(children: [
-            const Icon(Icons.alternate_email_rounded, size: 20, color: C.muted),
+            Icon(Icons.alternate_email_rounded, size: 20, color: C.muted),
             const SizedBox(width: 10),
             Expanded(child: Text(Fmt.maskEmail(account), style: T.body)),
             UButton.text('Use another', color: C.muted, onPressed: () => setState(() => _otherEmail = true)),
@@ -269,7 +269,7 @@ class _Input extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 6, left: 2),
           child: Row(children: [
-            const Icon(Icons.error_outline_rounded, size: 16, color: C.clay),
+            Icon(Icons.error_outline_rounded, size: 16, color: C.clay),
             const SizedBox(width: 6),
             Expanded(child: Text(error!, style: T.bodyS)),
           ]),

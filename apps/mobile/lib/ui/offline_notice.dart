@@ -76,9 +76,9 @@ class _OfflineNoticeState extends State<OfflineNotice> with SingleTickerProvider
           child: Container(
             height: 48,
             padding: const EdgeInsets.only(left: 16, right: 4),
-            decoration: const ShapeDecoration(color: C.ink3, shape: R.tileShape),
+            decoration: ShapeDecoration(color: C.ink3, shape: R.tileShape),
             child: Row(children: [
-              const Icon(Icons.wifi_off_rounded, size: 20, color: C.clay),
+              Icon(Icons.wifi_off_rounded, size: 20, color: C.clay),
               const SizedBox(width: 10),
               Expanded(
                 child: EverySecond(builder: (context, now) {

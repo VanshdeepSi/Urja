@@ -43,15 +43,31 @@ enum Load { loading, ready, error }
 
 enum MotionPref { system, reduced, full }
 
+/// Settings → Appearance.
+enum ThemePref { system, light, dark }
+
 /// Settings → Motion and Haptics (persisted).
 class AppSettings extends ChangeNotifier {
   AppSettings(this._cache) {
     motion = MotionPref.values.firstWhere((m) => m.name == _cache?.getString(PrefKeys.motion), orElse: () => MotionPref.system);
+    theme = ThemePref.values.firstWhere((t) => t.name == _cache?.getString(PrefKeys.theme), orElse: () => ThemePref.system);
     haptics = _cache?.getBool(PrefKeys.haptics) ?? true;
     Haptics.enabled = haptics;
   }
   final Cache? _cache;
   late MotionPref motion;
+  late ThemePref theme;
+  /// QA override (?theme=light|dark); not persisted.
+  ThemePref? forceTheme;
+
+  /// Whether the dark theme applies, given the phone's own setting.
+  bool darkFor(bool platformDark) => switch (forceTheme ?? theme) { ThemePref.system => platformDark, ThemePref.light => false, ThemePref.dark => true };
+
+  void setTheme(ThemePref t) {
+    theme = t;
+    _cache?.setString(PrefKeys.theme, t.name);
+    notifyListeners();
+  }
   late bool haptics;
   /// QA override (?motion=reduced); not persisted.
   bool forceReduced = false;
@@ -476,8 +492,8 @@ class AppStore {
   }
 
   // ---- registrations ----
-  Future<Registration> register(String sportId, {String? teamName, List<Member> members = const []}) async {
-    final r = await api.register(sportId, teamName: teamName, members: members);
+  Future<Registration> register(String sportId, {String? teamName, String? college, List<Member> members = const []}) async {
+    final r = await api.register(sportId, teamName: teamName, college: college, members: members);
     _regsTouched = ++_mutations;
     final m = me.value;
     if (m != null) me.value = m.copyWith(registrations: [for (final x in m.registrations) if (x.sportId != sportId) x, r]);

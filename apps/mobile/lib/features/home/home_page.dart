@@ -206,9 +206,10 @@ class _TopBar extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(Sp.gutter, top, Sp.gutter - 4, 8),
       child: SizedBox(
         height: L.topBar,
-        child: Row(children: [
-          const UrjaWordmark(size: 22),
-          const Spacer(),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          // the lockup gives way before the account control on a narrow screen at large text
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: UrjaWordmark(size: 22))),
+          const SizedBox(width: 12),
           const _Account(),
         ]),
       ),
@@ -258,7 +259,7 @@ class _Avatar extends StatelessWidget {
         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: C.gold, width: 2)),
         child: Container(
           alignment: Alignment.center,
-          decoration: const BoxDecoration(shape: BoxShape.circle, color: C.ink3),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: C.ink3),
           child: Text(Fmt.initials(name), textScaler: TextScaler.noScaling, style: T.captionStrong.copyWith(color: C.paper, height: 1)),
         ),
       );

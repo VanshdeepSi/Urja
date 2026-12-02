@@ -13,6 +13,7 @@ import '../../core/haptics.dart';
 import '../../core/tokens.dart';
 import '../../core/type.dart';
 import '../../ui/urja_mark.dart';
+import '../../ui/brand.dart';
 
 /// Tilts of the inked stamps, AADI → VIJAY (degrees).
 const stampTilts = [-9.0, 6.0, -4.0, 11.0];
@@ -164,7 +165,7 @@ class StampRow extends StatelessWidget {
 /// Paints one slot: the dashed ring, and (when inked) the era's rubber stamp. [moment] (0..1, −1 = none) animates the
 /// drop, the radial ink bleed and the flecks.
 class StampPainter extends CustomPainter {
-  StampPainter({required this.era, required this.ink, this.moment = -1, this.reduced = false, this.dashColor});
+  StampPainter({required this.era, required this.ink, this.moment = -1, this.reduced = false, this.dashColor}) : super(repaint: Brand.ready);
   final Era era;
   /// 1 = inked, 0 = an empty dashed slot.
   final double ink;
@@ -261,14 +262,16 @@ class StampPainter extends CustomPainter {
       final dir = Offset(math.cos(a), math.sin(a));
       canvas.drawLine(c + dir * (r - 7.5), c + dir * (r - 4.4), stroke..strokeWidth = 1.4);
     }
-    // the URJA bars, centred
+    // the URJA logo, centred (the three bars until the image has loaded)
     final m = r * .95; // mark size
-    canvas.save();
-    canvas.translate(c.dx - m / 2, c.dy - m / 2 - .5);
-    for (final bar in urjaBars(m / 32)) {
-      canvas.drawPath(bar, Paint()..color = col);
+    if (!Brand.paintSilhouette(canvas, Offset(c.dx, c.dy - .5), r * 1.36, col)) {
+      canvas.save();
+      canvas.translate(c.dx - m / 2, c.dy - m / 2 - .5);
+      for (final bar in urjaBars(m / 32)) {
+        canvas.drawPath(bar, Paint()..color = col);
+      }
+      canvas.restore();
     }
-    canvas.restore();
     // ink speckle: tiny knock-outs where the rubber didn't take
     final rnd = math.Random(era.index * 31 + 11);
     final knock = Paint()..blendMode = BlendMode.dstOut;
@@ -326,7 +329,7 @@ class PointsPop extends StatelessWidget {
             // a gold capsule with ink text (gold text on print paper would be too faint)
             child: Container(
               padding: const EdgeInsets.fromLTRB(10, 5, 10, 4),
-              decoration: const ShapeDecoration(color: C.gold, shape: StadiumBorder()),
+              decoration: ShapeDecoration(color: C.gold, shape: StadiumBorder()),
               child: FixedText(text, style: T.scoreS.copyWith(color: C.ink)),
             ),
           ),

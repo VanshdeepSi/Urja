@@ -151,13 +151,13 @@ class _SportTile extends StatelessWidget {
                   right: 10,
                   bottom: 12,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    FixedText(sport.name, style: T.displayS, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    FixedText(sport.name, style: TD.displayS, maxLines: 2, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 3),
                     Row(children: [
-                      if (registered) ...[const Icon(Icons.check_circle_rounded, size: 14, color: C.gold), const SizedBox(width: 4)],
+                      if (registered) ...[Icon(Icons.check_circle_rounded, size: 14, color: C.gold), const SizedBox(width: 4)],
                       Flexible(
                         child: Text(line, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: T.caption.copyWith(color: registered ? C.gold : C.paper.withValues(alpha: .74))),
+                            style: TD.caption.copyWith(color: registered ? D.gold : D.paper.withValues(alpha: .74))),
                       ),
                     ]),
                   ]),

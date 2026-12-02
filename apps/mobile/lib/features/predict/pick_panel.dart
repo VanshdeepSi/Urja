@@ -75,10 +75,10 @@ class PickPanel extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({required this.lead, this.tail, this.tailColor = C.muted});
+  const _Line({required this.lead, this.tail, this.tailColor});
   final String lead;
   final String? tail;
-  final Color tailColor;
+  final Color? tailColor;
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 48,
@@ -92,7 +92,7 @@ class _Line extends StatelessWidget {
                 if (tail != null)
                   TextSpan(
                     text: ' · $tail',
-                    style: T.body.copyWith(color: tailColor),
+                    style: T.body.copyWith(color: tailColor ?? C.muted),
                   ),
               ],
             ),
@@ -187,7 +187,7 @@ class _Open extends StatelessWidget {
                     child: Row(
                       key: ValueKey(status),
                       children: [
-                        if (s.saved && side != null && !s.sending) ...[const Icon(Icons.check_rounded, size: 16, color: C.indigo), const SizedBox(width: 4)],
+                        if (s.saved && side != null && !s.sending) ...[Icon(Icons.check_rounded, size: 16, color: C.indigo), const SizedBox(width: 4)],
                         Flexible(
                           child: Text(
                             status,
@@ -232,13 +232,13 @@ class _Open extends StatelessWidget {
                               height: 48,
                               padding: const EdgeInsets.symmetric(horizontal: 12),
                               alignment: Alignment.center,
-                              decoration: const ShapeDecoration(color: C.ink3, shape: R.buttonShape),
+                              decoration: ShapeDecoration(color: C.ink3, shape: R.buttonShape),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(s.margin == null ? 'Margin' : 'by ${s.margin}', style: T.label.copyWith(color: s.margin == null ? C.muted : C.paper)),
                                   const SizedBox(width: 2),
-                                  const Icon(Icons.expand_more_rounded, size: 18, color: C.muted),
+                                  Icon(Icons.expand_more_rounded, size: 18, color: C.muted),
                                 ],
                               ),
                             ),
@@ -314,7 +314,7 @@ class _TeamButtonState extends State<_TeamButton> with SingleTickerProviderState
             return Stack(
               fit: StackFit.expand,
               children: [
-                const ColoredBox(color: C.ink3),
+                ColoredBox(color: C.ink3),
                 // floods from the halfway side (home: right edge; away: left edge)
                 FractionallySizedBox(
                   alignment: widget.side == Side.home ? Alignment.centerRight : Alignment.centerLeft,

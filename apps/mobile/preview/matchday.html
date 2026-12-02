@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>URJA 2027 · Scoreboard &amp; festival pass</title>
+<style>
+@font-face{font-family:Barlow;src:url(../assets/fonts/BarlowCondensed-800.ttf)}
+@font-face{font-family:Archivo;src:url(../assets/fonts/ArchivoBlack.ttf)}
+@font-face{font-family:DM;src:url(../assets/fonts/DMSans.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#10101a;color:#f6efe1;font:15px DM,system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:clamp(24px,6vw,72px) 16px}
+h1,h2,.team,.ticket h3,.stub{font-family:Barlow,sans-serif}
+h1{font-size:clamp(42px,8vw,76px);line-height:.95;margin:0 0 16px}
+h2{font-size:25px;margin:0 0 12px}
+p{margin:0}
+.layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:40px;align-items:start}
+.panel{background:#191a24;border:1px solid #655345;border-top:3px solid #d9536a;border-bottom:3px double #9a7957;padding:16px 12px;text-align:center}
+.meta{color:#ded1bf;font-size:13px}
+.teams,.scores{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.teams{margin-top:16px}
+.team{font-size:24px;overflow-wrap:anywhere}
+.team::before{content:"";display:block;margin:0 auto 6px;width:18px;height:3px;background:#d9733b}
+.team:last-child::before{background:#5b9bf2}
+.scores{font:clamp(42px,8vw,64px) Archivo,sans-serif;line-height:1.15;font-variant-numeric:tabular-nums}
+.dash{font:24px Archivo;color:#b6a799}
+.status{margin-top:12px;color:#f18496;font-weight:700}
+.panel[data-offline] .status{color:#efc18b}
+button{margin-top:12px;min-height:44px;padding:0 12px;color:inherit;background:#232333;border:1px solid #79758a;border-radius:4px;font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #efc18b;outline-offset:3px}
+.ticket{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr);max-width:358px;min-height:231px;color:#30251d;background:#f3e8ce;border-radius:16px;overflow:hidden}
+.ticket::before,.ticket::after{content:"";position:absolute;z-index:2;width:18px;height:18px;left:47px;border-radius:50%;background:#10101a}
+.ticket::before{top:-9px}.ticket::after{bottom:-9px}
+.stub{display:grid;place-items:center;background:#e1caa4;border-right:1px dashed #806045;font-size:15px;letter-spacing:.12em}
+.stub span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.paper{margin:12px;padding:12px;border:3px double #ad8964;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.ticket h3{font-size:32px;line-height:1;margin:5px 0}
+.ticket small{font-weight:700;font-size:12px;letter-spacing:.12em;color:#7b4d30}
+.stamps{display:flex;gap:6px;flex-wrap:wrap}
+.stamps span{display:grid;place-items:center;width:38px;height:38px;border:1px dashed #806045;border-radius:50%;font:11px Barlow,sans-serif}
+.stamps .inked{color:#98441d;border:3px double currentColor;transform:rotate(-8deg)}
+.back{display:grid;place-content:center;text-align:center;gap:8px}
+[hidden]{display:none}
+@media(max-width:620px){.layout{grid-template-columns:1fr}.panel{max-width:400px}}
+</style>
+<main>
+  <h1>URJA match day</h1>
+  <p>Design preview with sample match and attendee data.</p>
+  <div class="layout">
+    <section aria-labelledby="score-heading">
+      <h2 id="score-heading">Live scoreboard</h2>
+      <div class="panel" id="score">
+        <div class="meta">Hockey · Semifinal</div>
+        <div class="teams"><span class="team">Falcons</span><span></span><span class="team">Titans</span></div>
+        <div class="scores"><span>2</span><span class="dash">–</span><span>1</span></div>
+        <p class="status" id="status" role="status">Live · 42′</p>
+      </div>
+      <button id="feed" type="button">Simulate connection loss</button>
+    </section>
+    <section aria-labelledby="pass-heading">
+      <h2 id="pass-heading">Printed festival pass</h2>
+      <div class="ticket">
+        <div class="stub"><span>URJA 2027 PASS</span></div>
+        <div class="paper" id="front">
+          <div><small>Festival pass</small><h3>Aanya Singh</h3><p>Thapar Institute</p></div>
+          <div class="stamps" aria-label="One of four era stamps collected"><span class="inked">AADI</span><span>VIRASAT</span><span>UDAAN</span><span>VIJAY</span></div>
+        </div>
+        <div class="paper back" id="back" hidden><small>Festival pass</small><p>Your entry QR appears here in the app.</p></div>
+      </div>
+      <button id="flip" type="button" aria-expanded="false" aria-controls="back">Show ticket back</button>
+    </section>
+  </div>
+</main>
+<script>
+const feed = document.querySelector('#feed');
+const score = document.querySelector('#score');
+feed.addEventListener('click', () => {
+  const offline = score.toggleAttribute('data-offline');
+  document.querySelector('#status').textContent = offline ? 'Offline · Last known score' : 'Live · 42′';
+  feed.textContent = offline ? 'Restore connection' : 'Simulate connection loss';
+});
+const flip = document.querySelector('#flip');
+const back = document.querySelector('#back');
+flip.addEventListener('click', () => {
+  const showBack = back.hidden;
+  back.hidden = !showBack;
+  document.querySelector('#front').hidden = showBack;
+  flip.setAttribute('aria-expanded', String(showBack));
+  flip.textContent = showBack ? 'Show ticket front' : 'Show ticket back';
+});
+</script>
+</html>
