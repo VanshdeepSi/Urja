@@ -2,13 +2,19 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 
-// Clean URLs for the inner pages (/events, /gallery …): they all render from site.html. The home page (/) keeps the 3D
+// Clean URLs for the inner pages (/sports, /gallery …): they all render from site.html. The home page (/) keeps the 3D
 // entry (index.html). Same rewrite in dev and in `vite preview`; a static host needs the equivalent rewrite rule.
-export const PAGES = ['events', 'schedule', 'map', 'gallery', 'faq', 'contact', 'register', 'privacy'] as const
-export const HOME_ROUTES = ['live', 'predictions', 'checkin', 'check-in', 'goodies', 'campus'] as const
-const rewrite: Connect.NextHandleFunction = (req, _res, next) => {
+export const PAGES = ['live', 'sports', 'schedule', 'map', 'gallery', 'faq', 'contact', 'login', 'privacy'] as const
+export const HOME_ROUTES = ['predictions', 'checkin', 'check-in', 'goodies', 'campus'] as const
+const rewrite: Connect.NextHandleFunction = (req, res, next) => {
   const path = (req.url ?? '').split('?')[0].replace(/\/$/, '')
-  const q = req.url!.includes('?') ? req.url!.slice(req.url!.indexOf('?')) : ''
+  const q = req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''
+  const redirect = path === '/events' ? '/sports' + q : path === '/register' ? '/login' : path === '/team' ? '/contact' : null
+  if (redirect) {
+    res.writeHead(301, { Location: redirect })
+    res.end()
+    return
+  }
   if ((PAGES as readonly string[]).includes(path.slice(1))) req.url = '/site.html' + q
   else if ((HOME_ROUTES as readonly string[]).includes(path.slice(1))) req.url = '/index.html' + q
   next()

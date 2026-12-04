@@ -73,7 +73,13 @@ export function Stage3D() {
     void assets.ready.then(() => { if (alive) setReady(true) })
     return () => { alive = false }
   }, [ready])
-  useEffect(() => { void loadClouds() }, [])
+  useEffect(() => {
+    let alive = true
+    void loadClouds().catch(() => {
+      if (alive) toFallback('the point-cloud assets could not load')
+    })
+    return () => { alive = false }
+  }, [])
   useEffect(() => () => {
     unwatch?.(); unwatch = null
     gfx.gl?.dispose()

@@ -86,66 +86,87 @@
   .spot__grp { grid-column: 1 / -1 }
 }
 
-/* ---- Expandable Live Scorebug Dock ---- */
+/* ---- Live scorebug: a frosted pill bottom-right (from the match desk on); opens a small card of shortcuts.
+   "Live" is a rose word, not a dot; the four shortcuts wear the four era colours. ---- */
 .dock {
   position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px));
   z-index: var(--z-header); display: grid; justify-items: end; gap: 10px; pointer-events: none;
+  animation: dock-in .5s var(--ease-tactile) both;
 }
+@keyframes dock-in { from { opacity: 0; transform: translateY(14px) } }
 .dock > * { pointer-events: auto }
+.dock__live { color: rgb(var(--c-rose)); font-family: var(--f-display); font-weight: 800; letter-spacing: .02em }
 .dock__pill {
-  display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px;
-  border: 1px solid var(--color-border); border-radius: var(--radius-pill);
-  background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-overlay);
-  font-family: var(--f-display); font-weight: 700; font-size: .92rem; letter-spacing: .04em; text-transform: uppercase;
-  transition: border-color 180ms var(--ease-tactile), transform 180ms var(--ease-tactile);
+  display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 8px 0 18px;
+  border: 0; border-radius: var(--radius-pill); color: var(--paper);
+  background: rgb(var(--ink-rgb) / .78); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: inset 0 0 0 1px rgb(var(--paper-rgb) / .14), 0 18px 40px -18px rgb(0 0 0 / .9);
+  font-family: var(--f-display); font-weight: 700; font-size: 1rem; letter-spacing: .02em;
+  transition: transform .35s var(--ease-tactile), box-shadow .2s;
 }
-.dock__pill:hover { border-color: var(--color-accent); transform: translateY(-2px) }
+.dock__pill:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgb(var(--paper-rgb) / .3), 0 22px 44px -18px rgb(0 0 0 / .9) }
 .dock__pill:active { transform: scale(.97) }
-.dock__pill-sep { color: var(--color-text-muted) }
-.dock__pill-act { color: var(--color-accent) }
+.dock__pill:focus-visible, .dock__act:focus-visible, .dock__roar:focus-visible, .dock__min:focus-visible { outline: 2px solid rgb(var(--c-gold)); outline-offset: 3px }
+.dock__pill-txt b { font-family: var(--f-mark); font-weight: 400; font-size: 1.05rem; margin: 0 .3em; font-variant-numeric: tabular-nums }
+.dock__pill-txt i, .dock__nums i { font-style: normal; color: rgb(var(--c-rose)); padding: 0 .12em }
+.dock__pill-act {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 1rem;
+  background: linear-gradient(135deg, rgb(var(--c-clay)), rgb(var(--c-rose)) 45%, rgb(var(--c-indigo))); color: #fff;
+}
 
-.dock__dot {
-  width: 8px; height: 8px; border-radius: 50%; background: #E8743B; flex: none;
-}
 .dock__panel {
-  width: min(336px, calc(100vw - 32px)); padding: 16px; border-radius: var(--radius-lg);
-  background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: var(--shadow-overlay);
-  display: grid; gap: 12px;
+  width: min(340px, calc(100vw - 32px)); padding: 18px; border-radius: 22px; color: var(--paper);
+  background: rgb(var(--ink-rgb) / .95); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: inset 0 0 0 1px rgb(var(--paper-rgb) / .14), 0 30px 60px -24px rgb(0 0 0 / .9);
+  display: grid; gap: 12px; transform-origin: 100% 100%; animation: dock-open .4s var(--ease-tactile) both;
 }
+@keyframes dock-open { from { opacity: 0; transform: translateY(10px) scale(.96) } }
 .dock__top { display: flex; justify-content: space-between; align-items: center; gap: 8px }
-.dock__tag { display: inline-flex; align-items: center; gap: 8px; font-family: var(--f-mono); font-size: .75rem; text-transform: uppercase; color: var(--color-text-muted) }
+.dock__tag { display: inline-flex; align-items: baseline; gap: 8px; font-size: .9rem; color: var(--muted) }
 .dock__min {
-  min-height: 32px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
-  background: none; color: var(--color-text-muted); font-size: .75rem;
+  display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%;
+  background: rgb(var(--paper-rgb) / .08); color: var(--paper); font-size: 1.2rem; line-height: 1;
 }
-.dock__min:hover { color: var(--color-text); border-color: var(--color-text) }
-.dock__score {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  font-family: var(--f-display); font-weight: 800; font-size: 1.35rem; text-transform: uppercase;
-}
-.dock__score strong { font-family: var(--f-mark); font-size: 1.75rem; color: var(--color-accent); font-variant-numeric: tabular-nums }
-.dock__venue { font-size: .84rem; color: var(--color-text-muted); margin-top: -6px }
-.dock__links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+.dock__min:hover { background: rgb(var(--paper-rgb) / .16) }
+.dock__score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 10px }
+.dock__team { font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; text-transform: uppercase; letter-spacing: .02em }
+.dock__team--away { text-align: right }
+.dock__nums { font-family: var(--f-mark); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums }
+.dock__venue { font-size: .86rem; color: var(--muted); margin: -4px 0 0 }
+.dock__links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .dock__act {
-  min-height: 40px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
-  background: var(--color-surface-raised); color: var(--color-text);
-  font-family: var(--f-display); font-weight: 700; font-size: .88rem; letter-spacing: .04em; text-transform: uppercase;
-  transition: border-color 160ms var(--ease-tactile), background-color 160ms var(--ease-tactile), color 160ms var(--ease-tactile);
+  --c: var(--c-clay);
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 0 12px;
+  border: 0; border-radius: 14px; text-align: left; color: var(--paper);
+  background: rgb(var(--c) / .14); box-shadow: inset 3px 0 0 rgb(var(--c));
+  font-family: var(--f-display); font-weight: 700; font-size: .98rem; letter-spacing: .02em;
+  transition: background-color .2s, transform .3s var(--ease-tactile);
 }
-.dock__act:hover { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-contrast) }
+.dock__act--indigo { --c: var(--c-indigo) } .dock__act--blue { --c: var(--c-blue) } .dock__act--gold { --c: var(--c-gold) }
+.dock__act:hover { background: rgb(var(--c) / .28) }
+.dock__act:active { transform: scale(.97) }
+.dock__act-go { color: rgb(var(--c)); transition: transform .3s var(--ease-tactile) }
+.dock__act:hover .dock__act-go { transform: translateX(3px) }
 .dock__torch {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding-top: 10px; border-top: 1px solid var(--color-border);
+  padding-top: 12px; border-top: 1px solid rgb(var(--paper-rgb) / .1);
 }
 .dock__roar {
-  min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--radius-pill);
-  background: var(--color-accent); color: var(--color-accent-contrast);
-  font-family: var(--f-display); font-weight: 800; font-size: .88rem; letter-spacing: .05em; text-transform: uppercase;
-  transition: transform 180ms var(--ease-tactile), background-color 180ms var(--ease-tactile);
+  min-height: 42px; padding: 0 16px; border: 0; border-radius: var(--radius-pill); color: #fff;
+  background: linear-gradient(135deg, rgb(var(--c-clay)), rgb(var(--c-rose)) 45%, rgb(var(--c-indigo)));
+  font-family: var(--f-display); font-weight: 800; font-size: .98rem; letter-spacing: .03em;
+  transition: transform .3s var(--ease-tactile), filter .2s;
 }
-.dock__roar:hover { background: var(--color-text) }
-.dock__roar.is-spark { transform: scale(.94) }
-.dock__count { font-size: .78rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums }
+.dock__roar:hover { filter: brightness(1.08) }
+.dock__roar.is-spark { transform: scale(.92) }
+.dock__count { font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right }
+/* phone: a compact chip (Live 21–18 + the button), so it covers as little of the page as it can */
+@media (max-width: 767px) {
+  .dock__pill { min-height: 44px; font-size: .92rem; gap: 8px; padding: 0 6px 0 14px }
+  .dock__pill-team { display: none }
+  .dock__pill-txt b { margin: 0 }
+  .dock__pill-act { width: 32px; height: 32px }
+}
 
 @media (max-width: 767px) {
   .dock {
@@ -162,6 +183,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .spot[open] { animation: none }
+  .dock, .dock__panel { animation: none }
   .dock__pill, .dock__act, .dock__roar, .spot__go { transition: none }
   .slat-shutter { display: none }
 }

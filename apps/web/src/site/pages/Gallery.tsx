@@ -158,7 +158,7 @@ export default function Gallery() {
 
   return (
     <>
-      <PageHero eyebrow="Gallery · URJA ’26" title={['Relive', 'URJA ’26']} photos={[10, 16]}
+      <PageHero eyebrow="Gallery · URJA ’26" title={['Relive', 'URJA ’26']} photos={[25, 30]}
         lede="Floodlit nights, quiet chess rooms and everything between the first whistle and the last. The best of last year, while we build the next one.">
         <p className="gl-meta mono"><span>{GALLERY.length} frames</span><span>{sports.length} categories</span><span>Thapar Institute, Patiala</span></p>
       </PageHero>

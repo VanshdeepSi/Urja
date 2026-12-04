@@ -29,7 +29,6 @@ function Clip() {
   const slatEls = useRef<(HTMLSpanElement | null)[]>([])
   const setters = useRef<{ ry: (v: number) => void; op: (v: number) => void }[]>([])
   const [playing, setPlaying] = useState(false)
-  const [fallback, setFallback] = useState(false)
   const [poster, setPoster] = useState<string | undefined>(store.flags.preloaderDone ? LIVE.poster : undefined)
   const ctl = useRef({ userPaused: false, userPlayed: false, visible: false })
 
@@ -58,7 +57,7 @@ function Clip() {
       card.current.style.opacity = (reduced ? c : Math.min(1, c * 1.6)).toFixed(3)
       card.current.style.transform = reduced ? 'none' : `translate3d(0, ${((1 - c) * 28).toFixed(2)}px, 0)`
     }
-  }, 'top 76%')
+  }, 'center 62%')
 
   // playback: ≥ 50% visible, not paused by the user, not hidden; reduced motion waits for Play
   useEffect(() => {
@@ -77,24 +76,21 @@ function Clip() {
     }, { threshold: [0, .25, .5, .75, 1] })
     io.observe(f)
     const onPlay = () => setPlaying(true), onPause = () => setPlaying(false)
-    const onErr = () => { setFallback(true); setPlaying(false) }
     v.addEventListener('playing', onPlay)
     v.addEventListener('play', onPlay)
     v.addEventListener('pause', onPause)
     v.addEventListener('ended', onPause)
-    v.addEventListener('error', onErr)
     document.addEventListener('visibilitychange', sync)
     const offReady = on('ready', () => { setPoster(LIVE.poster); sync() })
     const mq = matchMedia('(prefers-reduced-motion: reduce)')
     mq.addEventListener('change', sync)
     const m5 = window.__urja && (window.__urja.m5 ??= {})
-    if (m5) m5.clip = () => ({ ...c, paused: v.paused, time: +v.currentTime.toFixed(2), ready: v.readyState, fallback })
+    if (m5) m5.clip = () => ({ ...c, paused: v.paused, time: +v.currentTime.toFixed(2), ready: v.readyState })
     return () => {
       io.disconnect(); offReady(); mq.removeEventListener('change', sync)
       document.removeEventListener('visibilitychange', sync)
       v.removeEventListener('playing', onPlay); v.removeEventListener('play', onPlay)
       v.removeEventListener('pause', onPause); v.removeEventListener('ended', onPause)
-      v.removeEventListener('error', onErr)
     }
   }, [])
 
@@ -110,25 +106,19 @@ function Clip() {
       <div className="clip__box">
         <div className="clip__frame" ref={frame}>
           <div className="clip__media" ref={media}>
-            <img className="clip__fallback" src="/gallery/urja26-10-lg.webp" width={1600} height={1067} alt="" decoding="async" loading="lazy" />
-            {!fallback && (
-              <video ref={video} className="clip__video" src={LIVE.clip} poster={poster} preload="none" muted playsInline loop
-                disablePictureInPicture onError={() => setFallback(true)}
-                aria-label="URJA ’26 campus highlight reel (silent)" />
-            )}
+            <video ref={video} className="clip__video" src={LIVE.clip} poster={poster} preload="none" muted playsInline loop
+              disablePictureInPicture aria-label="Sample clip: a kabaddi raid on an indoor court (silent, 11 seconds)" />
           </div>
           <div className="clip__slats" aria-hidden="true">
             {Array.from({ length: SLATS }, (_, j) => <span key={j} className="clip__slat" ref={el => { slatEls.current[j] = el }} />)}
           </div>
-          <p className="clip__tag" aria-hidden="true">{fallback ? 'URJA ’26 Archive · Still' : 'URJA ’26 Highlight'}</p>
+          <p className="clip__tag" aria-hidden="true">Sample clip · 0:11</p>
         </div>
-        {!fallback && (
-          <button type="button" className="clip__toggle" onClick={toggle}
-            aria-label={playing ? 'Pause highlight reel' : 'Play highlight reel'}>
-            <span className={'clip__icon' + (playing ? ' is-pause' : '')} aria-hidden="true"><i /><i /></span>
-            <span className="clip__toggle-t" aria-hidden="true">{playing ? 'Pause' : 'Play'}</span>
-          </button>
-        )}
+        <button type="button" className="clip__toggle" onClick={toggle}
+          aria-label={playing ? 'Pause the sample clip' : 'Play the sample clip'}>
+          <span className={'clip__icon' + (playing ? ' is-pause' : '')} aria-hidden="true"><i /><i /></span>
+          <span className="clip__toggle-t" aria-hidden="true">{playing ? 'Pause' : 'Play'}</span>
+        </button>
         <article className="live" ref={card} aria-label="Live match, sample data">
           <p className="live__head"><span className="live__dot" aria-hidden="true" />Live · Sample<span className="live__sport">Kabaddi</span></p>
           <p className="live__score">
@@ -139,6 +129,7 @@ function Clip() {
           <p className="live__venue">{LIVE.venue}</p>
         </article>
       </div>
+      <figcaption className="clip__cap">Silent sample clip · “Kabaddi-japan-2015-10-4” by Nesnad · CC BY-SA 4.0</figcaption>
     </figure>
   )
 }

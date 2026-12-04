@@ -1,7 +1,7 @@
 name: urja
-description: "A new Flutter project."
+description: "URJA 2027, the sports festival of Thapar Institute, Patiala: live scores, the schedule, predictions and your pass."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+2
 
 environment:
   sdk: ^3.14.0
@@ -13,7 +13,15 @@ dependencies:
   http: ^1.6.0
   material_ui: ^1.1.0
   qr_flutter: ^4.1.0
+  screen_brightness: ^2.1.12
   shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+
+dependency_overrides:
+  # The web Google plugin injects accounts.google.com/gsi/client on startup; the app signs in with Google on Android
+  # and iOS only, so web gets a no-op stand-in (Android/iOS implementations are unaffected).
+  google_sign_in_web:
+    path: tool/google_sign_in_web_noop
 
 dev_dependencies:
   flutter_test:
@@ -23,7 +31,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/brand/
     - assets/photos/
+    - assets/gallery/
   fonts:
     - family: Barlow
       fonts:
@@ -40,3 +50,7 @@ flutter:
     - family: PlexMono
       fonts:
         - asset: assets/fonts/PlexMono.ttf
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-Italic.ttf
+          style: italic

@@ -1,0 +1,6 @@
+/register /login 301
+/register/ /login 301
+/team /contact 301
+/team/ /contact 301
+/events /sports 301
+/events/ /sports 301

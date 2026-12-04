@@ -47,15 +47,11 @@
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-right: 4px;
   color: inherit; text-decoration: none; white-space: nowrap; flex: none;
 }
-.hdr__bar > .hdr__brand {
-  position: relative; width: 68px; height: 38px; padding-right: 0;
-}
-.hdr__bar > .hdr__brand .hdr__logo {
-  position: absolute; left: 0; top: 50%;
-  width: 560px; height: 315px; max-width: none; margin-top: -157.5px;
-  transform-origin: 0 50%; transform: scale(0.12063);
-  filter: brightness(1.04) drop-shadow(0 0 28px rgb(217 138 78 / .34)) drop-shadow(0 16px 36px rgb(0 0 0 / .72));
-  will-change: transform;
+.hdr__bar > .hdr__brand { padding-right: 0 }
+.hdr__bar .hdr__logo {
+  width: var(--header-logo-width); height: auto;
+  transform-origin: top left; pointer-events: none;
+  filter: brightness(1.04) drop-shadow(0 0 5px rgb(217 138 78 / .34)) drop-shadow(0 3px 6px rgb(0 0 0 / .72));
 }
 .hdr__logo { height: 34px; width: auto; display: block }
 .hdr__year {
@@ -95,12 +91,12 @@
 }
 .hdr__cta {
   display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px;
-  border-radius: var(--radius-pill) !important; text-decoration: none;
-  background: var(--accent); color: var(--ink); text-shadow: none;
+  border: 1px solid var(--paper); border-radius: var(--radius-pill); text-decoration: none;
+  background: var(--paper); color: var(--ink); text-shadow: none;
   font-family: var(--f-display); font-weight: 800; font-size: var(--fs-btn); letter-spacing: .07em; text-transform: uppercase;
   transition: background-color 200ms var(--ease-tactile), color 200ms var(--ease-tactile), transform 180ms var(--ease-tactile);
 }
-.hdr__cta:hover { background: var(--paper); color: var(--ink) }
+.hdr__cta:hover { background: var(--ink); color: var(--paper) }
 .hdr__cta:active { transform: scale(.97) }
 
 .hdr__ind {
@@ -145,8 +141,6 @@
 }
 @media (max-width: 767px) {
   .hdr::before { --fade: var(--hdr-scrim, 18px) }
-  .hdr__bar > .hdr__brand { width: 54px; height: 30px }
-  .hdr__bar > .hdr__brand .hdr__logo { transform: scale(0.09524) }
   .menu__top .hdr__brand .hdr__logo { height: 28px }
   .skip + .skip { left: var(--margin); top: calc(env(safe-area-inset-top, 0px) + 64px) }
 }

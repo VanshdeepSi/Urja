@@ -4,7 +4,8 @@ Website for URJA, the annual sports festival of Thapar Institute of Engineering 
 
 - `/` is the home page: an animated URJA loader, then a 3D journey through four eras of Indian sport (React Three Fiber),
   then the match desk, predictions, the fest stamp card and the record.
-- `/events`, `/gallery`, `/team`, `/faq`, `/contact` and `/register` are lightweight inner pages with no 3D.
+- `/live`, `/sports`, `/gallery`, `/faq`, `/contact` and `/login` are lightweight inner pages with no 3D.
+- Live Hub uses the public fixture feed and refreshes scores every 10 seconds. Set a fixture’s `streamUrl` through the existing organiser API to publish a stream. It embeds YouTube links and HTTPS HLS, MP4, and WebM streams. Other HTTPS links open on the provider’s site.
 
 ## Develop
 

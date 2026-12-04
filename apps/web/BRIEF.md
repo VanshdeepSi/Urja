@@ -19,10 +19,12 @@ There are four eras, or chapters. Reuse this copy.
 
 | # | Era | Subtitle | Line | Sports and markers | Original "marking" | Palette direction |
 |---|---|---|---|---|---|---|
-| 01 | **AADI** | The Origin | On clay courts and in open fields, skill took shape through wrestling, archery and games of strategy. | Kushti (wrestling in the akhara), Archery, Chaturanga (an ancestor of chess), Kalaripayattu | The circle of an akhara | Clay and ink: terracotta, warm paper, near-black ink |
-| 02 | **VIRASAT** | The Legacy | The games that passed from one generation to the next, from village courts to Olympic podiums. | Kabaddi (the raid and the tackle), Mallakhamb, Hockey | A divided kabaddi court | Indigo |
-| 03 | **UDAAN** | The Transformation | From the 1983 World Cup to Olympic gold. Follow the next chapter from the stands. | Cricket | The markings of a cricket pitch: 22 yards, creases, stumps | Stadium blue, floodlight |
-| 04 | **VIJAY** | The Future | The next generation is on the field. Back your pick, follow your team and collect your rewards. | Javelin, chess, predictions, points | The arc of a javelin's flight | A sharper green, from lime to emerald |
+| 01 | **AADI** | Era of Kings (the royal era) | Sports of the royal era: wrestling, archery, polo and chaturanga, played in the royal courts. | Kushti, Archery, Polo, Chaturanga | The circle of an akhara | Clay and ink: terracotta, warm paper, near-black ink |
+| 02 | **VIRASAT** | The Legacy · 1950–2000 | Post-independence legacy: hockey golds, Milkha Singh, P. T. Usha, the 1983 World Cup and our traditional sports. | Hockey, Athletics, Kabaddi, Mallakhamb | A divided kabaddi court | Indigo |
+| 03 | **UDAAN** | The Transformation · 2000 to today | India on the world stage: Bindra's gold, the IPL, the 2011 World Cup, Neeraj Chopra, Gukesh. | Cricket, Shooting, Javelin, Chess | The markings of a cricket pitch: 22 yards, creases, stumps | Stadium blue, floodlight |
+| 04 | **VIJAY** | The Future | The next generation of Indian champions and where Indian sport is heading. | Predictions, points, the javelin throw (Neeraj Chopra's 87.58 m is the mark to beat) | The arc of a javelin's flight | A sharper green, from lime to emerald |
+
+The era timeframes come from the organisers (2026-12-02). Each verified record belongs to the era of its year: hockey golds 1928–1956, K. D. Jadhav 1952 and the 1983 World Cup under VIRASAT; Neeraj Chopra's 87.58 m (Tokyo 2020) and the 2024 Chess Olympiad under UDAAN.
 
 The original concept had three signature ideas. Reinterpret each in real 3D rather than copying it.
 

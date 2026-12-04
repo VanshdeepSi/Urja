@@ -279,12 +279,14 @@ async function drawPassCard(
   g.translate(ox, oy)
   g.scale(s, s)
 
-  g.fillStyle = '#F1ECDC'
-  g.beginPath()
-  g.roundRect(0, 0, 1440, 840, 22)
-  g.fill()
-  g.fillStyle = '#E4DCC6'
-  g.fillRect(0, 0, 180, 840)
+  // the torn, aged paper stock (the same SVG the card on the page wears)
+  const stock = new Image()
+  stock.src = '/fest-paper.svg'
+  await stock.decode().catch(() => undefined)
+  if (stock.complete && stock.naturalWidth > 0) g.drawImage(stock, 0, 0, 1440, 840)
+  else { g.fillStyle = '#F0E3C6'; g.fillRect(0, 0, 1440, 840) }
+  g.strokeStyle = 'rgba(17,22,15,.3)'; g.setLineDash([3, 9]); g.lineWidth = 3
+  g.beginPath(); g.moveTo(180, 24); g.lineTo(180, 816); g.stroke(); g.setLineDash([])
 
   const logoImg = new Image()
   logoImg.src = '/images/urja27-official-logo.png'
@@ -371,12 +373,12 @@ async function renderStoryPng(name: string, stamps: boolean[], idp: string): Pro
   g.fillRect(0, 0, W, H)
 
   g.textAlign = 'center'
-  g.fillStyle = '#E58A55'
-  g.font = '500 24px "IBM Plex Mono"'
-  g.fillText('URJA 2027 · OFFICIAL FEST PASS', W / 2, 420)
   g.fillStyle = '#F3EADB'
-  g.font = '800 62px "Barlow Condensed"'
-  g.fillText('COLLECT ALL FOUR ERAS', W / 2, 500)
+  g.font = '800 84px "Barlow Condensed"'
+  g.fillText('COLLECT ALL FOUR.', W / 2, 470)
+  g.fillStyle = 'rgba(243,234,219,0.8)'
+  g.font = 'italic 400 44px "Instrument Serif"'
+  g.fillText('My URJA 2027 fest pass', W / 2, 536)
   g.textAlign = 'start'
 
   const cardW = 940, cardH = (840 / 1440) * cardW
@@ -391,8 +393,8 @@ async function renderStoryPng(name: string, stamps: boolean[], idp: string): Pro
   })
   g.textAlign = 'center'
   g.fillStyle = 'rgba(243,234,219,0.86)'
-  g.font = '500 26px "IBM Plex Mono"'
-  g.fillText('URJA 2027 · TIET PATIALA', W / 2, barY + 64)
+  g.font = 'italic 400 40px "Instrument Serif"'
+  g.fillText('Thapar Institute, Patiala', W / 2, barY + 70)
   g.textAlign = 'start'
 
   return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('toBlob'))), 'image/png'))

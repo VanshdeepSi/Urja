@@ -1,6 +1,5 @@
-// M1 · ChapterCopy (DESIGN.md §7 M1): per era the eyebrow "0N / 04 · {marking}", the h2, subtitle, sports, line, CTAs
-// and records. All four articles are stacked in the copy column, top-anchored, so eyebrows and h2s share one position
-// and the h2 letters morph in place as they flip on the wall's wave (flip.ts). Text blocks run out while
+// M1 · ChapterCopy (DESIGN.md §7 M1): the era title, subtitle, festival copy and calls to action.
+// All four articles share the same position in the copy column. Text blocks run out while
 // turnMean − k ∈ [0, .42] and in over [.58, 1] on `reveal` — exclusive windows, so two whole chapters never show.
 // AADI comes in on sDamped (.58–1) from the cover; VIJAY leaves on sDamped (4.05–4.45) with the scrim.
 // The column is sized to the copy slot's height budget by fit() at build (fonts ready, resize).
@@ -22,21 +21,17 @@ import { requestThrow, travelTo, rescueFocus } from './input'
 // The four articles share one top-anchored column (the h2 letters flip in place), starting at 48svh on desktop (VIJAY
 // top ≥ 48svh: the landing reserve above stays clear) and just under the inline rail on phone. The tallest article must
 // end at or above the copy slot's bottom (88svh desktop, 820 px at 390 × 844). The design type scale is vw-based, so on
-// short viewports fit() lowers one scale, --jr-fit, that shrinks the display type hardest (h2 ×f, subtitle .6 + .4f),
-// then the gaps (.45 + .55f) and, gently, the body and record text (.88 + .12f); see journey.css. The era title must
-// stay a display face: if the records only fit with f < FIT_REC, the records (lowest priority: all five facts are
-// listed again in the Record section) leave the stage visually and stay in the accessibility tree ('is-lean'), and the
-// scale is searched again down to FIT_MIN. Runs at build only (fonts ready, resize): a dozen forced layouts of this
-// subtree, never per frame.
+// short viewports fit() lowers --jr-fit, scaling titles, subtitles and gaps consistently across all four chapters.
+// It runs when fonts are ready and when the viewport resizes.
 // The floor: whatever the slot says, the copy never runs past 16 px above the stage layer's bottom. If even FIT_MIN
 // overshoots the slot, the column may use the slot's bottom margin down to that floor; only a column that would still
 // cross the floor (a landscape phone, 200% zoom or text) becomes 'is-scroll': it scrolls inside its own box (height =
 // floor − top), so every CTA stays reachable and focus scrolls it into view instead of leaving it clipped by the stage.
-const FIT_REC = 0.54, FIT_MIN = 0.42, FLOOR_PX = 20, FLOOR_SLACK = 8
+const FIT_MIN = 0.42, FLOOR_PX = 20, FLOOR_SLACK = 8
 function fit(col: HTMLElement) {
   const sticky = col.closest('.stage__sticky'), slot = sticky?.querySelector<HTMLElement>('.slot--copy')
   const arts = col.querySelectorAll<HTMLElement>('.jr-ch')
-  col.classList.remove('is-lean', 'is-scroll')
+  col.classList.remove('is-scroll')
   col.scrollTop = 0
   col.style.setProperty('--jr-fit', '1')
   if (!slot || !sticky || !arts.length) return
@@ -49,18 +44,13 @@ function fit(col: HTMLElement) {
     for (let i = 0; i < arts.length; i++) h = Math.max(h, arts[i].getBoundingClientRect().height)
     return h <= limit + 0.01
   }
-  /** The largest scale in [floor, 1] that fits (applied), or false if even the floor does not. */
-  const search = (floor: number) => {
-    if (fits(1)) return true
-    if (!fits(floor)) return false
-    let lo = floor, hi = 1
+  if (fits(1)) return
+  if (fits(FIT_MIN)) {
+    let lo = FIT_MIN, hi = 1
     for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m }
     fits(lo)
-    return true
+    return
   }
-  if (search(FIT_REC)) return
-  col.classList.add('is-lean')
-  if (search(FIT_MIN)) return
   // too short for the slot even at the smallest scale: keep FIT_MIN and use the bottom margin, down to the floor (a few
   // px of it may go before a column is worth scrolling: 8 px above the stage's edge still reads as a margin)
   if (fits(FIT_MIN, room + FLOOR_SLACK)) return
@@ -88,26 +78,14 @@ function Cta({ c, primary }: { c: Era['ctas'][number]; primary: boolean }) {
 }
 
 function Chapter({ e }: { e: Era }) {
-  const eyebrow = `0${e.n} // ${e.subtitle.toUpperCase()}`
   return (
     <article className="jr-ch" data-k={e.n} data-era={e.id} aria-labelledby={`jr-h-${e.id}`}>
-      <p className="jr-ch__eyebrow"><span className="jr-mask"><span className="jr-mask__in">{eyebrow}</span></span></p>
       <h2 className="jr-ch__title chapter-title" id={`jr-h-${e.id}`}><span className="jr-mask"><span className="jr-mask__in jr-ch__title-in">{e.name}</span></span></h2>
-      <div className="jr-ch__row">
-        <p className="jr-ch__sub"><span className="jr-mask"><span className="jr-mask__in">{e.subtitle}</span></span></p>
-        <ul className="jr-chips" aria-label="Sports">{e.sports.map(s => <li key={s}>{s}</li>)}</ul>
-      </div>
+      <p className="jr-ch__sub"><span className="jr-mask"><span className="jr-mask__in">{e.subtitle}<span className="jr-ch__years"> · {e.years}</span></span></span></p>
       <p className="jr-ch__line chapter-desc">{e.line}</p>
       {e.ctas.length > 0 && (
         <div className="jr-ch__ctas">{e.ctas.map((c, i) => <Cta key={c.label} c={c} primary={i === 0} />)}</div>
       )}
-      <ul className="jr-ch__records" aria-label="On the record">
-        {e.records.map(r => (
-          <li key={r.num} className="jr-rec">
-            <span className="jr-rec__num">{r.num}</span><span className="sr-only">: </span><span className="jr-rec__text">{r.text}</span>
-          </li>
-        ))}
-      </ul>
     </article>
   )
 }
@@ -133,14 +111,11 @@ export function ChapterCopy() {
         const line = art.querySelector<HTMLElement>('.jr-ch__line')
         const split = line ? SplitText.create(line, { type: 'lines', mask: 'lines', linesClass: 'jr-ln', aria: 'none' }) : null
         const items = new Reveal()
-        items.add(art.querySelector<HTMLElement>('.jr-ch__eyebrow .jr-mask__in'), MASK)
         items.add(art.querySelector<HTMLElement>('.jr-ch__title-in'), MASK)
         items.add(art.querySelector<HTMLElement>('.jr-ch__sub .jr-mask__in'), MASK)
-        art.querySelectorAll<HTMLElement>('.jr-chips li').forEach(li => items.add(li, FADE))
         split?.lines.forEach(l => items.add(l as HTMLElement, MASK))
         const ctrls = [...art.querySelectorAll<HTMLElement>('.jr-btn')]
         ctrls.forEach(b => items.add(b, FADE))
-        art.querySelectorAll<HTMLElement>('.jr-rec').forEach(r => items.add(r, FADE))
         chs.push({ k, art, items, split, ctrls, u: NaN, active: art.classList.contains('is-active'), op: NaN, shown: true })
       })
     }
@@ -154,7 +129,7 @@ export function ChapterCopy() {
       c.art.classList.toggle('is-active', on)
       for (const b of c.ctrls) b.tabIndex = on ? 0 : -1
       if (!on) rescueFocus(c.art) // never leave focus on a control that just went invisible
-      else { if (el.scrollTop) el.scrollTop = 0; syncEnd() } // 'is-scroll': each chapter arrives from its eyebrow
+      else { if (el.scrollTop) el.scrollTop = 0; syncEnd() } // Start each chapter at its title.
     }
 
     let lastOver = 0

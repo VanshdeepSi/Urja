@@ -4,7 +4,7 @@
    Layout: the stacked phone layout needs a narrow PORTRAIT viewport, @media (max-width: 767px) and (orientation:
    portrait) (layout.ts phoneLayout); a narrow landscape one (a landscape phone, 200% zoom) is side by side. The header,
    the sections and the tokens stay width-based. Short mode, @media (max-height: 560px) (landscape phones, short
-   windows): the copy runs to 16 px above the bottom (journey.css drops the chips and records from view there). */
+   windows): the copy runs to 16 px above the bottom. */
 .stage { position: relative; height: calc(4 * var(--u) + var(--vhpx)) }
 .stage__sticky { position: sticky; top: 0; height: 100svh; overflow: clip }
 .gl { position: fixed; inset: 0 0 auto 0; height: 100dvh; height: 100lvh; min-height: 100svh; z-index: var(--z-gl); pointer-events: none; background: #0B0908 }
@@ -110,7 +110,7 @@
 
 /* No-WebGL stage (Fallback.tsx): palette gradient + DOM "URJA"; CssWall / SvgMarking position themselves.
    Sky: the horizon peaks behind the wall (33svh desktop, 31svh phone) and eases down to ink by the top of the copy
-   column (48svh desktop, 49svh phone: the eyebrow, rail, chips and records sit on the darkest sky, so they keep
+   column (48svh desktop, 49svh phone: the copy sits on the darkest sky, so it keeps
    >= 4.5:1 on their worst pixel); the band is a soft glow centred on the wall, alpha <= .16, not a stripe behind the
    text.
    The word belongs to the cover only: it sinks 6svh as it fades and is gone by s ~ .55 (--cover), like the 3D
@@ -139,166 +139,4 @@
         color-mix(in srgb, rgb(var(--sky-h-rgb)) 22%, rgb(var(--ink-rgb))) 43svh, rgb(var(--ink-rgb)) 49svh);
   }
   .fallback__word { left: 50%; top: 30svh; font-size: 30vw }
-}
-
-/* ---- s = 0 TIET Kinetic Stadium Mosaic: speed-cut photo blades + mouse depth while keeping amber WebGL dusk alive ---- */
-.stage__sticky { --hx: 0; --hy: 0 }
-.hero-veil {
-  position: absolute;
-  left: 62%;
-  top: 56svh;
-  width: min(64vw, 680px);
-  height: 68svh;
-  translate: -50% -50%;
-  z-index: 0;
-  pointer-events: none;
-  opacity: calc(var(--cover) * var(--out));
-  background: radial-gradient(closest-side, rgb(11 9 8 / .98) 54%, rgb(11 9 8 / .84) 76%, transparent 100%);
-}
-.hero-arcs {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-  opacity: calc(var(--cover) * var(--out));
-}
-.hero-mosaic {
-  position: absolute;
-  right: var(--margin);
-  top: calc(var(--header) + 28px);
-  bottom: 9svh;
-  width: min(47vw, 680px);
-  z-index: 0;
-  pointer-events: none;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 12px;
-  perspective: 1200px;
-  opacity: calc(var(--cover) * var(--out));
-  will-change: opacity, transform;
-}
-.hero-mosaic__grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(8px, 1vw, 14px);
-  height: 100%;
-  align-items: center;
-  transform:
-    rotateY(calc(var(--hx, 0) * 4deg))
-    rotateX(calc(var(--hy, 0) * -2.5deg));
-}
-.hero-blade {
-  position: relative;
-  height: 78%;
-  overflow: hidden;
-  background: #14100E;
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-  box-shadow: inset 0 2px 0 rgb(var(--era-rgb) / .78);
-  transform-origin: right center;
-  opacity: clamp(0, (var(--cover) - 0.14) / 0.86, 1);
-  transform:
-    translate3d(
-      calc(var(--hx, 0) * var(--depth) * 10px),
-      calc((var(--idx) - 1.5) * 20px + var(--hy, 0) * var(--depth) * 8px + (1 - var(--cover)) * -44px),
-      0
-    )
-    scaleX(clamp(0, (var(--cover) - 0.12) / 0.88, 1));
-  transition: filter .25s ease-out;
-}
-.hero-blade--1 { height: 84% }
-.hero-blade--2 { height: 80% }
-.hero-blade--3 { height: 74% }
-.hero-blade img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  filter: saturate(.96) contrast(1.06) brightness(.84);
-  transition: transform .45s cubic-bezier(.22, 1, .36, 1), filter .3s;
-}
-.hero-blade::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to top, rgb(11 9 8 / .92) 0%, rgb(11 9 8 / .2) 42%, rgb(11 9 8 / .35) 100%),
-    linear-gradient(150deg, rgb(var(--era-rgb) / .22), transparent 55%);
-}
-.hero-blade__cap {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  z-index: 1;
-  font-family: var(--f-mono);
-  font-size: .75rem;
-  font-weight: 500;
-  letter-spacing: .1em;
-  color: rgb(243 234 219 / .88);
-}
-.hero-mosaic__base {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding-top: 8px;
-  border-top: 1px solid rgb(243 234 219 / .16);
-  font-family: var(--f-mono);
-  font-size: .75rem;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: rgb(243 234 219 / .66);
-}
-.stage__sticky[data-era='1'] .hero-blade[data-blade='1'],
-.stage__sticky[data-era='2'] .hero-blade[data-blade='2'],
-.stage__sticky[data-era='3'] .hero-blade[data-blade='3'],
-.stage__sticky[data-era='4'] .hero-blade[data-blade='4'] {
-  filter: brightness(1.18) saturate(1.12);
-  box-shadow: inset 0 3px 0 rgb(var(--era-rgb) / 1);
-}
-.stage__sticky[data-era='1'] .hero-blade[data-blade='1'] img,
-.stage__sticky[data-era='2'] .hero-blade[data-blade='2'] img,
-.stage__sticky[data-era='3'] .hero-blade[data-blade='3'] img,
-.stage__sticky[data-era='4'] .hero-blade[data-blade='4'] img {
-  transform: scale(1.06);
-}
-@media (max-width: 1024px) {
-  .hero-veil { left: 50%; top: 50svh; width: 88vw; height: 56svh }
-  .hero-mosaic {
-    left: var(--margin);
-    right: var(--margin);
-    width: auto;
-    top: calc(var(--header) + 20px);
-    bottom: 50svh;
-  }
-  .hero-blade {
-    height: 86%;
-    transform:
-      translate3d(0, calc((var(--idx) - 1.5) * 6px + (1 - var(--cover)) * -24px), 0)
-      scaleX(clamp(0, (var(--cover) - 0.12) / 0.88, 1));
-  }
-}
-@media (max-width: 767px) and (orientation: portrait) {
-  .hero-veil { left: 50%; top: 50svh; width: 92vw; height: 52svh }
-  .hero-mosaic {
-    left: var(--margin);
-    right: var(--margin);
-    width: auto;
-    top: calc(var(--header) + 18px);
-    bottom: 47svh;
-    gap: 8px;
-  }
-  .hero-blade {
-    height: 90%;
-    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
-    transform:
-      translate3d(0, calc((var(--idx) - 1.5) * 5px + (1 - var(--cover)) * -22px), 0)
-      scaleX(clamp(0, (var(--cover) - 0.12) / 0.88, 1));
-  }
-  .hero-blade__cap { font-size: .75rem; left: 8px; bottom: 8px }
-  .hero-mosaic__base { display: none }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-mosaic__grid, .hero-blade, .hero-blade img { transform: none; transition: none }
 }

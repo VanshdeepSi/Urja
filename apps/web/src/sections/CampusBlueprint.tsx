@@ -1,7 +1,4 @@
-// Spatially accurate dark-mode architectural SVG vector map of Thapar Institute (TIET) Patiala campus.
-// Strictly aligned to the real campus geometry: 4 perimeter gates, E-W & N-S spines, hostels, academic core,
-// and exact locations of Synthetic Track (Athletics + Football), OAT/COS (Chess, TT, Shooting), Cricket Field,
-// Fete Area (Cricket), Tennis Courts, and Sports Complex (Basketball, Volleyball, Indoor Hall [Badminton], Pool).
+// Diagram of the Thapar Institute (TIET) Patiala campus. Venue assignments should be checked on the ground before launch.
 import type { KeyboardEvent } from 'react'
 
 export type VenueId =
@@ -159,8 +156,8 @@ const SPORT_TO_VENUE: Record<string, VenueId> = {
   chess: 'oat',
 }
 
-export function venueForSport(sportId: string | null | undefined): VenueId {
-  return (sportId && SPORT_TO_VENUE[sportId]) || 'cricket'
+export function venueForSport(sportId: string | null | undefined): VenueId | null {
+  return (sportId && SPORT_TO_VENUE[sportId]) || null
 }
 
 export function CampusBlueprint({

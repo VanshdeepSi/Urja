@@ -1,4 +1,4 @@
-// M1 · CoverCopy: Official DAASTAN-E URJA'27 crest lockup, editorial hairline divider, mono kicker, CTA pills,
+// M1 · CoverCopy: Editorial hairline divider, mono kicker, CTA pills,
 // sequential power3.out entrance choreography, and scrub: 1 focus-pull exit (y + blur(10px) across 0.15 -> 0.60).
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
@@ -11,6 +11,7 @@ import { yOf } from '../core/layout'
 import { COVER } from '../core/content'
 import { travelToId } from '../chrome/Header'
 import { handleRouteClick } from '../chrome/routeTransition'
+import { LOGIN } from '../site/data'
 import { RUBBER_PX } from './flip'
 
 export function CoverCopy() {
@@ -79,6 +80,8 @@ export function CoverCopy() {
       if (activeNow !== lastActive) {
         lastActive = activeNow
         el.classList.toggle('is-off', !activeNow)
+        hint.classList.toggle('is-off', !activeNow)
+        el.inert = !activeNow
       }
 
       const ov = store.flags.reduced ? 0 : Math.round(store.stage.overshoot * 1e3) / 1e3
@@ -137,9 +140,7 @@ export function CoverCopy() {
   return (<>
     <h1 className="sr-only">URJA ’27 — Thapar Institute Annual Sports Festival</h1>
     <div ref={root} className="jr-cover" style={{ visibility: 'hidden' }}>
-      <div className="jr-cover__logo">
-        <div className="jr-cover__logo-slot" aria-hidden="true" />
-      </div>
+      <div className="jr-cover__logo-slot" aria-hidden="true" />
       <span className="jr-cover__rule" aria-hidden="true" />
       <div className="jr-cover__mid">
         <p className="jr-cover__eyebrow">THAPAR INSTITUTE, PATIALA · ANNUAL SPORTS FESTIVAL</p>
@@ -152,7 +153,7 @@ export function CoverCopy() {
             <span>Explore TIET grounds</span>
             <span className="jr-btn__arrow" aria-hidden="true">→</span>
           </a>
-          <a className="jr-btn" href="/register" onClick={handleRouteClick('/register')}>Enter URJA ’27</a>
+          <a className="jr-btn" href={LOGIN.href} onClick={handleRouteClick(LOGIN.href)}>Enter URJA ’27</a>
         </div>
       </div>
     </div>

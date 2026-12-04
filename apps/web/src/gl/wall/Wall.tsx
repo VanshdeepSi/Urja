@@ -59,6 +59,7 @@ export function Wall() {
   useFrame(state => {
     const sim = wallRt.sim, m = mesh.current
     if (!sim || !m) return
+    m.visible = store.stage.sHeld > 0.3
     const u = mat.uniforms
     // the camera in the wall's object space (the lean is a yaw about the origin), × slat width: side-face exposure
     const cam = state.camera as PerspectiveCamera, W = slatWidth(n), cl = Math.cos(wallRt.lean), sl = Math.sin(wallRt.lean)

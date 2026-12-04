@@ -3,7 +3,7 @@
 // inner marks crossfade at the ends of each step, railGlyphs.ts), and a digit-roll counter "02 / 04" on the UI spring. A thumb rides the track with
 // sDamped (scrubbed). Desktop: a column at x 1324–1368 on a dark glass plate; phone: an inline row above the copy.
 // Appears with AADI (sDamped .5 → .95) and leaves with the copy (--out). Reduced motion: no morph, roll or slide —
-// discrete states, shown only once the chapter layer is clear of the wall (flip.chapterLayerClear). If the rail hides
+// discrete states, shown from the halfway point between the cover and AADI. If the rail hides
 // while a stop has focus, focus goes to the wall slider. Transforms are 3D only while something moves.
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'

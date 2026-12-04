@@ -71,3 +71,33 @@ export function requireUser(min: Role = 'fan') {
     await next()
   }
 }
+
+/** The signed-in user when a valid bearer is present, else null (public routes that personalise, e.g. the leaderboard). */
+export async function optionalUser(c: Context<AppEnv>): Promise<SessionUser | null> {
+  const token = c.req.header('authorization')?.replace(/^Bearer\s+/i, '')
+  const claims = token ? await verifySession(token, c.env.SESSION_SECRET).catch(() => null) : null
+  if (!claims) return null
+  return (await c.env.DB.prepare('SELECT id, email, name, role FROM users WHERE id = ?').bind(claims.sub).first<SessionUser>()) ?? null
+}
+
+// ---- the signed QR pass ----
+// payload = `${userId}.${exp}` (unix seconds); sig = HMAC-SHA256(SESSION_SECRET + ':' + pass_secret, payload);
+// token = b64url(payload) + '.' + b64url(sig). The QR encodes `urja:pass:v1:<token>`.
+export async function passSign(userId: string, exp: number, key: string) {
+  const payload = `${userId}.${exp}`
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(key), enc.encode(payload))
+  return `${b64url(enc.encode(payload))}.${b64url(sig)}`
+}
+/** Verifies a pass token in constant time (crypto.subtle.verify). Returns the holder and expiry, or null if forged. */
+export async function passVerify(token: string, keyFor: (userId: string) => Promise<string | null>): Promise<{ userId: string; exp: number } | null> {
+  const [p, s] = token.split('.')
+  if (!p || !s) return null
+  let payload: string, sig: Uint8Array
+  try { payload = new TextDecoder().decode(unb64url(p)); sig = unb64url(s) } catch { return null }
+  const dot = payload.lastIndexOf('.')
+  const userId = payload.slice(0, dot), exp = Number(payload.slice(dot + 1))
+  if (dot <= 0 || !Number.isInteger(exp)) return null
+  const key = await keyFor(userId)
+  if (!key) return null
+  return (await crypto.subtle.verify('HMAC', await hmacKey(key), sig, enc.encode(payload))) ? { userId, exp } : null
+}

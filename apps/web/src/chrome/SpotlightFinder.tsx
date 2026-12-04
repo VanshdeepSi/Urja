@@ -1,7 +1,7 @@
 // Shared ⌘K Fest Spotlight (works on both Home and inner pages) + Expandable Live Campus Scorebug & Torch Roar Dock.
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ERAS, LIVE } from '../core/content'
-import { SPORTS, ALSO } from '../site/data'
+import { SPORTS, ALSO, LIVE_HUB, LOGIN, SPORTS_PAGE, sportHref } from '../site/data'
 import './chrome-widgets.css'
 
 export interface SpotlightItem {
@@ -20,7 +20,7 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
   }
 
   const hubs: SpotlightItem[] = [
-    { id: 'hub-live', group: 'Hubs', title: 'Live Match Desk & Kabaddi Feed', meta: 'Sample · Raiders 21–18 Bulls · Today fixtures', ...jump('match-desk', '/live') },
+    { id: 'hub-live', group: 'Hubs', title: 'Match Desk Demo', meta: 'Sample Kabaddi scores and fixtures', ...jump('match-desk', '/#match-desk') },
     { id: 'hub-predict', group: 'Hubs', title: 'Predictions & Venue Check-In', meta: 'Back winner (+10), venue check-in (+5)', ...jump('predict', '/predictions') },
     { id: 'hub-pass', group: 'Hubs', title: 'Fest Pass & Stamp Goodies', meta: 'Collect all 4 era stamps · Download pass PNG', ...jump('pass', '/goodies') },
     { id: 'hub-campus', group: 'Hubs', title: 'TIET Patiala Campus Arena', meta: 'Interactive campus grounds, courts & venues', ...jump('campus', '/campus') },
@@ -41,23 +41,24 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
       id: `sport-${s.id}`,
       group: 'Sports & Madness' as const,
       title: s.name,
-      meta: `${s.venue} · ${s.time} (URJA ’26)${s.madness.length ? ' · ' + s.madness.map(m => m.name).join(', ') : ''}`,
-      href: `/register?sport=${encodeURIComponent(s.id)}`,
+      meta: [s.kind, s.time ? `${s.venue} · ${s.time} (URJA ’26)` : s.venue, ...s.madness.map(m => m.name)].join(' · '),
+      href: sportHref(s.id),
     })),
     ...ALSO.map(a => ({
       id: `also-${a.id}`,
       group: 'Sports & Madness' as const,
       title: a.name,
       meta: a.blurb,
-      href: '/events',
+      href: '/gallery',
     })),
   ]
 
   const pages: SpotlightItem[] = [
-    { id: 'pg-events', group: 'Pages', title: 'Events & Day Schedule', meta: 'All 9 sports, full timeline & Mid Match Madness', href: '/events' },
+    { id: 'pg-sports', group: 'Pages', title: SPORTS_PAGE.label, meta: `${SPORTS.length} sports at URJA 2027`, href: SPORTS_PAGE.href },
     { id: 'pg-map', group: 'Pages', title: 'Campus Map · Architectural Blueprint', meta: 'Interactive TIET Patiala venue map & drawers', href: '/map' },
-    { id: 'pg-register', group: 'Pages', title: 'Register Your Interest', meta: '4-step TIET & guest pass builder', href: '/register' },
+    { id: 'pg-login', group: 'Pages', title: LOGIN.label, meta: 'URJA account · Google login', href: LOGIN.href },
     { id: 'pg-gallery', group: 'Pages', title: 'Photo Archive', meta: 'Filterable URJA ’26 justified gallery', href: '/gallery' },
+    { id: 'pg-live', group: 'Pages', title: LIVE_HUB.label, meta: 'Match streams and live scorecards', href: LIVE_HUB.href },
     { id: 'pg-faq', group: 'Pages', title: 'FAQs & Participant Guide', meta: 'Eligibility, travel, stay & rules', href: '/faq' },
     { id: 'pg-contact', group: 'Pages', title: 'Contact & Directions', meta: 'Thapar Institute, Patiala · Write to URJA', href: '/contact' },
   ]
@@ -220,33 +221,42 @@ export function ScorebugDock({
 
   if (!visible) return null
 
+  const links = [
+    { id: 'match-desk', label: 'Match desk', c: 'clay' },
+    { id: 'predict', label: 'Pick & check in', c: 'indigo' },
+    { id: 'pass', label: 'Fest pass', c: 'blue' },
+    { id: 'campus', label: 'Grounds', c: 'gold' },
+  ] as const
+
   return (
-    <aside className={'dock' + (expanded ? ' is-open' : '')} aria-label="Live festival scorebug">
+    <aside className={'dock' + (expanded ? ' is-open' : '')} aria-label="Live scores">
       {expanded && (
-        <div className="dock__panel">
+        <div className="dock__panel" id="dock-panel">
           <div className="dock__top">
-            <span className="dock__tag"><i className="dock__dot" aria-hidden="true" /> Live Sample · Kabaddi</span>
-            <button type="button" className="dock__min" onClick={() => setExpanded(false)} aria-label="Minimize scorebug">
-              Hide
+            <span className="dock__tag"><span className="dock__live">Live</span> Kabaddi · sample</span>
+            <button type="button" className="dock__min" onClick={() => setExpanded(false)} aria-label="Close live scores">
+              <span aria-hidden="true">×</span>
             </button>
           </div>
-          <div className="dock__score">
-            <span>{LIVE.home}</span>
-            <strong>{LIVE.score[0]}–{LIVE.score[1]}</strong>
-            <span>{LIVE.away}</span>
+          <div className="dock__score" aria-label={`${LIVE.home} ${LIVE.score[0]}, ${LIVE.away} ${LIVE.score[1]}`}>
+            <span className="dock__team">{LIVE.home}</span>
+            <span className="dock__nums" aria-hidden="true">{LIVE.score[0]}<i>–</i>{LIVE.score[1]}</span>
+            <span className="dock__team dock__team--away">{LIVE.away}</span>
           </div>
           <p className="dock__venue">{LIVE.venue} · Thapar Institute</p>
           <div className="dock__links">
-            <button type="button" className="dock__act" onClick={() => { setExpanded(false); onJump('match-desk') }}>Match Desk</button>
-            <button type="button" className="dock__act" onClick={() => { setExpanded(false); onJump('predict') }}>Pick &amp; Check-In</button>
-            <button type="button" className="dock__act" onClick={() => { setExpanded(false); onJump('pass') }}>Fest Pass</button>
-            <button type="button" className="dock__act" onClick={() => { setExpanded(false); onJump('campus') }}>Campus Grounds</button>
+            {links.map(l => (
+              <button key={l.id} type="button" className={'dock__act dock__act--' + l.c}
+                onClick={() => { setExpanded(false); onJump(l.id) }}>
+                {l.label}<span className="dock__act-go" aria-hidden="true">→</span>
+              </button>
+            ))}
           </div>
           <div className="dock__torch">
             <button type="button" className={'dock__roar' + (sparking ? ' is-spark' : '')} onClick={ignite}>
-              Ignite the Torch
+              Ignite the torch
             </button>
-            <span className="dock__count">{roars} {roars === 1 ? 'spark' : 'sparks'} · your device</span>
+            <span className="dock__count">{roars} {roars === 1 ? 'spark' : 'sparks'} on this device</span>
           </div>
         </div>
       )}
@@ -255,12 +265,14 @@ export function ScorebugDock({
         type="button"
         className="dock__pill"
         aria-expanded={expanded}
+        aria-controls="dock-panel"
         onClick={() => setExpanded(e => !e)}
       >
-        <span className="dock__dot" aria-hidden="true" />
-        <span className="dock__pill-txt">{LIVE.home} {LIVE.score[0]}–{LIVE.score[1]} {LIVE.away}</span>
-        <span className="dock__pill-sep" aria-hidden="true">·</span>
-        <span className="dock__pill-act">{expanded ? 'Close' : 'Live Hub'}</span>
+        <span className="dock__live">Live</span>
+        <span className="dock__pill-txt">
+          <span className="dock__pill-team">{LIVE.home}</span> <b>{LIVE.score[0]}<i>–</i>{LIVE.score[1]}</b> <span className="dock__pill-team">{LIVE.away}</span>
+        </span>
+        <span className="dock__pill-act" aria-hidden="true">{expanded ? '×' : '↑'}</span>
       </button>
     </aside>
   )

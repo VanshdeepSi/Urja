@@ -1,6 +1,7 @@
 // M5 · Header (DESIGN.md §7): Approved Concept 1 URJA logo, 1-click festival wayfinding,
 // ⌘K Fest Spotlight quick finder, Expandable Live Scorebug Dock, and <dialog> mobile menu.
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type SyntheticEvent } from 'react'
+import { handleRouteClick } from './routeTransition'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type SyntheticEvent } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { store } from '../core/store'
@@ -16,7 +17,9 @@ import { PALETTES } from '../core/palette'
 import { DomSpring } from '../sections/Odometer'
 import { UrjaLogo } from './UrjaLogo'
 import { SpotlightFinder, ScorebugDock } from './SpotlightFinder'
-import { handleRouteClick } from './routeTransition'
+import { ThemeSwitch } from './ThemeSwitch'
+import { LIVE_HUB, LOGIN, SPORTS_PAGE } from '../site/data'
+import { useSession } from '../site/auth'
 
 /** Fallback inline emblem (still used on stamp card canvas/SVG marks). */
 export function Mark({ className = '', title }: { className?: string; title?: string }) {
@@ -79,7 +82,6 @@ function focusTargetFor(id: string): HTMLElement | null {
 
 const OWN = new Set(['match-desk', 'campus', 'predict', 'pass', 'record', 'relive', 'credits'])
 const PATH_TARGET: Record<string, string> = {
-  '/live': 'match-desk',
   '/predictions': 'predict',
   '/checkin': 'predict',
   '/check-in': 'predict',
@@ -98,7 +100,8 @@ const NAV = [
 
 const PAGE_TABS: readonly { href: string; label: string; hash?: string; current?: boolean }[] = [
   { href: '#top', label: 'Home', hash: 'top', current: true },
-  { href: '/events', label: 'Events' },
+  LIVE_HUB,
+  SPORTS_PAGE,
   { href: '/map', label: 'Campus Map' },
   { href: '/gallery', label: 'Gallery' },
   { href: '/faq', label: 'FAQs' },
@@ -106,6 +109,7 @@ const PAGE_TABS: readonly { href: string; label: string; hash?: string; current?
 ]
 
 export function Header() {
+  const accountLabel = useSession() ? 'Account' : LOGIN.label
   const root = useRef<HTMLElement>(null)
   const nav = useRef<HTMLElement>(null)
   const ind = useRef<HTMLSpanElement>(null)
@@ -121,6 +125,49 @@ export function Header() {
   const [photos, setPhotos] = useState<string[] | null>(null)
   const menu = useRef<{ sp: DomSpring; lenisWasRunning: boolean; after: (() => void) | null } | null>(null)
 
+  useLayoutEffect(() => {
+    const brand = root.current?.querySelector<HTMLElement>('.hdr__bar > .hdr__brand')
+    const logo = brand?.querySelector<HTMLImageElement>('.hdr__logo')
+    const slot = document.querySelector<HTMLElement>('.jr-cover__logo-slot')
+    const cover = slot?.parentElement
+    const stage = slot?.closest<HTMLElement>('.stage__sticky')
+    if (!brand || !logo || !slot || !cover || !stage) return
+
+    let x = 0, y = 0, scale = 1, last = NaN
+    const update = () => {
+      const s = store.stage.sHeld
+      const progress = store.flags.reduced ? Number(s >= .3) : smootherstep(clamp01(s / .76))
+      if (progress === last) return
+      last = progress
+      const remaining = 1 - progress
+      logo.style.transform = remaining === 0 ? '' :
+        `translate3d(${x * remaining}px, ${y * remaining}px, 0) scale(${1 + (scale - 1) * remaining})`
+    }
+    const measure = () => {
+      // The link stays in the header, so its bounds are independent of the logo's transform.
+      const target = brand.getBoundingClientRect()
+      const source = slot.getBoundingClientRect()
+      x = source.left - target.left
+      y = source.top - stage.getBoundingClientRect().top - target.top
+      scale = source.width / target.width
+      last = NaN
+      update()
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(cover)
+    observer.observe(brand)
+    const offResize = on('resize', measure)
+    const offFrame = addSystem('dom', update, 'header-logo')
+    return () => {
+      observer.disconnect()
+      offResize()
+      offFrame()
+      logo.style.transform = ''
+    }
+  }, [])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -133,115 +180,7 @@ export function Header() {
   }, [])
 
   useEffect(() => {
-    const r = root.current
-    if (!r) return
-    const brandEl = r.querySelector<HTMLElement>('.hdr__bar > .hdr__brand')
-    const logoEl = brandEl?.querySelector<HTMLElement>('.hdr__logo') ?? null
-    if (!brandEl || !logoEl) return
-
     gsap.registerPlugin(ScrollTrigger)
-    let tl: gsap.core.Timeline | null = null
-    let alive = true
-
-    const calcMorph = () => {
-      const slot = document.querySelector<HTMLElement>('.jr-cover__logo-slot')
-      const br = brandEl.getBoundingClientRect()
-      if (!slot || br.width < 10) return { dx: 0, dy: 0, sStart: 0.12063, sEnd: Math.max(0.07, br.width / 560) }
-      const sr = slot.getBoundingClientRect()
-      if (sr.width < 10) return { dx: 0, dy: 0, sStart: 0.12063, sEnd: br.width / 560 }
-      return {
-        dx: sr.left - br.left,
-        dy: (sr.top + sr.height / 2) - (br.top + br.height / 2),
-        sStart: sr.width / 560,
-        sEnd: br.width / 560,
-      }
-    }
-
-    const setup = () => {
-      if (!alive) return
-      tl?.scrollTrigger?.kill()
-      tl?.kill()
-      tl = null
-
-      const stage = document.querySelector<HTMLElement>('.stage')
-      if (!stage) return
-
-      if (store.flags.reduced) {
-        const m = calcMorph()
-        gsap.set(brandEl, { opacity: 1, filter: 'blur(0px)' })
-        gsap.set(logoEl, { x: 0, y: 0, scale: m.sEnd, opacity: 1 })
-        return
-      }
-
-      const lowPower = !store.flags.webgl || store.quality.tier === 0
-      const init = calcMorph()
-      gsap.set(brandEl, { opacity: 1, filter: 'blur(0px)' })
-      gsap.set(logoEl, {
-        x: init.dx,
-        y: init.dy,
-        scale: init.sStart,
-        opacity: !store.flags.preloaderDone && window.scrollY < 40 ? 0 : 1,
-      })
-
-      tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: stage,
-          start: 'top top',
-          end: () => '+=' + Math.max(320, Math.round((yOf(1) || window.innerHeight) * 0.92)),
-          scrub: 1,
-          invalidateOnRefresh: true,
-        },
-      })
-
-      // 0.15 -> 0.60: Hero Logo elevates & focus-pulls out cleanly, then settles compactly into navbar for AADI+
-      tl.to(logoEl, {
-        x: () => calcMorph().dx,
-        y: () => calcMorph().dy - 54,
-        scale: () => calcMorph().sStart,
-        duration: 0.45,
-        ease: 'power2.inOut',
-        immediateRender: false,
-      }, 0.15)
-      tl.to(brandEl, lowPower ? {
-        opacity: 0,
-        duration: 0.45,
-        ease: 'power2.inOut',
-      } : {
-        opacity: 0,
-        filter: 'blur(10px)',
-        duration: 0.45,
-        ease: 'power2.inOut',
-      }, 0.15)
-      tl.set(logoEl, { x: 0, y: 0, scale: () => calcMorph().sEnd }, 0.64)
-      tl.to(brandEl, { opacity: 1, filter: 'blur(0px)', duration: 0.24, ease: 'power2.out' }, 0.68)
-      tl.set({}, {}, 1.0)
-      ScrollTrigger.refresh()
-    }
-
-    void assets.ready.then(() => document.fonts?.ready).then(() => {
-      if (alive) requestAnimationFrame(setup)
-    })
-    const offResize = on('resize', () => { if (alive) setup() })
-    const offReady = on('ready', () => {
-      if (!alive) return
-      ScrollTrigger.refresh()
-      gsap.fromTo(
-        logoEl,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.9, ease: 'power3.out', overwrite: 'auto' }
-      )
-    })
-
-    return () => {
-      alive = false
-      offResize()
-      offReady()
-      tl?.scrollTrigger?.kill()
-      tl?.kill()
-    }
-  }, [])
-
-  useEffect(() => {
     const tops = new Float64Array(NAV.length)
     let okTops = false, lastK = -1, lastDock = false
     const measure = () => {
@@ -452,6 +391,7 @@ export function Header() {
             <span className="hdr__ind" ref={ind} aria-hidden="true" hidden />
           </nav>
           <div className="hdr__actions">
+            <ThemeSwitch />
             <button
               type="button"
               className="hdr__spot"
@@ -462,8 +402,8 @@ export function Header() {
               <span className="hdr__spot-t">Search</span>
               <kbd className="hdr__kbd" aria-hidden="true">⌘K</kbd>
             </button>
-            <a className="hdr__cta" href="/register" onClick={handleRouteClick('/register')}>
-              <span className="roll-lbl"><span>Register</span><span aria-hidden="true">Register</span></span>
+            <a className="hdr__cta" href={LOGIN.href} onClick={handleRouteClick(LOGIN.href)}>
+              <span className="roll-lbl"><span>{accountLabel}</span><span aria-hidden="true">{accountLabel}</span></span>
             </a>
             <button ref={menuBtn} type="button" className="hdr__menu" aria-haspopup="dialog" aria-expanded={open}
               aria-controls="hdr-menu" onClick={openMenu}>
@@ -503,12 +443,13 @@ export function Header() {
           <nav aria-label="Pages">
             <ol className="menu__list">
               {[
-                { href: '/events', label: 'Events & Schedule' },
+                LIVE_HUB,
+                SPORTS_PAGE,
                 { href: '/map', label: 'Campus Map' },
                 { href: '/gallery', label: 'Gallery' },
                 { href: '/faq', label: 'FAQs' },
                 { href: '/contact', label: 'Contact' },
-                { href: '/register', label: 'Register' },
+                { ...LOGIN, label: accountLabel },
               ].map((t, i) => (
                 <li key={t.label} ref={el => { items.current[i + 2] = el }}>
                   <a href={t.href} onClick={handleRouteClick(t.href, () => closeMenu(null, true))}>

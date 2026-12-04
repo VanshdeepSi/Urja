@@ -4,6 +4,13 @@
 // - Navigating to Home ('/') displays the full animated URJA main logo (letters + sweeping arrow).
 
 const SHUTTER_KEY = 'urja27.slatWipe'
+
+// Back / forward restores a page from the bfcache exactly as it was left: with the shutter closed over it. Open it.
+window.addEventListener('pageshow', e => {
+  if (!e.persisted) return
+  document.documentElement.classList.remove('has-slat-veil')
+  document.querySelectorAll('.slat-shutter').forEach(n => n.remove())
+})
 const CLOSE_MS = 165
 const FLASH_MS = 110
 const OPEN_MS = 190
@@ -11,15 +18,15 @@ const SLAT_COUNT = 8
 
 const ROUTE_META: Record<string, { title: string; accent: string; home?: boolean }> = {
   '/': { title: 'URJA 2027', accent: '#E58A55', home: true },
-  '/events': { title: 'EVENTS', accent: '#5B9BF2' },
-  '/schedule': { title: 'EVENTS', accent: '#5B9BF2' },
-  '/map': { title: 'CAMPUS MAP', accent: '#E58A55' },
+  '/sports': { title: 'SPORTS', accent: '#E58A55' },
+  '/schedule': { title: 'SPORTS', accent: '#E58A55' },
+  '/map': { title: 'CAMPUS MAP', accent: '#D9733B' },
   '/gallery': { title: 'GALLERY', accent: '#D9536A' },
   '/faq': { title: 'FAQS', accent: '#E3AC4F' },
   '/contact': { title: 'CONTACT', accent: '#D9733B' },
-  '/register': { title: 'REGISTER', accent: '#E3AC4F' },
+  '/login': { title: 'LOG IN', accent: '#E3AC4F' },
   '/privacy': { title: 'PRIVACY', accent: '#F3EADB' },
-  '/live': { title: 'MATCH DESK', accent: '#5B9BF2', home: true },
+  '/live': { title: 'LIVE HUB', accent: '#5B9BF2' },
   '/campus': { title: 'TIET GROUNDS', accent: '#D9733B', home: true },
   '/predictions': { title: 'PREDICTIONS', accent: '#E3AC4F', home: true },
   '/goodies': { title: 'FEST PASS', accent: '#7C7FE6', home: true },
