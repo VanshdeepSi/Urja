@@ -195,6 +195,7 @@ export const CLOUD_VERT = /* glsl */ `
 `
 
 export const CLOUD_FRAG = /* glsl */ `
+  uniform float uS;
   uniform vec3 uRimColor;
   uniform vec3 uAccent;
   uniform vec3 uCoreHot;
@@ -209,15 +210,19 @@ export const CLOUD_FRAG = /* glsl */ `
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
 
-    // Silky anti-aliased Gaussian ember glow (zero chunky circles or dark-over-bright speckling)
-    float glow = exp(-d * d * 10.0);
+    // Silky anti-aliased Gaussian ember glow; lift interior warmth gently on Hero (uS < 0.5)
+    float isHero = 1.0 - smoothstep(0.15, 0.52, uS);
+    float interiorMask = 1.0 - smoothstep(0.24, 0.68, vBright);
+    float expK = mix(10.0, 8.5, isHero * interiorMask);
+    float glow = exp(-d * d * expK);
 
     float temp = clamp(vBright * 0.92 + vTurbulence * 0.28 + glow * 0.26, 0.0, 1.32);
     vec3 bodyCol = mix(uRimColor, uAccent, smoothstep(0.10, 0.52, temp));
     vec3 col = mix(bodyCol, uCoreHot, smoothstep(0.52, 1.04, temp));
     float intensity = mix(0.95, 1.38, pow(clamp(vBright, 0.0, 1.0), 1.10)) + vTurbulence * 0.24;
 
-    float baseAlpha = mix(0.72, 0.95, smoothstep(0.15, 0.92, vBright));
+    float intAlpha = mix(0.72, 0.86, isHero);
+    float baseAlpha = mix(intAlpha, 0.95, smoothstep(0.15, 0.92, vBright));
     float alpha = glow * baseAlpha * mix(1.0, 0.90, vBokeh * 0.25) * vFade;
 
     gl_FragColor = vec4(col * intensity * alpha, alpha);

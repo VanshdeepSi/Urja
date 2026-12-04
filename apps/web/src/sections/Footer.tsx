@@ -6,6 +6,7 @@ import { CREDITS } from '../core/content'
 import { toChapter, travelToId } from '../chrome/Header'
 import { useReveal, reveal, waveAt } from './Record'
 import { ERA_LETTERS } from './FooterSportsArt'
+import { UrjaLogo } from '../chrome/UrjaLogo'
 import { NAV, LOGIN } from '../site/data'
 
 const FONTS = [
@@ -63,11 +64,23 @@ export function Footer() {
     travelToId('top', { focus: first })
   }
 
+  const tickerText = '01 AADI \u00B7 02 VIRASAT \u00B7 03 UDAAN \u00B7 04 VIJAY \u00B7 THAPAR INSTITUTE, PATIALA \u00B7 URJA \u201927 \u00B7 '
+  const active = activeEra !== null ? ERA_LETTERS[activeEra] : null
+
   return (
     <footer id="credits" className="foot" aria-labelledby="foot-h">
+      <div className="foot__ticker" aria-hidden="true">
+        <div className="foot__ticker-track">
+          <span>{tickerText.repeat(3)}</span>
+          <span>{tickerText.repeat(3)}</span>
+        </div>
+      </div>
       <div className="foot__in">
         <div className="foot__row">
-          <p className="foot__line">See you at the ground.<br /><em>Thapar Institute, Patiala.</em></p>
+          <div className="foot__intro">
+            <UrjaLogo mode="full" lazy className="foot__crest" />
+            <p className="foot__line">See you at the ground.<br /><em>Thapar Institute, Patiala.</em></p>
+          </div>
           <nav className="foot__nav" aria-label="Footer">
             {[...NAV.filter(p => p.id !== 'home'), LOGIN, { href: '/privacy', label: 'Privacy' }].map(({ href, label }) =>
               <a key={href} href={href} onClick={handleRouteClick(href)}>{label}</a>)}
@@ -78,7 +91,10 @@ export function Footer() {
         </div>
 
         <div className="foot__brand" ref={brand}>
-          <div className="foot__arena">
+          <div
+            className={'foot__arena' + (active ? ' is-lit' : '')}
+            style={active ? ({ '--era-rgb': active.rgb } as React.CSSProperties) : undefined}
+          >
             <h2
               id="foot-h"
               className="foot__word"
@@ -99,9 +115,11 @@ export function Footer() {
                         backgroundPosition: era.pos,
                       }}
                       onMouseEnter={() => setActiveEra(idx)}
+                      onFocus={() => setActiveEra(idx)}
+                      onBlur={() => setActiveEra(null)}
                       onClick={e => { e.preventDefault(); toChapter(era.n) }}
-                      title={`${era.era} · ${era.sport}`}
-                      aria-label={`Jump to ${era.era} chapter: ${era.sport}`}
+                      title={`${era.era} · ${era.sub}`}
+                      aria-label={`Jump to 0${era.n} ${era.era} — ${era.sub}`}
                     >
                       {era.ch}
                     </a>
@@ -110,6 +128,15 @@ export function Footer() {
               </span>
             </h2>
           </div>
+          <p
+            className={'foot__caption' + (active ? ' is-on' : '')}
+            style={active ? { color: active.accent } : undefined}
+            aria-live="polite"
+          >
+            {active
+              ? `0${active.n} // ${active.era} — ${active.sub} · JUMP TO CHAPTER \u2192`
+              : 'HOVER OR TAP ANY LETTER TO ENTER AN ERA \u00B7 01\u201404'}
+          </p>
         </div>
 
         <div className="foot__base">

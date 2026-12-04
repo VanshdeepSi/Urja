@@ -312,14 +312,25 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
     --jr-hint-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
   .jr-cover {
-    width: calc(100% - 2 * var(--margin)); gap: 10px;
+    top: calc(var(--header) + 22px + env(safe-area-inset-top, 0px)); bottom: auto; left: 0; right: 0;
+    width: 100%; max-width: 100%; padding-inline: 20px;
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
   }
-  .jr-cover__logo-slot { --cover-logo-width: min(280px, 74vw, 34svh) }
-  .jr-cover__mid { width: 100%; align-items: flex-start; gap: 0 }
-  .jr-cover__eyebrow { font-size: clamp(.66rem, 2.7vw, .76rem); letter-spacing: .11em }
-  .jr-cover__acts { margin-top: 12px; gap: 8px }
-  .jr-cover__acts .jr-btn, .jr-btn { min-height: 40px; padding: 0 14px; font-size: .8rem }
-  .jr-hint--hero { text-shadow: 0 1px 10px rgb(11 9 8 / .9) }
+  .jr-cover__logo-slot {
+    --cover-logo-width: clamp(220px, 64vw, 275px);
+    width: var(--cover-logo-width); margin-inline-start: 0;
+  }
+  .jr-cover__rule { width: 44px; height: 1px; margin-inline: auto }
+  .jr-cover__mid { width: 100%; align-items: center; text-align: center; gap: 0 }
+  .jr-cover__eyebrow { font-size: .72rem; letter-spacing: .12em; max-width: 32ch; text-align: center }
+  .jr-cover__acts {
+    display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: nowrap; margin-top: 14px;
+  }
+  .jr-cover__acts .jr-btn, .jr-btn { min-height: 40px; padding: 0 13px; font-size: .78rem; white-space: nowrap }
+  .jr-hint--hero {
+    position: absolute; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; right: auto;
+    translate: -50% 0; white-space: nowrap; text-shadow: 0 1px 10px rgb(11 9 8 / .9);
+  }
   .jr-hint { margin-top: .45rem }
   .jr-ch__title {
     font-size: calc(clamp(2.8rem, 11.5vw, 4rem) * var(--jr-fit)); line-height: .9;
