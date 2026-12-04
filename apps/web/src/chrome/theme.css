@@ -94,6 +94,10 @@
 :root[data-theme='light'] .sec--campus {
   background: radial-gradient(75% 55% at 88% 18%, rgb(var(--accent-rgb) / .08), transparent 65%), var(--ink);
 }
+:root[data-theme='light'] .sec--desk { background: var(--ink) }
+:root[data-theme='light'] .sec--desk::before {
+  background: linear-gradient(to bottom, transparent 0%, rgb(var(--ink-rgb) / .84) 50%, var(--ink) 100%);
+}
 :root[data-theme='light'] :is(.arena__mapmini, .arena__card, .arena__blueprint, .map-drawer, .ct-venue__art, .faceoff__vs) {
   background: var(--color-surface); color: var(--paper); border-color: var(--color-border);
 }

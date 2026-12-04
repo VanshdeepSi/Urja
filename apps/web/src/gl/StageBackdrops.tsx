@@ -40,7 +40,7 @@ export function StageBackdrops() {
       const sRaw = store.stage.sRaw
       const s = clamp(store.stage.sHeld, 0, 4)
 
-      const exitOp = store.flags.renderActive ? 1 - smoothstep(4.68, 4.98, sRaw) : 0
+      const exitOp = store.flags.renderActive ? 1 - smoothstep(4.55, 4.95, sRaw) : 0
       const exitStr = exitOp.toFixed(3)
       if (exitStr !== lastOpStr) {
         lastOpStr = exitStr

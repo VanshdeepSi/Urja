@@ -7,7 +7,8 @@
    windows): the copy runs to 16 px above the bottom. */
 .stage { position: relative; height: calc(4 * var(--u) + var(--vhpx)) }
 .stage__sticky { position: sticky; top: 0; height: 100svh; overflow: clip }
-.gl { position: fixed; inset: 0 0 auto 0; height: 100dvh; height: 100lvh; min-height: 100svh; z-index: var(--z-gl); pointer-events: none; background: #0B0908 }
+.gl { position: fixed; inset: 0 0 auto 0; height: 100dvh; height: 100lvh; min-height: 100svh; z-index: var(--z-gl); pointer-events: none; background: #0B0908; opacity: var(--out, 1) }
+.gl canvas { opacity: var(--out, 1) }
 .gl-off .gl { visibility: hidden } /* past the stage (sRaw ≥ 5.02) and no throw in flight */
 
 .stage-backdrops {

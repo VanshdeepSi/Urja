@@ -344,7 +344,7 @@ export function Labels() {
       measureFrame()
       nPlaced = 0; recPlaced = false; chRow = -1
       KNOCK.x0 = KNOCK.y0 = KNOCK.x1 = KNOCK.y1 = 0 // the 87.58 label re-publishes its box when it is placed
-      const sD = store.stage.sHeld, out = 1 - smoothstep(4.05, 4.45, sD), reduced = store.flags.reduced // no rubber band
+      const sD = store.stage.sHeld, out = 1 - smoothstep(4.55, 4.95, store.stage.sRaw), reduced = store.flags.reduced // no rubber band
       const st = reduced ? 0.08 : DAMP.labels
       let polys = false
       for (let i = 0; i < N; i++) {

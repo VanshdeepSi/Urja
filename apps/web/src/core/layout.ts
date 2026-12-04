@@ -21,7 +21,7 @@ export const portraitOf = (innerW: number, innerH: number) => innerH >= innerW
 export const phoneLayout = (innerW: number, innerH: number) => phoneWidth(innerW) && portraitOf(innerW, innerH)
 export const computeU = (innerW: number, innerH: number) => Math.round(phoneLayout(innerW, innerH) ? innerH * 0.85 : innerH)
 
-let lastInnerW = 0, lastPortrait = false, dirty = false
+let lastInnerW = 0, lastInnerH = 0, lastPortrait = false, dirty = false
 
 function writeVars() {
   const s = document.documentElement.style
@@ -39,7 +39,7 @@ function readView(full: boolean) {
   if (full) {
     v.h = ih
     v.U = computeU(iw, ih)
-    lastInnerW = iw; lastPortrait = portraitOf(iw, ih)
+    lastInnerW = iw; lastInnerH = ih; lastPortrait = portraitOf(iw, ih)
     writeVars()
   }
 }
@@ -83,10 +83,12 @@ export function layoutSystem() {
   dirty = false
   const v = store.view, iw = window.innerWidth, ih = window.innerHeight, portrait = portraitOf(iw, ih)
   const fine = !matchMedia('(pointer: coarse)').matches
-  const full = iw !== lastInnerW || portrait !== lastPortrait || (fine && ih !== v.h)
-  // Touch devices: a height-only change is the URL bar. The svh/lvh layers and U do not move, so do nothing
-  // (no forced layout, no 'resize' event mid-scroll).
-  if (!full && !fine && document.documentElement.clientWidth === v.w) return
+  const isMobile = phoneWidth(iw) || !fine
+  const hDelta = Math.abs(ih - lastInnerH)
+  const full = iw !== lastInnerW || portrait !== lastPortrait || (!isMobile ? ih !== v.h : hDelta >= 120)
+  // Mobile/touch: ignore URL-bar show/hide height deltas (< 120px) when width/orientation are unchanged so
+  // --vhpx / --u stay locked and ScrollTrigger.refresh() never fires mid-scroll.
+  if (!full && isMobile && document.documentElement.clientWidth === v.w) return
   const prevU = v.U
   readView(full)
   measureSlots()

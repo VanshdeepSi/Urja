@@ -7,9 +7,8 @@
   --ink-rgb: 14 12 11; --ink: rgb(var(--ink-rgb)); --muted: color-mix(in oklab, var(--paper) 64%, var(--ink));
 }
 .sec--desk::before {
-  content: ''; position: absolute; inset: -120px 0 auto; height: 120px; pointer-events: none;
-  background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0), rgb(var(--ink-rgb) / .86) 47%, var(--ink));
-  opacity: calc(1 - var(--out, 0));
+  content: ''; position: absolute; inset: -120px 0 auto; height: 120px; pointer-events: none; z-index: 2;
+  background: linear-gradient(to bottom, transparent 0%, rgb(11 9 8 / .84) 50%, #0B0908 100%);
 }
 .sec:focus { outline: none }
 .sec__in {
@@ -100,7 +99,7 @@
 .odo__cell { display: block; height: 1.06em; line-height: 1.06em; text-align: center; width: .72em }
 
 /* ---- match desk ------------------------------------------------------------------------------------------------- */
-.sec--desk { min-height: 0 }
+.sec--desk { position: relative; z-index: 2; min-height: 0; background: #0B0908 }
 .desk__head { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto auto; column-gap: var(--gutter); row-gap: 10px }
 .desk__head .eyebrow { grid-column: 9 / span 4; grid-row: 1; align-self: start; padding-top: .4em }
 .desk__head .shead__h { grid-column: 1 / span 8; grid-row: 1 / span 2 }

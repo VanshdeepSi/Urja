@@ -53,11 +53,11 @@ export function Rail() {
       // appear with AADI, leave with the copy
       let vis: number
       if (reduced) {
-        const goal = sD <= 4.25 && chapterLayerClear() ? 1 : 0
+        const goal = store.stage.sRaw < 4.75 && chapterLayerClear() ? 1 : 0
         fadeOp = goal + (fadeOp - goal) * Math.exp(-dt / (goal > fadeOp ? 0.09 : 0.06))
         if (Math.abs(fadeOp - goal) < 0.004) fadeOp = goal
         vis = fadeOp
-      } else vis = fadeOp = smoothstep(0.5, 0.95, sD) * (1 - smoothstep(4.05, 4.45, sD))
+      } else vis = fadeOp = smoothstep(0.5, 0.95, sD) * (1 - smoothstep(4.55, 4.95, store.stage.sRaw))
       if (vis !== lastVis) {
         const hide = vis <= 0.001
         if (hide && !(lastVis <= 0.001)) rescueFocus(el) // before it stops being focusable

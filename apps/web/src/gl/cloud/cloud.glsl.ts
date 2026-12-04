@@ -187,7 +187,7 @@ export const CLOUD_VERT = /* glsl */ `
     vBright = bright;
     vBokeh = clamp(nearBoost * 0.72 + transitionGlow * 0.45 + (1.0 - aRandom.z) * 0.10, 0.0, 1.0);
     vTurbulence = swirlEnv;
-    vFade = 1.0 - smoothstep(4.82, 4.99, uS);
+    vFade = 1.0 - smoothstep(4.55, 4.95, uS);
     if (uReduced > 0.5) {
       vFade *= 1.0 - 0.18 * sin(prog * 3.14159265);
     }
@@ -264,7 +264,7 @@ export const DUST_VERT = /* glsl */ `
     gl_PointSize = clamp(px, 1.2, 13.0);
 
     float twinkle = 0.65 + 0.35 * sin(uTime * (1.2 + aSeed.x * 1.8) + aSeed.y * 12.56);
-    float exitFade = 1.0 - smoothstep(4.4, 4.98, uS);
+    float exitFade = 1.0 - smoothstep(4.55, 4.95, uS);
     vAlpha = (0.10 + 0.22 * aSeed.z) * mix(1.0, twinkle, activeMotion) * mix(1.0, 0.5, near) * exitFade;
     vBokeh = near;
   }

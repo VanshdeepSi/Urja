@@ -342,7 +342,7 @@ export function EmberCloud() {
     sys.dustUniforms.uAccent.value.copy(sys.cloudUniforms.uAccent.value)
     sys.vigUniforms.uPhone.value = stageAnchor.phone ? 1 : 0
 
-    const exitFrac = clamp((sRaw - 4.65) / 0.35, 0, 1)
+    const exitFrac = smoothstep(4.55, 4.95, sRaw)
     sys.cloudUniforms.uExit.value = exitFrac
     sys.vigUniforms.uExit.value = exitFrac
 
