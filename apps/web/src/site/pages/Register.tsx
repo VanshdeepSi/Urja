@@ -385,8 +385,7 @@ function Pass({ rec }: { rec: Saved }) {
           <div className="rg-pass__main">
             <div className="rg-pass__top">
               <span className="rg-pass__brand">
-                <img className="rg-pass__logo" src="/images/urja-logo-dark.png" width={520} height={210} alt="URJA" loading="lazy" decoding="async" />
-                <i>2027</i>
+                <img className="rg-pass__logo" src="/images/urja27-official-logo.png" width={1024} height={576} alt="DAASTAN-E URJA'27" loading="lazy" decoding="async" />
               </span>
               <span className="rg-pass__kind">Interest pass · not a ticket</span>
             </div>
@@ -435,12 +434,11 @@ async function drawPass(rec: Saved): Promise<Blob | null> {
   g.fillStyle = LIME; g.beginPath(); g.roundRect(SX + 24, P + 24, W - P - SX - 48, 10, 5); g.fill()
   const L = P + 44
   const logo = new Image()
-  logo.src = '/images/urja-logo-dark.png'
+  logo.src = '/images/urja27-official-logo.png'
   await logo.decode().catch(() => undefined)
   g.textBaseline = 'alphabetic'
   if (logo.complete && logo.naturalWidth > 0) {
-    g.drawImage(logo, L, P + 42, 114, 46)
-    g.font = 'italic 34px "Instrument Serif"'; g.fillStyle = CLAY; g.fillText('2027', L + 124, P + 78)
+    g.drawImage(logo, L, P + 34, 134, 75)
   } else {
     g.fillStyle = INK
     g.font = '40px "Archivo Black"'; g.fillText('URJA', L, P + 76)

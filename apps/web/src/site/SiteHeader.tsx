@@ -1,4 +1,4 @@
-// Shared header for inner pages (/events, /gallery, /team, /faq, /contact, /register, /privacy):
+// Shared header for inner pages (/events, /map, /gallery, /faq, /contact, /register, /privacy):
 // Approved Concept 1 URJA logo, unified page-level navigation matching Home,
 // ⌘K Spotlight quick finder, Google Account control, and solid accent Register CTA.
 import { useEffect, useRef, useState } from 'react'

@@ -8,7 +8,6 @@
 - `/schedule` — Campus schedule & day timeline
 - `/map` — Campus map of the sports venues
 - `/gallery` — URJA '26 photo archive & interactive lightbox
-- `/team` — Organising crew directory
 - `/faq` — Frequently asked questions
 - `/contact` — Thapar Institute campus venue & contact form
 - `/register` — Interest registration & digital pass

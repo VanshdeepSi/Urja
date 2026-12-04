@@ -22,7 +22,6 @@ const ROUTE_META: Record<string, { title: string; accent: string; home?: boolean
   '/schedule': { title: 'EVENTS', accent: '#5B9BF2' },
   '/map': { title: 'CAMPUS MAP', accent: '#D9733B' },
   '/gallery': { title: 'GALLERY', accent: '#D9536A' },
-  '/team': { title: 'TEAM', accent: '#7C7FE6' },
   '/faq': { title: 'FAQS', accent: '#E3AC4F' },
   '/contact': { title: 'CONTACT', accent: '#D9733B' },
   '/register': { title: 'REGISTER', accent: '#E3AC4F' },
@@ -60,42 +59,34 @@ function createShutterEl(meta: { title: string; accent: string; home?: boolean }
     const lockup = document.createElement('div')
     lockup.className = 'slat-shutter__logo'
 
-    const letters = document.createElement('img')
-    letters.className = 'slat-shutter__letters'
-    letters.src = '/images/urja-logo-letters.png'
-    letters.width = 520
-    letters.height = 210
-    letters.decoding = 'sync'
-    letters.alt = ''
-
-    const arrow = document.createElement('img')
-    arrow.className = 'slat-shutter__arrow slat-shutter__arrow--over'
-    arrow.src = '/images/urja-logo-arrow.png'
-    arrow.width = 520
-    arrow.height = 210
-    arrow.decoding = 'sync'
-    arrow.alt = ''
+    const crest = document.createElement('img')
+    crest.className = 'slat-shutter__letters'
+    crest.src = '/images/urja27-official-logo.png'
+    crest.width = 1024
+    crest.height = 576
+    crest.decoding = 'sync'
+    crest.alt = ''
 
     const sub = document.createElement('span')
     sub.className = 'slat-shutter__sub'
-    sub.textContent = '2027 · THAPAR INSTITUTE'
+    sub.textContent = 'THAPAR INSTITUTE, PATIALA · 2027'
 
-    lockup.append(letters, arrow)
+    lockup.append(crest)
     flash.append(lockup, sub)
   } else {
     const label = document.createElement('span')
     label.className = 'slat-shutter__title'
     label.textContent = meta.title
 
-    const arrow = document.createElement('img')
-    arrow.className = 'slat-shutter__arrow'
-    arrow.src = '/images/urja-logo-arrow.png'
-    arrow.width = 520
-    arrow.height = 210
-    arrow.decoding = 'sync'
-    arrow.alt = ''
+    const crest = document.createElement('img')
+    crest.className = 'slat-shutter__arrow'
+    crest.src = '/images/urja27-official-logo.png'
+    crest.width = 1024
+    crest.height = 576
+    crest.decoding = 'sync'
+    crest.alt = ''
 
-    flash.append(label, arrow)
+    flash.append(label, crest)
   }
 
   root.append(slats, flash)

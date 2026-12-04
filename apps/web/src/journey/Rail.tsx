@@ -45,7 +45,7 @@ export function Rail() {
     let fadeOp = 0 // reduced motion: the rail crossfades like the copy (in τ .09 s, out τ .06 s) instead of popping
 
     const off = addSystem('dom', (_t, dt) => {
-      const sD = store.stage.sHeld, reduced = store.flags.reduced, tm = store.wall.turnMean // the rubber band is not a move
+      const sD = store.stage.sHeld, reduced = store.flags.reduced // single canonical scroll progress source
       // a layout switch (a window resized across 767 px, a phone rotated to landscape) swaps the column for the row:
       // the cached transforms are on the other axis, so write them all again
       const ph = store.view.layout === 'phone'
@@ -83,8 +83,9 @@ export function Rail() {
       // hysteresis: the chapter changes only once the wall has turned clearly past the midpoint, so a drag held (or a
       // ?snap=0 rest) at a half step, where turnMean drifts across k + .5 as the slats settle, never flickers the counter
       const held = current || 1
+      const sCanon = clamp(sD, 1, 4)
       const n = reduced ? clamp(Math.round(sD), 1, 4) : sD < 1 ? 1
-        : Math.abs(tm - held) > 0.5 + HYST ? clamp(Math.round(tm), 1, 4) : held
+        : Math.abs(sCanon - held) > 0.5 + HYST ? clamp(Math.round(sCanon), 1, 4) : held
       if (n !== current) {
         if (current) stops[current - 1]?.removeAttribute('aria-current')
         current = n

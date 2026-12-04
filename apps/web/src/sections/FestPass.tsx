@@ -46,15 +46,8 @@ function StampFace({ i, idp }: { i: number; idp: string }) {
     <svg viewBox="0 0 120 120" className="stamp__svg" aria-hidden="true">
       <defs>
         <path id={`${idp}-ring${i}`} d="M60 60m-41 0a41 41 0 1 1 82 0a41 41 0 1 1-82 0" />
-        <filter id={`${idp}-ink${i}`} x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed={i * 7 + 3} result="n" />
-          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.3 1.55" result="m" />
-          <feComposite in="SourceGraphic" in2="m" operator="in" result="c" />
-          <feTurbulence type="turbulence" baseFrequency=".04" numOctaves="1" seed={i + 1} result="w" />
-          <feDisplacementMap in="c" in2="w" scale="2.2" />
-        </filter>
       </defs>
-      <g filter={`url(#${idp}-ink${i})`} fill="none" stroke="currentColor">
+      <g fill="none" stroke="currentColor" opacity="0.9">
         <circle cx="60" cy="60" r="55" strokeWidth="5" />
         <circle cx="60" cy="60" r="31" strokeWidth="2" />
         <text fill="currentColor" stroke="none" fontFamily="var(--f-display)" fontWeight="800" fontSize="15" letterSpacing="3">
@@ -221,8 +214,7 @@ export function FestPass() {
             <div className="scard__body">
               <header className="scard__head">
                 <span className="scard__brand">
-                  <img className="scard__logo" src="/images/urja-logo-dark.png" width={520} height={210} alt="URJA" loading="lazy" decoding="async" />
-                  <span>2027</span>
+                  <img className="scard__logo" src="/images/urja27-official-logo.png" width={1024} height={576} alt="DAASTAN-E URJA'27" loading="lazy" decoding="async" />
                 </span>
                 <span className="scard__kind">Fest pass · Sample demo</span>
               </header>
@@ -297,11 +289,10 @@ async function drawPassCard(
   g.beginPath(); g.moveTo(180, 24); g.lineTo(180, 816); g.stroke(); g.setLineDash([])
 
   const logoImg = new Image()
-  logoImg.src = '/images/urja-logo-dark.png'
+  logoImg.src = '/images/urja27-official-logo.png'
   await logoImg.decode().catch(() => undefined)
   if (logoImg.complete && logoImg.naturalWidth > 0) {
-    g.drawImage(logoImg, 236, 42, 164, 66)
-    g.fillStyle = '#11160F'; g.font = '800 32px "Barlow Condensed"'; g.fillText('2027', 410, 96)
+    g.drawImage(logoImg, 236, 36, 160, 90)
   } else {
     g.fillStyle = '#11160F'; g.font = '800 54px "Barlow Condensed"'; g.fillText('URJA 2027', 240, 96)
   }

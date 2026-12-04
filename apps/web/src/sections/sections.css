@@ -2,7 +2,7 @@
    Sacred tokens: preserves all era --c-* and warm obsidian/parchment surfaces. */
 
 /* ---- shared ---------------------------------------------------------------------------------------------------- */
-.sec { position: relative; color: var(--paper); background: var(--ink) }
+.sec { position: relative; color: var(--paper); background: var(--ink); scroll-margin-top: calc(var(--header) + 16px) }
 .sec, .foot {
   --ink-rgb: 14 12 11; --ink: rgb(var(--ink-rgb)); --muted: color-mix(in oklab, var(--paper) 64%, var(--ink));
 }
@@ -250,8 +250,9 @@
 .arena__grid { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: clamp(20px, 3vw, 36px); align-items: stretch }
 .arena__navcol { display: grid; gap: 14px; align-content: start }
 .arena__mapmini {
-  display: grid; gap: 8px; padding: 12px; border-radius: 12px;
-  border: 1px solid rgb(var(--paper-rgb) / .14); background: #0B0908;
+  display: grid; gap: 10px; padding: 14px; border-radius: 12px;
+  border: 1px solid rgb(var(--paper-rgb) / .18); background: #161210;
+  box-shadow: 0 12px 32px rgb(0 0 0 / .35);
 }
 .arena__maphead { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap }
 .arena__mapk { font-size: .88rem; color: var(--muted) }
@@ -263,13 +264,11 @@
 .arena__list { display: grid; gap: 8px; align-content: start }
 
 /* TIET Architectural SVG Blueprint */
-.tiet-bp { display: block; width: 100%; height: auto; border-radius: 8px }
+.tiet-bp { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid rgb(18 14 11 / .22) }
 .tiet-bp__zone { transition: opacity .22s ease }
 .tiet-bp__zone.is-dim,
 .tiet-bp__pin.is-dim { opacity: .28 }
-.tiet-bp__zone.is-active rect,
-.tiet-bp__zone.is-active circle,
-.tiet-bp__zone.is-active path { stroke: #E58A55; stroke-opacity: .92 }
+.tiet-bp__zone.is-active > :first-child { stroke: #A8481C; stroke-width: 2.5; stroke-opacity: 1 }
 .tiet-bp__pulse { transform-box: fill-box; transform-origin: center; animation: tiet-pulse 2.2s ease-out infinite }
 .tiet-bp__pin.is-on .tiet-bp__pulse { animation-duration: 1.35s }
 @keyframes tiet-pulse {
@@ -474,7 +473,7 @@
 
 /* the slip: aligned perforated scorecard strip */
 .slip {
-  display: grid; grid-template-columns: 1.3fr 1fr 1.2fr; background: #f1ecdc; color: #11160f; border-radius: 6px;
+  display: grid; grid-template-columns: 1fr 1.2fr; background: #f1ecdc; color: #11160f; border-radius: 6px;
   border: 1px solid rgb(17 22 15 / .22);
   -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
                 radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
@@ -534,13 +533,10 @@
   .punch.is-on .punch__hole { background: Highlight }
 }
 @media (max-width: 1024px) {
-  .slip { grid-template-columns: 1fr 1fr; -webkit-mask: none }
-  .slip__cell:first-child { grid-column: 1 / -1; border-bottom: 2px dashed rgb(17 22 15 / .22) }
-  .slip__cell + .slip__cell { border-left: 0; border-top: 0 }
-  .slip__cell:last-child { border-left: 2px dashed rgb(17 22 15 / .22) }
+  .slip { grid-template-columns: 1fr 1.2fr; -webkit-mask: none }
 }
 @media (max-width: 767px) {
-  .sec--predict .sec__in { padding-bottom: 84px }
+  .sec--predict .sec__in { padding-bottom: 44px }
   .pv { gap: 18px }
   .pv__head .shead__h { font-size: clamp(2.4rem, 11vw, 3.2rem) }
   .pv__head .shead__lede { display: none }
@@ -556,11 +552,9 @@
   .faceoff__vs span { font-size: 1.3rem }
   .faceoff__vs small { display: none }
   .pitch__circle, .faceoff::before { width: 38vw }
-  .slip { grid-template-columns: 1fr 1fr; -webkit-mask: none }
+  .slip { grid-template-columns: 1fr; -webkit-mask: none }
   .slip__cell { padding: 14px 16px; gap: 10px }
-  .slip__cell:first-child { grid-column: 1 / -1; border-bottom: 2px dashed rgb(17 22 15 / .22) }
-  .slip__cell + .slip__cell { border-left: 0; border-top: 0 }
-  .slip__cell:last-child { border-left: 2px dashed rgb(17 22 15 / .22) }
+  .slip__cell + .slip__cell { border-left: 0; border-top: 2px dashed rgb(17 22 15 / .22) }
   .seg--digits .seg__opt { min-height: 52px; font-size: 2rem }
   .punch { min-height: 56px; padding: 0 10px; gap: 10px; font-size: .78rem }
   .punch__hole { width: 26px; height: 26px }
@@ -687,7 +681,7 @@
 .sec--record > .sec__in {
   --ink-rgb: 18 14 11; --paper-rgb: 241 230 210; --accent-rgb: 168 72 28;
   --ink: rgb(var(--ink-rgb)); --paper: rgb(var(--paper-rgb)); --accent: rgb(var(--accent-rgb));
-  --muted: color-mix(in oklab, var(--ink) 62%, var(--paper));
+  --muted: color-mix(in oklab, var(--ink) 74%, var(--paper));
   --ring: 2px solid var(--accent);
   color: var(--ink);
 }
@@ -734,11 +728,17 @@
 }
 .foot__up:hover { transform: translateY(-6px); background: var(--paper) }
 .foot__up:focus-visible { outline: var(--ring); outline-offset: 4px }
-.foot__brand { display: grid; justify-items: center; border-top: 1px solid rgb(var(--paper-rgb) / .1); padding-top: 28px }
+.foot__brand { display: grid; justify-items: center; gap: 20px; border-top: 1px solid rgb(var(--paper-rgb) / .1); padding-top: 32px }
+.foot__crest {
+  display: block; width: clamp(220px, 28vw, 380px); height: auto; aspect-ratio: 1024 / 576;
+  object-fit: contain; pointer-events: none;
+  filter: drop-shadow(0 12px 32px rgb(217 138 78 / .22)) drop-shadow(0 14px 32px rgb(0 0 0 / .65));
+}
 .foot__arena { position: relative; width: 100%; display: grid; place-items: center; overflow: clip }
 .foot__mask { position: relative; z-index: 1; display: block; overflow: hidden; padding-block: 10px 6px }
 .foot__word {
-  position: relative; z-index: 1; margin: 0; font-family: var(--f-mark); font-weight: 400; line-height: .82; letter-spacing: -.03em; font-size: 27cqi;
+  position: relative; z-index: 1; margin: 0; width: 100%; font-family: var(--f-mark); font-weight: 400;
+  line-height: .82; letter-spacing: -.03em; font-size: 31cqi;
   text-align: center; cursor: pointer; user-select: none;
 }
 .foot__letters { display: inline-flex; align-items: baseline; justify-content: center; gap: .015em }
@@ -786,11 +786,17 @@
 @media (max-width: 767px) {
   .foot__row { grid-template-columns: 1fr auto }
   .foot__nav { grid-column: 1 / -1; order: 3 }
+  .foot__crest { width: clamp(180px, 56vw, 240px) }
 }
 
 /* ---- phone (4 columns, 20 px margins) ----------------------------------------------------------------------------- */
 @media (max-width: 767px) {
-  .sec__in { padding: calc(var(--header) + 40px) var(--margin) 72px }
+  .sec__in { padding-block: 44px; padding-inline: var(--margin) }
+  .shead__h { font-size: clamp(2.15rem, 9.6vw, 3.1rem) }
+  .shead__lede { font-size: clamp(.92rem, 3.5vw, 1rem) }
+  .btn { min-height: 40px; padding: 0 14px; font-size: .8rem }
+  .sec--relive { padding-bottom: 44px }
+  .rl__head { padding-bottom: 24px }
   .pick .seg, .pick__switch { grid-template-columns: 1fr }
   .shead { gap: 16px }
   .sec--desk { min-height: 0 }
@@ -840,12 +846,13 @@
   .scard__done { top: auto; bottom: 16%; right: 50%; translate: 50% 0; font-size: 8cqw }
   .pass__hint { font-size: .78rem }
 
-  .rec { grid-template-columns: 1fr; row-gap: 40px }
+  .rec { grid-template-columns: 1fr; row-gap: 28px }
   .rec__aside { grid-column: 1; position: static }
   .rec__list { grid-column: 1; grid-template-columns: 2.2rem minmax(0, 1fr) }
-  .rec__row { row-gap: 12px; padding: 24px 0 26px }
+  .rec__row { row-gap: 10px; padding: 16px 0 18px }
   .rec__body { grid-column: 2 }
-  .rec__num { font-size: clamp(2.4rem, 12.5vw, 3.6rem) }
+  .rec__text { color: rgb(var(--ink-rgb) / .88) }
+  .rec__num { font-size: clamp(2.1rem, 11vw, 3.2rem) }
 
   .foot__cols { grid-template-columns: 1fr }
   .credit { grid-template-columns: 4.6rem minmax(0, 1fr) }

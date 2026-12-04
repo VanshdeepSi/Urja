@@ -42,46 +42,35 @@ html.lenis, html.lenis body { height: auto }
 .lenis [data-lenis-prevent-vertical], .lenis [data-lenis-prevent-horizontal] { overscroll-behavior: contain }
 .lenis.lenis-smooth iframe { pointer-events: none }
 
-/* ---- Animated Concept 1 URJA Logo (arrow shoots across the letterforms) ---- */
+/* ---- Official DAASTAN-E URJA'27 Crest Logo ---- */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 .ulogo {
   position: relative; display: inline-grid; place-items: center;
-  width: var(--ulogo-w, 260px); aspect-ratio: 1087 / 438;
+  width: var(--ulogo-w, 280px); aspect-ratio: 1024 / 576;
   overflow: visible; user-select: none;
 }
 .ulogo img {
   display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
 }
-.ulogo__letters { position: relative; z-index: 1 }
-.ulogo__arrow {
-  position: absolute; inset: 0; z-index: 2;
-  clip-path: inset(0 0 0 0);
-  transform-origin: 12% 72%;
+.ulogo__crest {
+  filter: drop-shadow(0 10px 28px rgb(217 138 78 / .24)) drop-shadow(0 16px 36px rgb(0 0 0 / .68));
+  transition: transform 360ms var(--ease-tactile);
 }
-.ulogo.is-anim .ulogo__arrow {
-  animation: ulogo-arrow-shoot .95s cubic-bezier(.22, 1, .36, 1) both;
+.ulogo.is-anim .ulogo__crest {
+  animation: ulogo-crest-in .85s cubic-bezier(.22, 1, .36, 1) both;
 }
-.ulogo.is-interactive:hover .ulogo__arrow {
-  animation: ulogo-arrow-shoot .78s cubic-bezier(.22, 1, .36, 1) both;
+.ulogo.is-interactive:hover .ulogo__crest {
+  transform: scale(1.02);
 }
-@keyframes ulogo-arrow-shoot {
-  0% {
-    clip-path: inset(0 100% 0 0);
-    transform: translate3d(-18px, 6px, 0) scale(.96);
-    opacity: .2;
-  }
-  20% { opacity: 1 }
-  75% {
-    clip-path: inset(0 0% 0 0);
-    transform: translate3d(2px, -1px, 0) scale(1.015);
-  }
-  100% {
-    clip-path: inset(0 0% 0 0);
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 1;
-  }
+@keyframes ulogo-crest-in {
+  0% { opacity: 0; transform: translateY(10px) scale(.95) }
+  100% { opacity: 1; transform: translateY(0) scale(1) }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ulogo.is-anim .ulogo__arrow, .ulogo.is-interactive:hover .ulogo__arrow { animation: none; clip-path: none; transform: none }
+  .ulogo.is-anim .ulogo__crest, .ulogo.is-interactive:hover .ulogo__crest { animation: none; transform: none }
 }
 
 /* ---- Dual-layer rolling button label micro-craft ---- */

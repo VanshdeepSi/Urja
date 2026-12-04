@@ -479,7 +479,7 @@ function Madness() {
 /* ------------------------------------------------------------------ page */
 export default function Events() {
   const [filter, setFilter] = useState<Filter>('All')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
   const [active, setActive] = useState<Sport | null>(null)
   const gridRef = useRef<HTMLUListElement>(null)
   const barRef = useRef<HTMLDivElement>(null)

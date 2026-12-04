@@ -7,8 +7,32 @@
    windows): the copy runs to 16 px above the bottom (journey.css drops the chips and records from view there). */
 .stage { position: relative; height: calc(4 * var(--u) + var(--vhpx)) }
 .stage__sticky { position: sticky; top: 0; height: 100svh; overflow: clip }
-.gl { position: fixed; inset: 0 0 auto 0; height: 100lvh; z-index: var(--z-gl); pointer-events: none }
+.gl { position: fixed; inset: 0 0 auto 0; height: 100dvh; height: 100lvh; min-height: 100svh; z-index: var(--z-gl); pointer-events: none; background: #0B0908 }
 .gl-off .gl { visibility: hidden } /* past the stage (sRaw ≥ 5.02) and no throw in flight */
+
+.stage-backdrops {
+  --ath-x: 60%; --ath-y: 54%; --ath-dim: 0.42;
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+}
+.stage-backdrop__img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center;
+  will-change: opacity, transform; pointer-events: none; user-select: none;
+}
+.stage-backdrops__scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, #0B0908 0%, rgb(11 9 8 / .96) 28%, rgb(11 9 8 / .72) 41%, rgb(11 9 8 / .28) 53%, transparent 70%),
+    linear-gradient(to top, rgb(11 9 8 / .72) 0%, transparent 28%);
+}
+.stage-backdrops__velvet {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(
+    ellipse 36% 44% at var(--ath-x) var(--ath-y),
+    rgba(11, 9, 8, var(--ath-dim)) 0%,
+    rgba(11, 9, 8, calc(var(--ath-dim) * 0.45)) 48%,
+    transparent 78%
+  );
+}
 
 .slot { position: absolute; pointer-events: none; visibility: hidden }
 /* Desktop · wallHero: 50svh tall (aspect .85), centred at (62%, 58svh) */
@@ -20,10 +44,10 @@
   height: var(--chapter-h); aspect-ratio: .85; left: 64%;
   top: max(42svh, calc(var(--header) + env(safe-area-inset-top, 0px) + 14px + var(--chapter-h) / 2)); translate: -50% -50%;
 }
-/* Desktop · copy: 5 of 12 columns from the left margin, 48svh → 88svh (x 72–598 at 1440) */
+/* Desktop · copy: 5 of 12 columns from the left margin, 44svh → 88svh (x 72–598 at 1440) */
 .slot--copy {
   left: var(--margin); width: calc((100% - 2 * var(--margin) - 11 * var(--gutter)) * 5 / 12 + 4 * var(--gutter));
-  top: 48svh; bottom: 12svh;
+  top: 44svh; bottom: 12svh;
 }
 /* Short (≤ 560 px tall): the copy runs to 16 px above the bottom, and widens up to 32 px short of the chapter wall
    (844×390: x 72–409), so the line wraps less and the CTAs share one row. journey.css --jr-copy-w matches. */
@@ -35,15 +59,19 @@
   }
 }
 @media (max-width: 767px) and (orientation: portrait) {
-  /* Phone · wallHero: 62% wide, centred at (50%, 52svh) */
-  .slot--hero { height: auto; width: 62%; left: 50%; top: 52svh }
-  /* Phone · wallChapter: 80% wide → x 39–351, y 78–445 at 390×844 */
-  .slot--chapter { height: auto; width: 80%; left: 50%; top: calc(var(--header) + 22px + env(safe-area-inset-top, 0px)); translate: -50% 0 }
-  /* Phone · copy: y 452–820 */
+  .stage-backdrops { --ath-x: 50%; --ath-y: 72% }
+  .stage-backdrop__img { object-position: 64% 64% }
+  .stage-backdrops__scrim {
+    background: linear-gradient(to bottom, rgb(11 9 8 / 0.88) 0%, rgb(11 9 8 / 0.52) 38%, transparent 62%);
+  }
+  /* Phone inverted layout: athletes stand grounded on the pitch in the lower ~50% while text sits in upper sky */
+  .slot--hero { height: 44svh; width: auto; aspect-ratio: .85; left: 50%; top: 72svh }
+  .slot--chapter { height: 44svh; width: auto; aspect-ratio: .85; left: 50%; top: auto; bottom: calc(4svh + env(safe-area-inset-bottom, 0px)); translate: -50% 0 }
+  /* Phone · copy: upper 46% right below header + horizontal rail */
   .slot--copy {
     left: var(--margin); right: var(--margin); width: auto;
-    top: calc(var(--header) + 29px + env(safe-area-inset-top, 0px) + 80vw / .85);
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    top: calc(var(--header) + env(safe-area-inset-top, 0px) + 54px);
+    bottom: calc(46svh + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -74,8 +102,9 @@
   .scrim::before { display: none }
   .scrim::after {
     opacity: var(--out);
-    background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0) 50svh, rgb(var(--ink-rgb) / .2) 54svh,
-      rgb(var(--ink-rgb) / .55) 59svh, rgb(var(--ink-rgb) / .82) 63svh, rgb(var(--ink-rgb) / .92) 66svh);
+    background:
+      linear-gradient(to bottom, rgb(11 9 8 / 0.88) 0%, rgb(11 9 8 / 0.52) 38%, transparent 62%),
+      linear-gradient(to top, rgb(11 9 8 / 0.48) 0%, transparent 12%);
   }
 }
 

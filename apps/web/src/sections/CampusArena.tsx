@@ -126,11 +126,12 @@ export function CampusArena() {
                 onHoverVenue={setHoveredVenue}
                 onSelectVenue={vId => {
                   const v = CAMPUS_VENUES.find(item => item.id === vId)
-                  const next = v?.sportIds.find(id => filteredSports.some(s => s.id === id)) ?? v?.sportIds[0]
-                  if (next) {
-                    if (!filteredSports.some(s => s.id === next)) setFilter('all')
-                    setSelectedId(next)
-                  }
+                  const matching = v?.sportIds.filter(id => SPORTS.some(s => s.id === id)) ?? []
+                  if (matching.length === 0) return
+                  const curIdx = matching.indexOf(active.id)
+                  const next = curIdx >= 0 ? matching[(curIdx + 1) % matching.length] : (matching.find(id => filteredSports.some(s => s.id === id)) ?? matching[0])
+                  if (!filteredSports.some(s => s.id === next)) setFilter('all')
+                  setSelectedId(next)
                 }}
               />
             </div>

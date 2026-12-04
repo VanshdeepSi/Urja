@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { store } from '../core/store'
 import { CREDITS } from '../core/content'
 import { toChapter, travelToId } from '../chrome/Header'
+import { UrjaLogo } from '../chrome/UrjaLogo'
 import { handleRouteClick } from '../chrome/routeTransition'
 import { useReveal, reveal, waveAt } from './Record'
 import { ERA_LETTERS } from './FooterSportsArt'
@@ -68,7 +69,7 @@ export function Footer() {
         <div className="foot__row">
           <p className="foot__line">See you at the ground.<br /><em>Thapar Institute, Patiala.</em></p>
           <nav className="foot__nav" aria-label="Footer">
-            {[['/events', 'Events'], ['/map', 'Campus Map'], ['/gallery', 'Gallery'], ['/team', 'Team'], ['/faq', 'FAQs'], ['/contact', 'Contact'], ['/register', 'Register'], ['/privacy', 'Privacy']].map(([h, l]) =>
+            {[['/events', 'Events'], ['/map', 'Campus Map'], ['/gallery', 'Gallery'], ['/faq', 'FAQs'], ['/contact', 'Contact'], ['/register', 'Register'], ['/privacy', 'Privacy']].map(([h, l]) =>
               <a key={h} href={h} onClick={handleRouteClick(h)}>{l}</a>)}
           </nav>
           <button type="button" className="foot__up" onClick={top} aria-label="Back to top">
@@ -77,6 +78,7 @@ export function Footer() {
         </div>
 
         <div className="foot__brand" ref={brand}>
+          <UrjaLogo mode="full" lazy className="foot__crest" />
           <div className="foot__arena">
             <h2
               id="foot-h"

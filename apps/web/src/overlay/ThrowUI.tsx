@@ -802,10 +802,10 @@ async function renderThrowCardPng(distance: number): Promise<Blob> {
   g.strokeRect(36, 40, W - 72, H - 80)
 
   const logoImg = new Image()
-  logoImg.src = '/images/urja-logo-nav.png'
+  logoImg.src = '/images/urja27-official-logo.png'
   await logoImg.decode().catch(() => undefined)
   if (logoImg.complete && logoImg.naturalWidth > 0) {
-    g.drawImage(logoImg, 72, 72, 168, 68)
+    g.drawImage(logoImg, 72, 64, 184, 104)
   } else {
     g.fillStyle = '#F3EADB'
     g.font = '800 54px "Barlow Condensed"'

@@ -6,9 +6,9 @@
 @font-face { font-family: 'Archivo Black'; src: url(/fonts/ArchivoBlack.woff2) format('woff2'); font-weight: 400 900; font-display: swap }
 @font-face { font-family: 'IBM Plex Mono'; src: url(/fonts/PlexMono.woff2) format('woff2'); font-weight: 400 700; font-display: swap }
 :root {
-  --ink-rgb: 14 12 11; --paper-rgb: 243 236 222; --accent-rgb: 217 115 59;
+  --ink-rgb: 14 12 11; --paper-rgb: 243 236 222; --accent-rgb: 217 138 78;
   --ink: rgb(var(--ink-rgb)); --paper: rgb(var(--paper-rgb)); --accent: rgb(var(--accent-rgb));
-  --clay: #E8743B; --muted: color-mix(in oklab, var(--paper) 68%, var(--ink));
+  --clay: #C97A3D; --muted: color-mix(in oklab, var(--paper) 68%, var(--ink));
   --line: rgb(var(--paper-rgb) / .14);
   --ease-out: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.22, 1, .36, 1);
   --m5-spring: var(--spring); --m5-spring-t: .26s; --ease-reveal: var(--ease-out);
@@ -116,7 +116,6 @@ body[data-page] .sh__cta:hover { background: var(--paper); color: var(--ink) }
 body[data-page='events'] { --accent-rgb: var(--c-blue) }
 body[data-page='map'] { --accent-rgb: var(--c-clay) }
 body[data-page='gallery'] { --accent-rgb: var(--c-rose) }
-body[data-page='team'] { --accent-rgb: var(--c-indigo) }
 body[data-page='faq'] { --accent-rgb: var(--c-gold) }
 body[data-page='contact'] { --accent-rgb: var(--c-clay) }
 body[data-page='register'] { --accent-rgb: var(--c-gold) }

@@ -12,9 +12,9 @@ interface PalSrc {
 
 /** Source table, sRGB hex as authored. Index 0 = cover, 1..4 = AADI, VIRASAT, UDAAN, VIJAY. */
 export const PALETTES: readonly PalSrc[] = [
-  { zenith: '#0D0A0E', horizon: '#4A2A22', band: '#C9774A', bandK: .25, fog: '#22161A', fogD: .030, ground: '#2B1B14', pitch: '#2B1B14',
-    key: '#FFB27A', keyI: .35, keyDir: [.78, .10, .62], ink: '#0B0908', paper: '#F3EADB', accent: '#E58A55',
-    glow: '#FFB27A', glowI: 1.6, particle: '#C98A5E', exposure: .86, bloom: .50, chalkA: .55 },
+  { zenith: '#0D0A0E', horizon: '#4A2A22', band: '#C97A3D', bandK: .26, fog: '#22161A', fogD: .030, ground: '#2B1B14', pitch: '#2B1B14',
+    key: '#E5B26B', keyI: .38, keyDir: [.78, .10, .62], ink: '#0B0908', paper: '#F3EADB', accent: '#D98A4E',
+    glow: '#E5B26B', glowI: 1.6, particle: '#D98A4E', exposure: .86, bloom: .50, chalkA: .55 },
   { zenith: '#251917', horizon: '#D9925E', band: '#FFC48F', bandK: .55, fog: '#6B4532', fogD: .026, ground: '#6B3A22', pitch: '#6B3A22',
     key: '#FFC48F', keyI: 1, keyDir: [.78, .30, .55], ink: '#15100D', paper: '#F3EADB', accent: '#E8743B',
     glow: '#FF9A5C', glowI: 2, particle: '#D9A27A', exposure: 1, bloom: .45, chalkA: 1 },

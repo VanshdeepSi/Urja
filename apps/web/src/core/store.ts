@@ -37,8 +37,8 @@ export const store = {
   // at runtime (emit 'tier'). gpu = renderer string, for the debug HUD only.
   quality: { tier: 3 as Tier, locked: false, dpr: 1, dprMin: 1, dprMax: 1.5, msaa: 2, bloom: true, halfFloat: true,
     slats: 28, particles: 1400, ribbon: 1024, photo: 'sd' as 'sd' | 'hd', gpu: '' },
-  // F. reduced is live (matchMedia). renderActive: canvas on-screen (sRaw < 5.02 or a throw in flight).
-  flags: { webgl: true, reduced: false, snap: true, debug: false, visible: true, renderActive: true, fontsReady: false,
+  // F. reduced is live (matchMedia). renderActive: canvas on-screen (sRaw < 5.02 && stageInView, or a throw in flight).
+  flags: { webgl: true, reduced: false, snap: true, debug: false, visible: true, stageInView: true, renderActive: true, fontsReady: false,
     assetsReady: false, compiled: false, firstFrame: false, preloaderDone: false, interacted: false },
   load: { progress: 0, error: '' }, // F: 0..1 weighted progress (fonts .15, photos .65, decode .1, compile .1)
   throw: { request: 0, active: false, distance: 0 }, // request: M1 (increment); rest: M4

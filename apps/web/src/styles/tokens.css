@@ -3,8 +3,8 @@
    semantic --color-* tokens inherit from them automatically. */
 :root {
   /* Tier 1 & Live Era Triples */
-  --ink-rgb: 11 9 8; --paper-rgb: 243 234 219; --accent-rgb: 229 138 85;
-  --sky-z-rgb: 13 10 14; --sky-h-rgb: 74 42 34; --band-rgb: 201 119 74; --glow-rgb: 255 178 122;
+  --ink-rgb: 11 9 8; --paper-rgb: 243 234 219; --accent-rgb: 217 138 78;
+  --sky-z-rgb: 13 10 14; --sky-h-rgb: 74 42 34; --band-rgb: 201 122 61; --glow-rgb: 229 178 107;
   --ink: rgb(var(--ink-rgb)); --paper: rgb(var(--paper-rgb)); --accent: rgb(var(--accent-rgb));
   --muted: color-mix(in oklab, var(--paper) 68%, var(--ink));
   /* the era palette (clay AADI, indigo VIRASAT, blue UDAAN, gold VIJAY; rose = live), shared by every page */
@@ -40,7 +40,7 @@
 
   /* Layout & Layering */
   --margin: 72px; --gutter: 24px; --cols: 12; --header: 72px; --u: 900px; --vhpx: 900px;
-  --z-gl: 0; --z-hit: 10; --z-copy: 20; --z-labels: 25; --z-header: 50; --z-overlay: 80; --z-preloader: 100;
+  --z-gl: 0; --z-hit: 1; --z-copy: 20; --z-labels: 25; --z-header: 50; --z-overlay: 80; --z-preloader: 100;
   --ring: 2px solid var(--accent);
 
   /* Motion */

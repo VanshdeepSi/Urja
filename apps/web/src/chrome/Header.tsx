@@ -101,7 +101,6 @@ const PAGE_TABS: readonly { href: string; label: string; hash?: string; current?
   { href: '/events', label: 'Events' },
   { href: '/map', label: 'Campus Map' },
   { href: '/gallery', label: 'Gallery' },
-  { href: '/team', label: 'Team' },
   { href: '/faq', label: 'FAQs' },
   { href: '/contact', label: 'Contact' },
 ]
@@ -131,6 +130,115 @@ export function Header() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
+    const r = root.current
+    if (!r) return
+    const brandEl = r.querySelector<HTMLElement>('.hdr__bar > .hdr__brand')
+    const logoEl = brandEl?.querySelector<HTMLElement>('.hdr__logo') ?? null
+    if (!brandEl || !logoEl) return
+
+    gsap.registerPlugin(ScrollTrigger)
+    let tl: gsap.core.Timeline | null = null
+    let alive = true
+
+    const calcMorph = () => {
+      const slot = document.querySelector<HTMLElement>('.jr-cover__logo-slot')
+      const br = brandEl.getBoundingClientRect()
+      if (!slot || br.width < 10) return { dx: 0, dy: 0, sStart: 0.12063, sEnd: Math.max(0.07, br.width / 560) }
+      const sr = slot.getBoundingClientRect()
+      if (sr.width < 10) return { dx: 0, dy: 0, sStart: 0.12063, sEnd: br.width / 560 }
+      return {
+        dx: sr.left - br.left,
+        dy: (sr.top + sr.height / 2) - (br.top + br.height / 2),
+        sStart: sr.width / 560,
+        sEnd: br.width / 560,
+      }
+    }
+
+    const setup = () => {
+      if (!alive) return
+      tl?.scrollTrigger?.kill()
+      tl?.kill()
+      tl = null
+
+      const stage = document.querySelector<HTMLElement>('.stage')
+      if (!stage) return
+
+      if (store.flags.reduced) {
+        const m = calcMorph()
+        gsap.set(brandEl, { opacity: 1, filter: 'blur(0px)' })
+        gsap.set(logoEl, { x: 0, y: 0, scale: m.sEnd, opacity: 1 })
+        return
+      }
+
+      const lowPower = !store.flags.webgl || store.quality.tier === 0
+      const init = calcMorph()
+      gsap.set(brandEl, { opacity: 1, filter: 'blur(0px)' })
+      gsap.set(logoEl, {
+        x: init.dx,
+        y: init.dy,
+        scale: init.sStart,
+        opacity: !store.flags.preloaderDone && window.scrollY < 40 ? 0 : 1,
+      })
+
+      tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: stage,
+          start: 'top top',
+          end: () => '+=' + Math.max(320, Math.round((yOf(1) || window.innerHeight) * 0.92)),
+          scrub: 1,
+          invalidateOnRefresh: true,
+        },
+      })
+
+      // 0.15 -> 0.60: Hero Logo elevates & focus-pulls out cleanly, then settles compactly into navbar for AADI+
+      tl.to(logoEl, {
+        x: () => calcMorph().dx,
+        y: () => calcMorph().dy - 54,
+        scale: () => calcMorph().sStart,
+        duration: 0.45,
+        ease: 'power2.inOut',
+        immediateRender: false,
+      }, 0.15)
+      tl.to(brandEl, lowPower ? {
+        opacity: 0,
+        duration: 0.45,
+        ease: 'power2.inOut',
+      } : {
+        opacity: 0,
+        filter: 'blur(10px)',
+        duration: 0.45,
+        ease: 'power2.inOut',
+      }, 0.15)
+      tl.set(logoEl, { x: 0, y: 0, scale: () => calcMorph().sEnd }, 0.64)
+      tl.to(brandEl, { opacity: 1, filter: 'blur(0px)', duration: 0.24, ease: 'power2.out' }, 0.68)
+      tl.set({}, {}, 1.0)
+      ScrollTrigger.refresh()
+    }
+
+    void assets.ready.then(() => document.fonts?.ready).then(() => {
+      if (alive) requestAnimationFrame(setup)
+    })
+    const offResize = on('resize', () => { if (alive) setup() })
+    const offReady = on('ready', () => {
+      if (!alive) return
+      ScrollTrigger.refresh()
+      gsap.fromTo(
+        logoEl,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.9, ease: 'power3.out', overwrite: 'auto' }
+      )
+    })
+
+    return () => {
+      alive = false
+      offResize()
+      offReady()
+      tl?.scrollTrigger?.kill()
+      tl?.kill()
+    }
   }, [])
 
   useEffect(() => {
@@ -324,8 +432,7 @@ export function Header() {
         <a className="skip" href="#match-desk" onClick={go('match-desk')}>Skip to the festival</a>
         <div className="hdr__bar">
           <a className="hdr__brand" href="#top" onClick={go('top')} aria-label="URJA 2027 — back to the top">
-            <UrjaLogo mode="nav" className="hdr__logo" alt="URJA" />
-            <span className="hdr__year">2027</span>
+            <UrjaLogo mode="nav" className="hdr__logo" alt="DAASTAN-E URJA'27" />
           </a>
           <nav className="hdr__nav" ref={nav} aria-label="Main">
             <ul>
@@ -399,7 +506,6 @@ export function Header() {
                 { href: '/events', label: 'Events & Schedule' },
                 { href: '/map', label: 'Campus Map' },
                 { href: '/gallery', label: 'Gallery' },
-                { href: '/team', label: 'Team' },
                 { href: '/faq', label: 'FAQs' },
                 { href: '/contact', label: 'Contact' },
                 { href: '/register', label: 'Register' },
@@ -413,7 +519,7 @@ export function Header() {
             </ol>
           </nav>
           <nav className="menu__subnav" aria-labelledby="menu-onpage">
-            <p className="menu__k menu__k--sub" id="menu-onpage" ref={el => { items.current[9] = el }}>On This Page</p>
+            <p className="menu__k menu__k--sub" id="menu-onpage" ref={el => { items.current[8] = el }}>On This Page</p>
             <ol className="menu__list menu__list--sub">
               {[
                 { href: '#match-desk', label: 'Live Match Desk', hash: 'match-desk' },
@@ -421,7 +527,7 @@ export function Header() {
                 { href: '#predict', label: 'Predictions & Check-In', hash: 'predict' },
                 { href: '#pass', label: 'Fest Pass & Goodies', hash: 'pass' },
               ].map((t, i) => (
-                <li key={t.label} ref={el => { items.current[i + 10] = el }}>
+                <li key={t.label} ref={el => { items.current[i + 9] = el }}>
                   <a href={t.href} onClick={go(t.hash)}>
                     <span className="menu__n" aria-hidden="true">→</span>{t.label}
                   </a>
@@ -429,7 +535,7 @@ export function Header() {
               ))}
             </ol>
           </nav>
-          <p className="menu__note" ref={el => { items.current[14] = el }}>
+          <p className="menu__note" ref={el => { items.current[13] = el }}>
             URJA 2027 · Thapar Institute, Patiala<br />Fixtures, picks and the pass are sample data · demo
           </p>
         </dialog>

@@ -1,0 +1,12 @@
+{
+  "name": "urja",
+  "compatibility_date": "2026-03-01",
+  "build": {
+    "command": "npm --prefix apps/web install --no-audit --no-fund && npm --prefix apps/web run build"
+  },
+  "assets": {
+    "directory": "./apps/web/dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

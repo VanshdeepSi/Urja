@@ -9,7 +9,6 @@ import { Guard } from './ui/Guard'
 import { DebugHud } from './ui/DebugHud'
 import { Header } from './chrome'
 import { StageHit, CoverCopy, ChapterCopy, Rail, LiveRegion } from './journey'
-import { Labels, ThrowUI } from './overlay'
 import { MatchDesk, CampusArena, Predictions, FestPass, Record, Footer, Relive } from './sections'
 import { Stage3D, toFallback } from './gl/Stage3D'
 import { Fallback } from './gl/Fallback'
@@ -30,10 +29,8 @@ export function App() {
           <div className="slot slot--copy" data-slot="copy" aria-hidden="true" />
           <div className="scrim" aria-hidden="true" />
           <Guard name="StageHit"><StageHit /></Guard>
-          <Guard name="Labels"><Labels /></Guard>
           <Guard name="CoverCopy"><CoverCopy /></Guard>
           <Guard name="ChapterCopy"><ChapterCopy /></Guard>
-          <Guard name="ThrowUI"><ThrowUI /></Guard>
           <Guard name="Rail"><Rail /></Guard>
           <Guard name="LiveRegion"><LiveRegion /></Guard>
         </div>
@@ -49,6 +46,7 @@ export function App() {
     {webgl
       ? <Guard name="Stage3D" onError={() => toFallback('the 3D layer crashed')}><Stage3D /></Guard>
       : <Guard name="Fallback"><Fallback /></Guard>}
+    <div className="film-grain" aria-hidden="true" />
     {store.flags.debug && <Guard name="DebugHud"><DebugHud /></Guard>}
   </>)
 }
