@@ -5,7 +5,7 @@ import {
 import { clamp, smoothstep } from '../../core/math'
 import { cloudLocalToWorld, evalUdaanSweetSpotLocal, stageAnchor } from './stageAnchor'
 import {
-  createConeMesh, createDeformableNetMat, createMistPlaneMat, createParticleCloudObject,
+  createConeMesh, createMistPlaneMat, createParticleCloudObject,
   createParticleStream, createReflectiveFloorMat,
 } from './worldShaders'
 
@@ -108,9 +108,9 @@ export function buildHeroWorld(): EraWorldHandle {
   floor.renderOrder = 1
   group.add(floor)
 
-  // Luminous diagonal perspective track particles parallel to the receding running track (y=0.025)
-  const LANE_X = [0.25, 0.90, 1.55, 2.20, 2.85]
-  const PTS_PER_LANE = 120
+  // Luminous diagonal right-to-left track lines along sprinter forward-left running direction (y=0.025)
+  const LANE_X = [0.15, 0.85, 1.55, 2.25, 2.95]
+  const PTS_PER_LANE = 80
   const LANE_N = LANE_X.length * PTS_PER_LANE
   const laneStream = createParticleStream(LANE_N, '#FF9E44', 4.2)
   reg.geo(laneStream.geo); reg.smat(laneStream.mat)
@@ -154,22 +154,22 @@ export function buildHeroWorld(): EraWorldHandle {
       reg.setWeight(weight, t, dpr)
       floorMat.uniforms.uScroll.value = reduced ? 0 : s * 5.2 + t * 0.08
 
-      // Streaming diagonal perspective track dots strictly parallel to receding backdrop track (diagX = lx - 0.14 * z)
+      // Streaming diagonal right-to-left perspective track dots along sprinter's forward-left drive (diagX = lx + 0.42 * z)
       const streamShift = reduced ? 0 : (s * 4.8 + t * 0.14)
       let li = 0
       for (let ln = 0; ln < LANE_X.length; ln++) {
         const lx = LANE_X[ln]
         for (let k = 0; k < PTS_PER_LANE; k++, li++) {
-          const zRaw = ((k / PTS_PER_LANE) * 14.0 + streamShift) % 14.0
-          const z = 2.6 - zRaw
-          const diagWorldX = lx - 0.14 * z
-          const distFade = 1 - smoothstep(3.2, 11.2, Math.abs(z))
-          const leftProtect = smoothstep(-0.6, 1.1, diagWorldX)
+          const zRaw = ((k / PTS_PER_LANE) * 12.0 + streamShift) % 12.0
+          const z = 2.4 - zRaw
+          const diagWorldX = lx + 0.42 * z
+          const distFade = 1 - smoothstep(2.8, 9.8, Math.abs(z))
+          const leftProtect = smoothstep(-0.7, 0.95, diagWorldX)
           laneStream.pos[li * 3 + 0] = diagWorldX
           laneStream.pos[li * 3 + 1] = 0.025
           laneStream.pos[li * 3 + 2] = z
-          laneStream.seed[li * 3 + 0] = (0.42 + 0.48 * (k % 3 === 0 ? 1 : 0.45)) * distFade * (0.32 + 0.68 * leftProtect)
-          laneStream.seed[li * 3 + 1] = 0.55 * distFade
+          laneStream.seed[li * 3 + 0] = (0.44 + 0.48 * (k % 3 === 0 ? 1 : 0.45)) * distFade * (0.28 + 0.72 * leftProtect)
+          laneStream.seed[li * 3 + 1] = 0.56 * distFade
           laneStream.seed[li * 3 + 2] = 0.58 + (k % 3 === 0 ? 0.36 : 0)
         }
       }
@@ -435,59 +435,9 @@ export function buildVirasatWorld(): EraWorldHandle {
   mist.position.set(-0.2, 0.06, -2.0)
   group.add(mist)
 
-  // Crisp backlit architectural 3D Goal Frame locked directly over 02-virasat-bg midground-left goal (y = 0)
-  const goalCenter = new Vector3(-0.82, 0.0, -7.2)
-  const goalGroup = new Group()
-  goalGroup.position.copy(goalCenter)
-  goalGroup.rotation.y = 0.08
-
-  const goalW = 1.18, goalH = 0.72, goalD = 0.42
-  const FRAME_PTS = 360
-  const frPos = new Float32Array(FRAME_PTS * 3)
-  const frSeed = new Float32Array(FRAME_PTS * 3)
-  for (let i = 0; i < FRAME_PTS; i++) {
-    let x = 0, y = 0, z = 0
-    if (i < 80) {
-      x = -goalW / 2; y = (i / 79) * goalH
-    } else if (i < 160) {
-      x = goalW / 2; y = ((i - 80) / 79) * goalH
-    } else if (i < 270) {
-      x = -goalW / 2 + ((i - 160) / 109) * goalW; y = goalH
-    } else if (i < 320) {
-      // Back base rails & diagonal support struts
-      const sgn = i % 2 === 0 ? -1 : 1
-      const u = ((i - 270) / 49)
-      x = sgn * (goalW / 2)
-      y = u * goalH * 0.95
-      z = -goalD * (1 - u * 0.85)
-    } else {
-      // Back crossbar along turf rear
-      const u = (i - 320) / 39
-      x = -goalW / 2 + u * goalW; y = 0.02; z = -goalD
-    }
-    frPos[i * 3 + 0] = x
-    frPos[i * 3 + 1] = y
-    frPos[i * 3 + 2] = z
-    frSeed[i * 3 + 0] = 0.94
-    frSeed[i * 3 + 1] = 0.80
-    frSeed[i * 3 + 2] = 0.78
-  }
-  const framePts = createParticleCloudObject(frPos, frSeed, '#00E5FF', 5.2, '#FFFFFF', 0.001)
-  reg.geo(framePts.geo); reg.smat(framePts.mat)
-  goalGroup.add(framePts.points)
-
-  // Deformable vertex-ripple glowing net lines behind the architectural posts (NO goalkeeper)
-  const netGeo = reg.geo(new PlaneGeometry(goalW, goalH, 26, 15))
-  const netMat = reg.smat(createDeformableNetMat('#3BE6FF'))
-  netMat.uniforms.uImpactPos.value.set(-0.62, 0.36, 0)
-  const netMesh = new Mesh(netGeo, netMat)
-  netMesh.position.set(0, goalH / 2, -goalD * 0.48)
-  goalGroup.add(netMesh)
-  group.add(goalGroup)
-
-  // Glowing Particle Hockey Ball (140 pts) + Comet Trail (110 pts) nestled in exact J-hook pocket
-  const BALL_N = 140
-  const TRAIL_N = 110
+  // Glowing Particle Hockey Ball (120 pts) + Comet Trail (90 pts) anchored inside J-hook shooting toward backdrop goal
+  const BALL_N = 120
+  const TRAIL_N = 90
   const ballStream = createParticleStream(BALL_N + TRAIL_N, '#00E5FF', 6.0)
   reg.geo(ballStream.geo); reg.smat(ballStream.mat)
   group.add(ballStream.points)
@@ -495,7 +445,7 @@ export function buildVirasatWorld(): EraWorldHandle {
 
   const hookLocal = new Vector3(-0.95, -0.45, 0.03)
   const hookWorld = new Vector3()
-  const netTopLeftWorld = new Vector3(goalCenter.x - 0.18, goalH * 0.72, goalCenter.z - 0.08)
+  const goalTargetWorld = new Vector3(-0.96, 0.54, -7.2)
   const bPos = new Vector3()
   const pTmp = new Vector3()
 
@@ -510,7 +460,7 @@ export function buildVirasatWorld(): EraWorldHandle {
       const flickT = clamp((s - 2.25) / 0.55, 0, 1)
 
       const evalBall = (u: number, out: Vector3) => {
-        out.lerpVectors(hookWorld, netTopLeftWorld, u)
+        out.lerpVectors(hookWorld, goalTargetWorld, u)
         out.y += Math.sin(u * Math.PI) * 0.38
       }
       evalBall(flickT, bPos)
@@ -531,9 +481,6 @@ export function buildVirasatWorld(): EraWorldHandle {
       }
       ballStream.posAttr.needsUpdate = true
       ballStream.seedAttr.needsUpdate = true
-
-      const hitAge = clamp((s - 2.74) / 0.36, 0, 1)
-      netMat.uniforms.uImpactStrength.value = hitAge > 0 ? Math.sin(hitAge * Math.PI) * (reduced ? 0.25 : 1.0) : 0
     },
     dispose: () => reg.dispose(),
   }
@@ -667,9 +614,9 @@ export function buildVijayWorld(): EraWorldHandle {
   floor.renderOrder = 1
   group.add(floor)
 
-  // Grand Overhead Particle Coliseum Halo + Floor Sector Distance Glow Particles
-  const HALO_RING_PTS = 960
-  const FLOOR_ARC_PTS = 420
+  // Lightweight Overhead Olympic Sector Arcs + Ground Glow Particles
+  const HALO_RING_PTS = 480
+  const FLOOR_ARC_PTS = 180
   const TOTAL_ARCH = HALO_RING_PTS + FLOOR_ARC_PTS
   const vPos = new Float32Array(TOTAL_ARCH * 3)
   const vSeed = new Float32Array(TOTAL_ARCH * 3)
@@ -679,8 +626,8 @@ export function buildVijayWorld(): EraWorldHandle {
   const haloTilt = Math.PI * 0.42
   const cTilt = Math.cos(haloTilt), sTilt = Math.sin(haloTilt)
 
-  for (let k = 0; k < 640 && vi < HALO_RING_PTS; k++, vi++) {
-    const a = (k / 640) * Math.PI * 2 + (rnd() - 0.5) * 0.02
+  for (let k = 0; k < 360 && vi < HALO_RING_PTS; k++, vi++) {
+    const a = (k / 360) * Math.PI * 2 + (rnd() - 0.5) * 0.02
     const bandR = 4.2 + (rnd() - 0.5) * 0.14
     const lx = Math.cos(a) * bandR
     const ly = Math.sin(a) * bandR
@@ -692,11 +639,11 @@ export function buildVijayWorld(): EraWorldHandle {
     vSeed[vi * 3 + 1] = 0.78 + rnd() * 0.22
     vSeed[vi * 3 + 2] = 1.05 + rnd() * 0.55
   }
-  for (let pod = 0; pod < 32; pod++) {
-    const a = (pod / 32) * Math.PI * 2
+  for (let pod = 0; pod < 24; pod++) {
+    const a = (pod / 24) * Math.PI * 2
     const cx = Math.cos(a) * 4.4
     const cy = Math.sin(a) * 4.4
-    for (let p = 0; p < 10 && vi < HALO_RING_PTS; p++, vi++) {
+    for (let p = 0; p < 5 && vi < HALO_RING_PTS; p++, vi++) {
       const lx = cx + (rnd() - 0.5) * 0.14
       const ly = cy + (rnd() - 0.5) * 0.14
       const lz = 0.06 + (rnd() - 0.5) * 0.08

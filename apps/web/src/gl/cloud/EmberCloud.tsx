@@ -7,20 +7,22 @@ import {
 } from 'three'
 import { store } from '../../core/store'
 import { clamp, damp, smoothstep } from '../../core/math'
-import { bus } from '../bus'
 import { stageAnchor } from '../worlds/stageAnchor'
 import { CLOUD_VERT, CLOUD_FRAG, DUST_VERT, DUST_FRAG, VIGNETTE_VERT, VIGNETTE_FRAG } from './cloud.glsl'
-import { ERA_ACCENTS, FLOATS_PER_POINT, FULL_POINTS, MOBILE_POINTS, loadClouds } from './cloudLoader'
+import { ERA_ACCENTS, FLOATS_PER_POINT, loadClouds } from './cloudLoader'
 
-const DUST_COUNT = 300
+const DUST_COUNT = 360
+const DESKTOP_POINTS = 24_000
+const MOBILE_POINTS_BUDGET = 11_000
 const ERA_COLORS = ERA_ACCENTS.map((hex) => new Color(hex))
 const HOT_CORES = ['#FFF4D8', '#FFF6DC', '#E6FCFF', '#FFFFFF', '#FFF8D2'].map((hex) => new Color(hex))
 const HOT_CORE = HOT_CORES[0]
 
-function isWeakGpuOrMobile(): boolean {
+function isMobileOrCoarse(): boolean {
+  const narrow = typeof window !== 'undefined' && window.innerWidth <= 767
   const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { deviceMemory?: number }) : null
   const weak = nav ? (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2) || (nav.hardwareConcurrency || 8) <= 2 : false
-  return store.view.layout === 'phone' || store.view.coarse || store.quality.tier <= 0 || weak
+  return narrow || store.view.layout === 'phone' || store.view.coarse || store.quality.tier <= 0 || weak
 }
 
 export function EmberCloud() {
@@ -28,7 +30,7 @@ export function EmberCloud() {
   const dpr = useThree((s) => s.viewport.dpr)
   const camera = useThree((s) => s.camera)
 
-  const pointCount = useMemo(() => (isWeakGpuOrMobile() ? MOBILE_POINTS : FULL_POINTS), [])
+  const pointCount = useMemo(() => (isMobileOrCoarse() ? MOBILE_POINTS_BUDGET : DESKTOP_POINTS), [])
 
   const sys = useMemo(() => {
     const curArr = new Float32Array(pointCount * FLOATS_PER_POINT)
@@ -247,7 +249,8 @@ export function EmberCloud() {
     const sMorph = clamp(sDamped, 0, 4)
 
     const h = Math.max(1, size.height)
-    const capDpr = Math.min(1.5, dpr || bus.uDpr.value || 1)
+    const isMob = store.view.layout === 'phone' || store.view.coarse || size.width <= 767
+    const capDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : dpr || 1, isMob ? 1.25 : 1.5)
 
     sys.cloudUniforms.uCloudCenter.value.copy(stageAnchor.cloudCenter)
     sys.cloudUniforms.uCloudScale.value = stageAnchor.cloudScale

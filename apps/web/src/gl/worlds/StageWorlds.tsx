@@ -151,9 +151,10 @@ export function StageWorlds() {
     const dt = Math.min(0.05, Math.max(0.001, delta))
     const reduced = store.flags.reduced
     const phone = store.view.layout === 'phone'
+    const isMob = phone || store.view.coarse || size.width <= 767
     const s = clamp(store.stage.sDamped, 0, 5)
     const t = store.time.t
-    const capDpr = Math.min(1.5, dpr || 1)
+    const capDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : dpr || 1, isMob ? 1.25 : 1.5)
 
     // Update unified world-space athlete cloud placement: exact minY grounding to y = 0 across ALL eras!
     const sMorph = clamp(s, 0, 4)
@@ -166,16 +167,16 @@ export function StageWorlds() {
     const heroBlend = 1 - smoothstep(0.62, 0.98, clamp(s, 0, 1))
     const virBlend = smoothstep(1.75, 2.0, s) * (1 - smoothstep(2.76, 2.98, s))
     const aadiCenterOffset = smoothstep(0.76, 1.0, s) * (1 - smoothstep(1.78, 1.98, s)) * 0.24
-    const udaanCenterOffset = smoothstep(2.74, 3.0, s) * (1 - smoothstep(3.76, 3.98, s)) * -0.28
+    const udaanCenterOffset = smoothstep(2.74, 3.0, s) * (1 - smoothstep(3.76, 3.98, s)) * -0.14
     stageAnchor.phone = phone
     if (phone) {
       stageAnchor.cloudScale = 1.05 + 0.06 * heroBlend
       stageAnchor.cloudCenter.set(0.0, -blendedMinY * stageAnchor.cloudScale, 0.0)
     } else {
-      const heroScale = aspect >= 1.35 ? 1.50 : 1.38
+      const heroScale = aspect >= 1.35 ? 1.42 : 1.34
       stageAnchor.cloudScale = MathUtils.lerp(1.24, heroScale, heroBlend) + 0.08 * virBlend
       stageAnchor.cloudCenter.set(
-        MathUtils.lerp(0.96, 1.15, heroBlend) + aadiCenterOffset + udaanCenterOffset,
+        MathUtils.lerp(0.98, 1.18, heroBlend) + aadiCenterOffset + udaanCenterOffset,
         -blendedMinY * stageAnchor.cloudScale,
         0.0
       )

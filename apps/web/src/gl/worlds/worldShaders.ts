@@ -122,13 +122,13 @@ export function createReflectiveFloorMat(accentHex: string, mode: FloorMode): Sh
         float lineMask = 0.0;
 
         if (uMode < 0.5) {
-          // 00 HERO: diagonal perspective amber track lanes strictly parallel to 00-hero-bg running track (diagX = x + 0.14*z)
-          float diagX = xz.x + 0.14 * xz.y;
-          float lanePattern = abs(fract(diagX * 1.45 - 0.35) - 0.5);
-          float laneLine = smoothstep(0.022, 0.005, lanePattern) * smoothstep(-1.2, 3.8, xz.x) * smoothstep(2.6, -2.0, xz.y);
+          // 00 HERO: diagonal right-to-left perspective amber track lanes along sprinter forward-left drive (diagX = x - 0.42*z)
+          float diagX = xz.x - 0.42 * xz.y;
+          float lanePattern = abs(fract(diagX * 1.42 - 0.35) - 0.5);
+          float laneLine = smoothstep(0.022, 0.005, lanePattern) * smoothstep(-1.4, 3.8, xz.x) * smoothstep(2.6, -3.5, xz.y);
           float dashes = smoothstep(0.32, 0.68, sin(xz.y * 2.4 + uScroll * 4.5));
           base = vec3(0.012, 0.009, 0.008);
-          glow += uAccent * laneLine * (0.45 + 0.55 * dashes) * 1.15;
+          glow += uAccent * laneLine * (0.48 + 0.52 * dashes) * 1.15;
           lineMask = laneLine;
         } else if (uMode < 1.5) {
           // 01 AADI: subtle warm firelight ember puddle directly under bare archer feet

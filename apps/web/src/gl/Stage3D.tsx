@@ -78,10 +78,12 @@ export function Stage3D() {
   useEffect(() => acquireWall(store.wall.n || 10), [])
   useEffect(() => setRenderCrashHandler(reason => toFallback(reason)), [])
   useLayoutEffect(() => { refreshLiveLayers() }, []) // the palette's live layers include this .gl wrapper
+  const isMobile = store.view.layout === 'phone' || store.view.coarse || (typeof window !== 'undefined' && window.innerWidth <= 767)
+  const cappedDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : q.dpr || 1, isMobile ? 1.25 : 1.5)
   return (
     <div className="gl" aria-hidden="true">
       <StageBackdrops />
-      <Canvas frameloop="never" dpr={Math.min(1.5, q.dpr)} resize={{ debounce: { resize: 200, scroll: 0 }, scroll: false }}
+      <Canvas frameloop="never" dpr={cappedDpr} resize={{ debounce: { resize: 200, scroll: 0 }, scroll: false }}
         gl={{ antialias: true, alpha: true, stencil: false, depth: true, powerPreference: 'high-performance' }}
         camera={{ fov: 38, near: .1, far: 120, position: [0, 1.1, 5.8] }}
         style={{ position: 'relative', zIndex: 1, pointerEvents: 'none' }}

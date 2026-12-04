@@ -120,6 +120,7 @@ function deskRest(): boolean {
 }
 
 function tick(time: number, deltaMs: number) {
+  if (!store.flags.visible) return
   const t0 = performance.now()
   const dt = Math.min(deltaMs / 1000, 1 / 20)
   store.time.t = time; store.time.dt = dt; store.time.frame++

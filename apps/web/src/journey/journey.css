@@ -137,11 +137,11 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 .jr-ch { position: absolute; left: 0; top: 0; width: 100% }
 .jr-ch__eyebrow {
   margin: 0 0 calc(.42rem * var(--jr-k-gap));
-  font-family: var(--f-mono); font-weight: 500; font-size: clamp(.70rem, .82vw, .82rem);
-  letter-spacing: .16em; text-transform: uppercase; color: var(--accent); text-shadow: var(--jr-shadow);
+  font-family: 'IBM Plex Mono', var(--f-mono); font-weight: 500; font-size: clamp(.75rem, .82vw, .84rem);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--accent); text-shadow: var(--jr-shadow);
 }
 .jr-ch__title {
-  margin: 0; font-family: var(--f-display); font-weight: 800; font-size: calc(var(--fs-era) * var(--jr-fit)); line-height: .84;
+  margin: 0; font-family: var(--f-display); font-weight: 800; font-size: calc(var(--fs-era) * var(--jr-fit)); line-height: .86;
   letter-spacing: -.004em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 34px rgb(var(--ink-rgb) / .3);
 }
 .jr-ch__title-in { display: block }
@@ -162,6 +162,7 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 .jr-chips {
   --jr-dot: calc(3px + 1.4em);
   display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0 0 0 calc(-1 * var(--jr-dot)); padding: 0; list-style: none;
+  font-family: 'IBM Plex Mono', var(--f-mono); font-size: clamp(.75rem, .82vw, .84rem); letter-spacing: .08em; text-transform: uppercase;
   color: color-mix(in oklab, var(--paper) 86%, var(--ink));
   clip-path: inset(-40px -40px -40px var(--jr-dot));
 }
@@ -172,39 +173,37 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 .jr-chips li::before {
   content: ''; flex: none; width: 3px; height: 3px; margin: 0 .7em; border-radius: 50%; background: rgb(var(--accent-rgb) / .9);
 }
-.jr-ch__line {
-  margin: calc(.85rem * var(--jr-k-gap)) 0 0; max-width: 38ch; font-size: calc(var(--fs-body) * var(--jr-k-body));
-  line-height: calc(1.45 + .1 * var(--jr-fit)); color: color-mix(in oklab, var(--paper) 90%, var(--ink));
+.jr-ch__line, .chapter-desc {
+  margin: calc(.85rem * var(--jr-k-gap)) 0 0; max-width: 38ch;
+  font-family: 'DM Sans', var(--f-body); font-size: clamp(.95rem, 1vw, 1.06rem); font-style: normal;
+  line-height: 1.55; color: color-mix(in oklab, var(--paper) 92%, var(--ink));
   text-shadow: var(--jr-shadow);
 }
-/* Thematic per-era typography & luminosity */
+/* Exact Thematic Per-Era Chapter Display Typography */
 .jr-ch[data-era="aadi"] .chapter-title {
-  font-family: 'Cinzel', 'Playfair Display', Georgia, serif; font-weight: 800; letter-spacing: .03em;
-  color: #FFB067; text-shadow: 0 0 28px rgba(255, 176, 103, .45), 0 2px 12px rgba(11, 9, 8, .9);
+  font-family: 'Cinzel', Georgia, serif; font-weight: 800;
+  font-size: calc(clamp(4rem, 9.8vw, 9.6rem) * var(--jr-fit)); letter-spacing: .02em;
+  color: #F3A261; text-shadow: 0 0 28px rgba(232, 116, 59, .55), 0 2px 14px rgba(11, 9, 8, .9);
 }
-.jr-ch[data-era="aadi"] .chapter-desc {
-  font-family: 'Playfair Display', Georgia, serif; color: #F5DEC4;
+.jr-ch[data-era="aadi"] .jr-ch__sub {
+  font-family: 'Instrument Serif', Georgia, serif; font-style: italic;
+  font-size: calc(clamp(1.65rem, 3vw, 2.85rem) * var(--jr-k-sub)); color: #F5DEC4;
 }
 .jr-ch[data-era="virasat"] .chapter-title {
-  font-family: 'Bebas Neue', 'Archivo Black', sans-serif; font-weight: 700; letter-spacing: .045em;
-  color: #00E5FF; text-shadow: 0 0 24px rgba(0, 229, 255, .42), 0 2px 10px rgba(7, 9, 27, .9);
-}
-.jr-ch[data-era="virasat"] .chapter-desc {
-  font-family: 'Montserrat', sans-serif; font-weight: 500; letter-spacing: .012em; color: #D8F7FF;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase;
+  font-size: calc(clamp(4.2rem, 10.2vw, 10rem) * var(--jr-fit)); letter-spacing: .02em;
+  color: #97A8FF; text-shadow: 0 0 28px rgba(124, 127, 230, .52), 0 2px 12px rgba(7, 9, 27, .9);
 }
 .jr-ch[data-era="udaan"] .chapter-title {
-  font-family: 'Montserrat', sans-serif; font-style: italic; font-weight: 800; letter-spacing: -.012em;
-  color: #FFFFFF; text-shadow: 0 0 26px rgba(91, 155, 242, .72), 0 0 8px rgba(0, 170, 255, .55);
-}
-.jr-ch[data-era="udaan"] .chapter-desc {
-  font-family: 'Montserrat', sans-serif; font-style: italic; font-weight: 500; color: #EAF2FF;
+  font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-style: italic;
+  transform: skewX(-6deg); transform-origin: 0 100%;
+  font-size: calc(clamp(4rem, 9.6vw, 9.5rem) * var(--jr-fit)); letter-spacing: -.02em;
+  color: #EAF2FF; text-shadow: 0 0 26px rgba(91, 155, 242, .72), 0 0 8px rgba(91, 155, 242, .5);
 }
 .jr-ch[data-era="vijay"] .chapter-title {
-  font-family: 'Anton', 'Archivo Black', sans-serif; font-weight: 400; letter-spacing: .028em;
-  color: #FFD700; text-shadow: 0 0 28px rgba(255, 215, 0, .44), 0 2px 12px rgba(13, 9, 5, .9);
-}
-.jr-ch[data-era="vijay"] .chapter-desc {
-  font-family: 'Montserrat', sans-serif; font-weight: 500; color: #FAF0D1;
+  font-family: 'Cinzel Decorative', 'Oswald', serif; font-weight: 700;
+  font-size: calc(clamp(4.2rem, 10.2vw, 10rem) * var(--jr-fit)); letter-spacing: .02em;
+  color: #F7C95C; text-shadow: 0 0 28px rgba(227, 172, 79, .52), 0 2px 12px rgba(13, 9, 5, .9);
 }
 .jr-ch__ctas { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: calc(1.05rem * var(--jr-k-gap)) }
 .jr-ch__records {
