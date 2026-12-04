@@ -24,18 +24,18 @@ export const ERAS: Era[] = [
    sports: ['Javelin', 'Chess', 'Predictions', 'Points'], marking: 'The arc of a javelin’s flight', label: '← 87.58 m · TOKYO 2020', backdrop: '87.58',
    records: [{ num: '87.58 m', text: 'Neeraj Chopra won javelin gold at the Tokyo 2020 Olympics with a throw of 87.58 m.' },
              { num: '2024', text: 'India won both the open and the women’s gold at the 45th Chess Olympiad, Budapest 2024.' }],
-   ctas: [{ label: 'Back your pick →', href: '#predict' }, { label: 'Take the throw', action: 'throw' }],
+   ctas: [{ label: 'Back your pick →', href: '#predict' }],
    focus: [.55, .6], alt: 'Neeraj Chopra mid-throw with the javelin, a stadium crowd behind.' },
 ]
 export const COVER = { kicker: 'URJA 2027 · College sports festival', title: 'The Evolution of Indian Sports', backdrop: 'URJA',
-  hint: { desktop: 'Scroll, or drag the wall', phone: 'Swipe the wall, or scroll' } }
+  hint: { desktop: 'Scroll to explore', phone: 'Scroll to explore' } }
 export const LIVE = { home: 'Raiders', away: 'Bulls', score: [21, 18], venue: 'Indoor court', clip: '/media/urja26-highlight.mp4', poster: '/media/urja26-highlight.webp' }
 export const FIXTURES = {
   today: [{ time: '15:30', sport: 'Hockey', stage: 'Semifinal', home: 'Falcons', away: 'Titans', venue: 'Main ground', predict: true },
-          { time: '16:15', sport: 'Kabaddi', stage: 'Group round', venue: 'Indoor court' },
-          { time: '17:30', sport: 'Athletics', stage: '4 × 100 m relay', venue: 'Athletics track' }],
-  tomorrow: [{ time: '10:00', sport: 'Chess', stage: 'Round 2', venue: 'Seminar hall' }] }
-export const RULES = { winner: 10, margin: 15, checkin: 5 }
+          { time: '16:15', sport: 'Kabaddi', stage: 'Group round', venue: 'Indoor hall' },
+          { time: '17:30', sport: 'Athletics', stage: '4 × 100 m relay', venue: 'Synthetic Track' }],
+  tomorrow: [{ time: '10:00', sport: 'Chess', stage: 'Round 2', venue: 'OAT / COS' }] }
+export const RULES = { winner: 10, checkin: 5 }
 export const FACTS = [ERAS[1].records[0], ERAS[0].records[0], ERAS[2].records[0], ...ERAS[3].records]
 const CC = (v: string) => `https://creativecommons.org/licenses/by-sa/${v}/`, WM = 'https://commons.wikimedia.org/wiki/File:'
 export const CREDITS = [['AADI', 'Kushti.jpg', 'Artoffabhi', '4.0'], ['VIRASAT', 'Sadugudu sadugude.jpg', 'Arivazhagan89', '3.0'],

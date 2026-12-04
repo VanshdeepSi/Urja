@@ -96,15 +96,15 @@ export function CampusArena() {
         <div className="arena__pillars" aria-label="Thapar sports complex highlights">
           <div className="arena__pillar">
             <span className="arena__pillar-k">Track &amp; Turf</span>
-            <strong>Synthetic 400m &amp; Floodlit Pitch</strong>
+            <strong>Synthetic Track (Athletics &amp; Football)</strong>
           </div>
           <div className="arena__pillar">
-            <span className="arena__pillar-k">Cricket &amp; Courts</span>
-            <strong>22-Yard Oval &amp; Outdoor Hardcourts</strong>
+            <span className="arena__pillar-k">Cricket &amp; Tennis</span>
+            <strong>Cricket Field, Fete Area &amp; Tennis</strong>
           </div>
           <div className="arena__pillar">
-            <span className="arena__pillar-k">Indoor Complex</span>
-            <strong>Badminton, Shooting Range &amp; TT</strong>
+            <span className="arena__pillar-k">Complex &amp; COS</span>
+            <strong>Hoops, Volleyball, Hall &amp; OAT / COS</strong>
           </div>
           <div className="arena__pillar">
             <span className="arena__pillar-k">After the Whistle</span>
@@ -146,11 +146,12 @@ export function CampusArena() {
                 onHoverVenue={setHoveredVenue}
                 onSelectVenue={vId => {
                   const v = CAMPUS_VENUES.find(item => item.id === vId)
-                  const next = v?.sportIds.find(id => filteredSports.some(s => s.id === id)) ?? v?.sportIds[0]
-                  if (next) {
-                    if (!filteredSports.some(s => s.id === next)) setFilter('all')
-                    setSelectedId(next)
-                  }
+                  const matching = v?.sportIds.filter(id => SPORTS.some(s => s.id === id)) ?? []
+                  if (matching.length === 0) return
+                  const curIdx = matching.indexOf(active.id)
+                  const next = curIdx >= 0 ? matching[(curIdx + 1) % matching.length] : (matching.find(id => filteredSports.some(s => s.id === id)) ?? matching[0])
+                  if (!filteredSports.some(s => s.id === next)) setFilter('all')
+                  setSelectedId(next)
                 }}
               />
             </div>

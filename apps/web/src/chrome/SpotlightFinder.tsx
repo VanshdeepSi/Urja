@@ -21,7 +21,7 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
 
   const hubs: SpotlightItem[] = [
     { id: 'hub-live', group: 'Hubs', title: 'Live Match Desk & Kabaddi Feed', meta: 'Sample · Raiders 21–18 Bulls · Today fixtures', ...jump('match-desk', '/live') },
-    { id: 'hub-predict', group: 'Hubs', title: 'Predictions & Venue Check-In', meta: 'Back winner (+10), margin (+15), venue check-in (+5)', ...jump('predict', '/predictions') },
+    { id: 'hub-predict', group: 'Hubs', title: 'Predictions & Venue Check-In', meta: 'Back winner (+10), venue check-in (+5)', ...jump('predict', '/predictions') },
     { id: 'hub-pass', group: 'Hubs', title: 'Fest Pass & Stamp Goodies', meta: 'Collect all 4 era stamps · Download pass PNG', ...jump('pass', '/goodies') },
     { id: 'hub-campus', group: 'Hubs', title: 'TIET Patiala Campus Arena', meta: 'Interactive campus grounds, courts & venues', ...jump('campus', '/campus') },
     { id: 'hub-record', group: 'Hubs', title: 'On the Record · Indian Olympic History', meta: '1928–2024 verified milestones', ...jump('record', '/#record') },
@@ -58,7 +58,6 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
     { id: 'pg-map', group: 'Pages', title: 'Campus Map · Architectural Blueprint', meta: 'Interactive TIET Patiala venue map & drawers', href: '/map' },
     { id: 'pg-register', group: 'Pages', title: 'Register Your Interest', meta: '4-step TIET & guest pass builder', href: '/register' },
     { id: 'pg-gallery', group: 'Pages', title: 'Photo Archive', meta: 'Filterable URJA ’26 justified gallery', href: '/gallery' },
-    { id: 'pg-team', group: 'Pages', title: 'Organising Crew', meta: '39 TIET coordinators across 5 teams', href: '/team' },
     { id: 'pg-faq', group: 'Pages', title: 'FAQs & Participant Guide', meta: 'Eligibility, travel, stay & rules', href: '/faq' },
     { id: 'pg-contact', group: 'Pages', title: 'Contact & Directions', meta: 'Thapar Institute, Patiala · Write to URJA', href: '/contact' },
   ]

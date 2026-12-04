@@ -15,7 +15,7 @@ import { on } from '../core/events'
 import { assets } from '../core/assets'
 import { ERAS, type Era } from '../core/content'
 import { copyPhase } from './fsm'
-import { Flipper, Reveal, MASK, FADE, RUBBER_PX, fade, stepFade } from './flip'
+import { Reveal, MASK, FADE, RUBBER_PX, fade, stepFade } from './flip'
 import { requestThrow, travelTo, rescueFocus } from './input'
 
 // ---- the height budget (DESIGN.md §2.3) ------------------------------------------------------------------------------
@@ -32,7 +32,7 @@ import { requestThrow, travelTo, rescueFocus } from './input'
 // overshoots the slot, the column may use the slot's bottom margin down to that floor; only a column that would still
 // cross the floor (a landscape phone, 200% zoom or text) becomes 'is-scroll': it scrolls inside its own box (height =
 // floor − top), so every CTA stays reachable and focus scrolls it into view instead of leaving it clipped by the stage.
-const FIT_REC = 0.66, FIT_MIN = 0.5, FLOOR_PX = 16, FLOOR_SLACK = 8
+const FIT_REC = 0.54, FIT_MIN = 0.46, FLOOR_PX = 16, FLOOR_SLACK = 8
 function fit(col: HTMLElement) {
   const sticky = col.closest('.stage__sticky'), slot = sticky?.querySelector<HTMLElement>('.slot--copy')
   const arts = col.querySelectorAll<HTMLElement>('.jr-ch')
@@ -69,8 +69,8 @@ function fit(col: HTMLElement) {
 }
 
 interface Ch {
-  k: number; art: HTMLElement; flip: Flipper; items: Reveal; split: SplitText | null; ctrls: HTMLElement[]
-  u: number; active: boolean; op: number
+  k: number; art: HTMLElement; items: Reveal; split: SplitText | null; ctrls: HTMLElement[]
+  u: number; active: boolean; op: number; shown: boolean
 }
 
 function Cta({ c, primary }: { c: Era['ctas'][number]; primary: boolean }) {
@@ -88,14 +88,16 @@ function Cta({ c, primary }: { c: Era['ctas'][number]; primary: boolean }) {
 }
 
 function Chapter({ e }: { e: Era }) {
+  const eyebrow = `0${e.n} // ${e.subtitle.toUpperCase()}`
   return (
-    <article className="jr-ch" data-k={e.n} aria-labelledby={`jr-h-${e.id}`}>
-      <h2 className="jr-ch__title" id={`jr-h-${e.id}`}>{e.name}</h2>
+    <article className="jr-ch" data-k={e.n} data-era={e.id} aria-labelledby={`jr-h-${e.id}`}>
+      <p className="jr-ch__eyebrow"><span className="jr-mask"><span className="jr-mask__in">{eyebrow}</span></span></p>
+      <h2 className="jr-ch__title chapter-title" id={`jr-h-${e.id}`}><span className="jr-mask"><span className="jr-mask__in jr-ch__title-in">{e.name}</span></span></h2>
       <div className="jr-ch__row">
         <p className="jr-ch__sub"><span className="jr-mask"><span className="jr-mask__in">{e.subtitle}</span></span></p>
         <ul className="jr-chips" aria-label="Sports">{e.sports.map(s => <li key={s}>{s}</li>)}</ul>
       </div>
-      <p className="jr-ch__line">{e.line}</p>
+      <p className="jr-ch__line chapter-desc">{e.line}</p>
       {e.ctas.length > 0 && (
         <div className="jr-ch__ctas">{e.ctas.map((c, i) => <Cta key={c.label} c={c} primary={i === 0} />)}</div>
       )}
@@ -122,28 +124,25 @@ export function ChapterCopy() {
     let chs: Ch[] = []
     const offs: (() => void)[] = []
 
-    const teardown = () => { chs.forEach(c => { c.flip.revert(); c.split?.revert() }); chs = [] }
+    const teardown = () => { chs.forEach(c => { c.split?.revert() }); chs = [] }
     const build = () => {
       teardown()
       fit(el) // before any split: line breaks and letter positions depend on the fitted sizes
       el.querySelectorAll<HTMLElement>('.jr-ch').forEach(art => {
         const k = Number(art.dataset.k)
-        const title = art.querySelector<HTMLElement>('.jr-ch__title')!
         const line = art.querySelector<HTMLElement>('.jr-ch__line')
         const split = line ? SplitText.create(line, { type: 'lines', mask: 'lines', linesClass: 'jr-ln', aria: 'none' }) : null
         const items = new Reveal()
+        items.add(art.querySelector<HTMLElement>('.jr-ch__eyebrow .jr-mask__in'), MASK)
+        items.add(art.querySelector<HTMLElement>('.jr-ch__title-in'), MASK)
         items.add(art.querySelector<HTMLElement>('.jr-ch__sub .jr-mask__in'), MASK)
         art.querySelectorAll<HTMLElement>('.jr-chips li').forEach(li => items.add(li, FADE))
         split?.lines.forEach(l => items.add(l as HTMLElement, MASK))
         const ctrls = [...art.querySelectorAll<HTMLElement>('.jr-btn')]
         ctrls.forEach(b => items.add(b, FADE))
         art.querySelectorAll<HTMLElement>('.jr-rec').forEach(r => items.add(r, FADE))
-        chs.push({ k, art, flip: new Flipper(title, k), items, split, ctrls, u: NaN, active: art.classList.contains('is-active'), op: NaN })
+        chs.push({ k, art, items, split, ctrls, u: NaN, active: art.classList.contains('is-active'), op: NaN, shown: true })
       })
-      // every title maps onto the wall over the widest one, so one screen x reads one prism in every era (fsm.charU)
-      let ref = 0
-      for (const c of chs) ref = Math.max(ref, c.flip.width())
-      for (const c of chs) c.flip.place(ref)
     }
 
     // 'is-scroll': the bottom edge fades while the active chapter has more below (is-end clears it)
@@ -160,7 +159,7 @@ export function ChapterCopy() {
 
     let lastOver = 0
     const frame = () => {
-      const stg = store.stage, sD = stg.sHeld, tm = store.wall.turnMean // sHeld: past either end the copy leans, never leaves
+      const stg = store.stage, sD = stg.sHeld
       // the rubber band: past either end the column leans with the finger, then springs back with it
       const ov = Math.round(stg.overshoot * 1e3) / 1e3
       if (ov !== lastOver) { lastOver = ov; el.style.transform = ov === 0 ? '' : `translate3d(${(-ov * RUBBER_PX).toFixed(2)}px,0,0)` }
@@ -168,23 +167,28 @@ export function ChapterCopy() {
         stepFade()
         if (!wasReduced) { wasReduced = true; for (const c of chs) { c.items.flat(); c.u = NaN } }
         for (const c of chs) {
-          c.flip.update(true)
           const op = fade.op[c.k]
           if (op !== c.op) {
             c.op = op
             c.art.style.opacity = op.toFixed(3) // opacity only: inactive chapters stay readable to screen readers
+            c.art.style.visibility = op <= 0.005 ? 'hidden' : ''
           }
           const act = op > 0.5
           if (act !== c.active) setActive(c, act)
         }
         return
       }
-      if (wasReduced) { wasReduced = false; for (const c of chs) { c.op = NaN; c.art.style.opacity = '' } }
+      if (wasReduced) { wasReduced = false; for (const c of chs) { c.op = NaN; c.art.style.opacity = ''; c.art.style.visibility = '' } }
       for (const c of chs) {
         const k = c.k
-        const u = copyPhase(k === 1 ? sD : tm - (k - 1), k === 4 ? sD - 4 : tm - k)
+        // Strictly exclusive scroll handoff synced directly to sHeld so outgoing chapter fully clips out before incoming enters
+        const u = copyPhase(sD - (k - 1), sD - k)
         if (u !== c.u) { c.u = u; c.items.phase(u, reveal) }
-        c.flip.update(false)
+        const shown = Math.abs(u) < 0.999
+        if (shown !== c.shown) {
+          c.shown = shown
+          c.art.style.visibility = shown ? '' : 'hidden'
+        }
         const act = Math.abs(u) < 0.5
         if (act !== c.active) setActive(c, act)
       }

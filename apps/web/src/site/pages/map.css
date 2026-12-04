@@ -97,9 +97,10 @@
 .map-board {
   position: relative;
   border-radius: 14px;
-  border: 1px solid rgb(var(--paper-rgb) / .16);
-  background: #0B0908;
+  border: 1px solid rgb(243 234 219 / .22);
+  background: #F1E6D2;
   padding: clamp(10px, 1.5vw, 18px);
+  box-shadow: 0 20px 60px rgb(0 0 0 / .48);
   overflow: hidden;
 }
 
@@ -110,7 +111,7 @@
   z-index: 190;
   border: 0;
   padding: 0;
-  background: rgb(0 0 0 / .62);
+  background: rgb(12 9 8 / .62);
   cursor: default;
 }
 .map-drawer {
@@ -120,15 +121,15 @@
   bottom: 0;
   z-index: 200;
   width: min(460px, 100vw);
-  background: #14110F;
-  border-left: 1px solid rgb(var(--paper-rgb) / .16);
+  background: #161210;
+  border-left: 1px solid rgb(241 230 210 / .18);
   box-shadow: -20px 0 60px rgb(0 0 0 / .68);
   padding: 24px clamp(20px, 3vw, 32px) 32px;
   overflow-y: auto;
   display: grid;
   align-content: start;
   gap: 20px;
-  color: var(--paper);
+  color: #F1E6D2;
   animation: map-drawer-in .26s cubic-bezier(.22, 1, .36, 1);
 }
 @keyframes map-drawer-in {

@@ -17,12 +17,14 @@
     <meta name="twitter:description" content="Annual sports festival of Thapar Institute of Engineering &amp; Technology, Patiala." />
     <meta name="twitter:image" content="https://urja.athrv.dev/images/og-urja-2027.png" />
     <link rel="icon" href="/favicon.png" type="image/png" />
-    <link rel="preload" href="/images/urja-logo-letters.png" as="image" />
-    <link rel="preload" href="/images/urja-logo-arrow.png" as="image" />
-    <link rel="preload" href="/images/urja-logo-nav.png" as="image" />
+    <link rel="preload" href="/images/urja27-official-logo.png" as="image" />
+    <link rel="preload" href="/clouds/00-hero.bin" as="fetch" crossorigin />
     <style>.has-slat-veil body::after{content:'';position:fixed;inset:0;z-index:9998;background:#0B0908;pointer-events:none}</style>
     <script>try{if(sessionStorage.getItem('urja27.slatWipe'))document.documentElement.classList.add('has-slat-veil')}catch(e){}</script>
     <title>URJA 2027 · The Evolution of Indian Sports · Thapar Institute</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Cinzel:wght@700;800&family=Montserrat:ital,wght@0,400;0,500;1,500;1,800&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -146,12 +148,12 @@
       .tv__ticks i.on { background: #EDE6D6; box-shadow: 0 0 6px rgb(237 230 214 / .5) }
       .tv__ident { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.8vh; opacity: 0; padding: 0 6vw }
       .tv__ident.show { opacity: 1 }
-      .tv__logo { position: relative; width: min(56vw, 560px); aspect-ratio: 1087 / 438 }
+      .tv__logo { position: relative; width: min(58vw, 540px); aspect-ratio: 1024 / 576 }
       .tv__logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none }
-      .tv__logo-r { filter: sepia(1) saturate(5) hue-rotate(-38deg); mix-blend-mode: screen; opacity: .58 }
-      .tv__logo-b { filter: sepia(1) saturate(5) hue-rotate(175deg); mix-blend-mode: screen; opacity: .58 }
-      .tv__logo-letters { position: relative; z-index: 2 }
-      .tv__logo-arrow { z-index: 3; clip-path: inset(0 100% 0 0); transform: translate3d(-18px, 6px, 0) scale(.96) }
+      .tv__logo-r { filter: sepia(1) saturate(5) hue-rotate(-38deg); mix-blend-mode: screen; opacity: .52 }
+      .tv__logo-b { filter: sepia(1) saturate(5) hue-rotate(175deg); mix-blend-mode: screen; opacity: .52 }
+      .tv__logo-letters { position: relative; z-index: 2; animation: tv-crest-in .7s cubic-bezier(.22, 1, .36, 1) forwards }
+      @keyframes tv-crest-in { 0% { transform: scale(.94); opacity: .2 } 100% { transform: scale(1); opacity: 1 } }
       .tv__ident.show .tv__logo-r { animation: tv-sr .75s cubic-bezier(.2, .8, .2, 1) forwards }
       .tv__ident.show .tv__logo-b { animation: tv-sb .75s cubic-bezier(.2, .8, .2, 1) forwards }
       .tv__ident.show .tv__logo-arrow { animation: tv-arrow-shoot .62s cubic-bezier(.22, 1, .36, 1) .06s forwards }
@@ -194,10 +196,9 @@
         <div class="tv__pic"><div class="tv__in" id="tv-pic">
           <div class="tv__ident" id="tv-ident">
             <div class="tv__logo">
-              <img class="tv__logo-r" src="/images/urja-logo-letters.png" width="520" height="210" alt="" />
-              <img class="tv__logo-b" src="/images/urja-logo-letters.png" width="520" height="210" alt="" />
-              <img class="tv__logo-letters" src="/images/urja-logo-letters.png" width="520" height="210" alt="URJA" />
-              <img class="tv__logo-arrow" src="/images/urja-logo-arrow.png" width="520" height="210" alt="" />
+              <img class="tv__logo-r" src="/images/urja27-official-logo.png" width="1024" height="576" alt="" />
+              <img class="tv__logo-b" src="/images/urja27-official-logo.png" width="1024" height="576" alt="" />
+              <img class="tv__logo-letters" src="/images/urja27-official-logo.png" width="1024" height="576" alt="DAASTAN-E URJA'27" />
             </div>
             <div class="tv__s">The Evolution of Indian Sports · Thapar Institute ’27</div>
             <div class="tv__bars"><i></i><i></i><i></i><i></i></div>

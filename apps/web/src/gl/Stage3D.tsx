@@ -12,11 +12,13 @@ import { on, emit } from '../core/events'
 import { assets } from '../core/assets'
 import { setRenderCrashHandler, requestRedraw } from '../core/loop'
 import { Guard } from '../ui/Guard'
-import { CameraRig, World, Atmosphere, Post } from './world'
-import { Wall } from './wall'
-import { Marking, Javelin } from './marking'
+import { StageWorlds } from './worlds/StageWorlds'
+import { acquireWall } from './wall/driver'
+import { EmberCloud } from './cloud/EmberCloud'
+import { loadClouds } from './cloud/cloudLoader'
+import { StageBackdrops } from './StageBackdrops'
 import { Warmup } from './Warmup'
-import { gfx, bus, refreshLiveLayers } from './bus'
+import { gfx, refreshLiveLayers } from './bus'
 
 /** Switch the page to <Fallback/> (WebGL lost for > 2 s, or the 3D layer crashed). Never on low fps. */
 export function toFallback(reason: string) {
@@ -56,7 +58,7 @@ function onCreated(state: RootState) {
   gfx.get = state.get
   gfx.gl = state.gl
   state.gl.info.autoReset = false // F's loop resets once per frame, so calls/tris include post passes
-  state.gl.setClearColor(bus.uInk.value, 1)
+  state.gl.setClearColor(0x000000, 0)
   unwatch?.()
   unwatch = watchContextLoss(state.gl)
 }
@@ -71,24 +73,25 @@ export function Stage3D() {
     void assets.ready.then(() => { if (alive) setReady(true) })
     return () => { alive = false }
   }, [ready])
+  useEffect(() => { void loadClouds() }, [])
   useEffect(() => () => { gfx.get = null; gfx.gl = null; unwatch?.(); unwatch = null }, [])
+  useEffect(() => acquireWall(store.wall.n || 10), [])
   useEffect(() => setRenderCrashHandler(reason => toFallback(reason)), [])
   useLayoutEffect(() => { refreshLiveLayers() }, []) // the palette's live layers include this .gl wrapper
   return (
     <div className="gl" aria-hidden="true">
-      <Canvas frameloop="never" flat dpr={q.dpr} resize={{ debounce: { resize: 200, scroll: 0 }, scroll: false }}
-        gl={{ antialias: false, alpha: false, stencil: false, depth: true, powerPreference: 'high-performance' }}
-        camera={{ fov: 34, near: .1, far: 200, position: [0, 2, 10] }} style={{ pointerEvents: 'none' }}
+      <StageBackdrops />
+      <Canvas frameloop="never" dpr={Math.min(1.5, q.dpr)} resize={{ debounce: { resize: 200, scroll: 0 }, scroll: false }}
+        gl={{ antialias: true, alpha: true, stencil: false, depth: true, powerPreference: 'high-performance' }}
+        camera={{ fov: 38, near: .1, far: 120, position: [0, 1.1, 5.8] }}
+        style={{ position: 'relative', zIndex: 1, pointerEvents: 'none' }}
         onCreated={onCreated}>
         {ready && <>
-          <Guard name="CameraRig"><CameraRig /></Guard>
-          <Guard name="World"><World /></Guard>
-          <Guard name="Wall"><Wall /></Guard>
-          {/* The split 3D UR | JA monument is retired: URJA now lives whole in the loader. */}
-          <Guard name="Marking"><Marking /></Guard>
-          <Guard name="Javelin"><Javelin /></Guard>
-          <Guard name="Atmosphere"><Atmosphere /></Guard>
-          <Guard name="Post"><Post /></Guard>
+          <ambientLight intensity={0.65} color="#F3EADB" />
+          <directionalLight position={[4.5, 5.5, 5]} intensity={2.2} color="#FFB27A" />
+          <directionalLight position={[-5.5, 3.2, -4.5]} intensity={2.8} color="#E5B26B" />
+          <Guard name="StageWorlds"><StageWorlds /></Guard>
+          <Guard name="EmberCloud"><EmberCloud /></Guard>
           <Guard name="Warmup"><Warmup /></Guard>
         </>}
       </Canvas>

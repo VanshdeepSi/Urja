@@ -104,7 +104,7 @@ export class Flipper {
 export const MASK = 0, FADE = 1
 /** Copy displacement per unit of rubber-band overshoot (|overshoot| < .5, so at most ~45 px). */
 export const RUBBER_PX = 90
-const PARK = ['translate(0,-118%)', 'translate(0,118%)', 'translate(0,-20px)', 'translate(0,20px)'] as const
+const PARK = ['translate(0,-105%)', 'translate(0,105%)', 'translate(0,-20px)', 'translate(0,20px)'] as const
 export class Reveal {
   els: HTMLElement[] = []
   private kinds: number[] = []
@@ -131,14 +131,16 @@ export class Reveal {
     if (q === this.last[i]) return
     this.last[i] = q
     const s = this.els[i].style, mask = this.kinds[i] === MASK
-    if (q === 0) { s.transform = ''; if (!mask) s.opacity = ''; return }
-    if (q === 1 || q === -1) { // parked: off-mask (masks) or transparent (fades)
+    if (q === 0) { s.transform = ''; s.opacity = ''; return }
+    if (q === 1 || q === -1) { // parked: off-mask (y: -105% / +105%, opacity: 0) or faded
       s.transform = PARK[(mask ? 0 : 2) + (q > 0 ? 1 : 0)]
-      if (!mask) s.opacity = '0'
+      s.opacity = '0'
       return
     }
-    if (mask) s.transform = `translate3d(0,${(q * 118).toFixed(3)}%,0)`
-    else {
+    if (mask) {
+      s.transform = `translate3d(0,${(q * 105).toFixed(3)}%,0)`
+      s.opacity = clamp(1 - Math.abs(q) * 1.15, 0, 1).toFixed(4)
+    } else {
       s.transform = `translate3d(0,${(q * 20).toFixed(2)}px,0)`
       s.opacity = (1 - Math.abs(q)).toFixed(4)
     }

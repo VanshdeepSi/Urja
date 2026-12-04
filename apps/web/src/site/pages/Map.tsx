@@ -14,6 +14,7 @@ export default function MapPage() {
 
   const venue = selected ? CAMPUS_VENUES.find(v => v.id === selected) ?? null : null
   const venueSports: Sport[] = venue ? SPORTS.filter(s => venue.sportIds.includes(s.id)) : []
+  const venueAlso = venue ? ALSO.filter(a => venue.sportIds.includes(a.id)) : []
 
   const openVenue = (id: VenueId) => {
     lastTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -116,7 +117,7 @@ export default function MapPage() {
             </div>
 
             <div className="map-drawer__list">
-              {venueSports.length > 0 ? venueSports.map(s => (
+              {venueSports.map(s => (
                 <article key={s.id} className="map-drawer__sport">
                   <div className="map-drawer__shead">
                     <strong>{s.name}</strong>
@@ -144,29 +145,30 @@ export default function MapPage() {
                     >
                       Register {s.name} →
                     </a>
+                    <a
+                      className="btn btn--ghost"
+                      href={`/events?q=${encodeURIComponent(s.id)}`}
+                      onClick={handleRouteClick(`/events?q=${encodeURIComponent(s.id)}`)}
+                    >
+                      {s.name} Fixtures
+                    </a>
                   </div>
                 </article>
-              )) : (
-                <>
-                  {ALSO.map(item => (
-                    <article key={item.id} className="map-drawer__sport">
-                      <div className="map-drawer__shead">
-                        <strong>{item.name}</strong>
-                        <span>COS / OAT Central Hub</span>
-                      </div>
-                      <p>{item.blurb}</p>
-                    </article>
-                  ))}
+              ))}
+              {venueAlso.map(item => (
+                <article key={item.id} className="map-drawer__sport">
+                  <div className="map-drawer__shead">
+                    <strong>{item.name}</strong>
+                    <span>OAT / COS Central Hub</span>
+                  </div>
+                  <p>{item.blurb}</p>
                   <div className="map-drawer__acts">
-                    <a className="btn btn--accent" href="/events" onClick={handleRouteClick('/events')}>
+                    <a className="btn btn--ghost" href="/events" onClick={handleRouteClick('/events')}>
                       Full Schedule &amp; Madness →
                     </a>
-                    <a className="btn btn--ghost" href="/register" onClick={handleRouteClick('/register')}>
-                      Register Interest
-                    </a>
                   </div>
-                </>
-              )}
+                </article>
+              ))}
             </div>
           </aside>
         </>

@@ -7,7 +7,6 @@
 - `/events` — Nine sports (Athletics, Cricket, Basketball, Football, Volleyball, Tennis, Shooting, Badminton, Table Tennis), Mid Match Madness challenges, and campus day schedule
 - `/schedule` — Campus schedule & day timeline
 - `/gallery` — URJA '26 photo archive & interactive lightbox
-- `/team` — Organising crew directory
 - `/faq` — Frequently asked questions
 - `/contact` — Thapar Institute campus venue & contact form
 - `/register` — Interest registration & digital pass

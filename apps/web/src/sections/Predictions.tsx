@@ -1,8 +1,8 @@
 // M5 · Predictions (DESIGN.md §7) — a DEMO: nothing is submitted, picks are saved on this device only.
-// - Rules chips WINNER +10 · MARGIN +15 · VERIFIED CHECK-IN +5 (content.ts RULES), marked Demo; each chip lights as
-//   its pick is made, and the Odometer (0–30, UI spring wheels) shows what the picks are worth.
-// - Picks: fixture (the hockey semifinal, or the live kabaddi game in play), winner, margin 1 / 2 / 3 / 4+ (Segmented,
-//   Flip thumbs) and a check-in switch (knob on the UI spring). Save → localStorage ("demo, not submitted"); Clear.
+// - Rules chips WINNER +10 · VERIFIED CHECK-IN +5 (content.ts RULES), marked Demo; each chip lights as
+//   its pick is made, and the Odometer (0–15, UI spring wheels) shows what the picks are worth.
+// - Picks: fixture (the hockey semifinal, or the live kabaddi game in play), winner, and a check-in switch (knob on the
+//   UI spring). Save → localStorage ("demo, not submitted"); Clear.
 // - Hand-off: the match desk's Predict calls predictFixture('hockey'): the fixture is preselected at once, the page
 //   travels here, focus lands on that fixture's radio, and the card pulses on arrival.
 import React, { useEffect, useId, useRef, useState, type FormEvent } from 'react'
@@ -16,27 +16,25 @@ import { Odometer, DomSpring } from './Odometer'
 import { travelToId } from '../chrome/Header'
 
 export type FixtureId = 'hockey' | 'kabaddi'
-type Margin = '1' | '2' | '3' | '4+'
-interface Pick { fixture: FixtureId; winner: string | null; margin: Margin | null; checkin: boolean }
+interface Pick { fixture: FixtureId; winner: string | null; checkin: boolean }
 interface Saved extends Pick { points: number; savedAt: string; demo: true; submitted: false }
 
 const HOCKEY = FIXTURES.today.find(f => f.predict) ?? FIXTURES.today[0]
-const PICKABLE: Record<FixtureId, { home: string; away: string; title: string; sub: string; unit: string; split: [number, number] }> = {
+const PICKABLE: Record<FixtureId, { home: string; away: string; title: string; sub: string; split: [number, number] }> = {
   hockey: { home: HOCKEY.home ?? 'Home', away: HOCKEY.away ?? 'Away', title: `${HOCKEY.home} vs ${HOCKEY.away}`,
-    sub: `${HOCKEY.sport} · ${HOCKEY.time}`, unit: 'goals', split: [64, 36] },
+    sub: `${HOCKEY.sport} · ${HOCKEY.time}`, split: [64, 36] },
   kabaddi: { home: LIVE.home, away: LIVE.away, title: `${LIVE.home} vs ${LIVE.away}`,
-    sub: `Kabaddi · Live ${LIVE.score[0]}–${LIVE.score[1]}`, unit: 'points', split: [58, 42] },
+    sub: `Kabaddi · Live ${LIVE.score[0]}–${LIVE.score[1]}`, split: [58, 42] },
 }
-const MARGINS: Margin[] = ['1', '2', '3', '4+']
-const MAX = RULES.winner + RULES.margin + RULES.checkin
+const MAX = RULES.winner + RULES.checkin
 const KEY = 'urja27.demo.pick'
-const EMPTY: Pick = { fixture: 'hockey', winner: null, margin: null, checkin: false }
+const EMPTY: Pick = { fixture: 'hockey', winner: null, checkin: false }
 
-const pointsOf = (p: Pick) => (p.winner ? RULES.winner : 0) + (p.margin ? RULES.margin : 0) + (p.checkin ? RULES.checkin : 0)
-const same = (a: Pick, b: Pick) => a.fixture === b.fixture && a.winner === b.winner && a.margin === b.margin && a.checkin === b.checkin
+const pointsOf = (p: Pick) => (p.winner ? RULES.winner : 0) + (p.checkin ? RULES.checkin : 0)
+const same = (a: Pick, b: Pick) => a.fixture === b.fixture && a.winner === b.winner && a.checkin === b.checkin
 const describe = (p: Pick) => {
   const f = PICKABLE[p.fixture]
-  const parts = [p.winner ? `${p.winner}${p.margin ? ` by ${p.margin}` : ''}` : null, p.checkin ? 'check-in' : null]
+  const parts = [p.winner ? `${p.winner}` : null, p.checkin ? 'check-in' : null]
   return `${f.title}: ${parts.filter(Boolean).join(' · ') || 'no picks'}`
 }
 
@@ -48,8 +46,7 @@ function load(): Saved | null {
     if (o.fixture !== 'hockey' && o.fixture !== 'kabaddi') return null
     const f = PICKABLE[o.fixture]
     const winner = o.winner === f.home || o.winner === f.away ? o.winner : null
-    const margin = MARGINS.includes(o.margin as Margin) ? (o.margin as Margin) : null
-    const p: Pick = { fixture: o.fixture, winner, margin, checkin: !!o.checkin }
+    const p: Pick = { fixture: o.fixture, winner, checkin: !!o.checkin }
     return { ...p, points: pointsOf(p), savedAt: String(o.savedAt ?? ''), demo: true, submitted: false }
   } catch { return null }
 }
@@ -84,7 +81,7 @@ export function Predictions() {
     const s = load()
     if (!s) return
     setSaved(s)
-    setPick({ fixture: s.fixture, winner: s.winner, margin: s.margin, checkin: s.checkin })
+    setPick({ fixture: s.fixture, winner: s.winner, checkin: s.checkin })
     setStatus({ text: 'Your saved pick is back · demo, not submitted', tone: 'info' })
   }, [])
 
@@ -130,7 +127,7 @@ export function Predictions() {
   const clear = () => {
     try { localStorage.removeItem(KEY) } catch { /* nothing stored */ }
     setSaved(null)
-    setPick(p => ({ ...p, winner: null, margin: null, checkin: false }))
+    setPick(p => ({ ...p, winner: null, checkin: false }))
     setStatus({ text: 'Cleared from this device. Nothing was submitted.', tone: 'info' })
   }
   const changed = saved && !same(saved, pick)
@@ -174,7 +171,7 @@ export function Predictions() {
       <div className="sec__in pv">
         <header className="pv__head">
           <SectionHead id="predict-h" eyebrow={<>Predictions</>} lines={['Back your pick']}
-            lede="Call the winner and the margin, then check in at the venue." />
+            lede="Call the winner, then check in at the venue." />
           <Segmented label="Fixture" hideLabel className="seg--tabs" value={pick.fixture} focusRef={fixtureFocus}
             onChange={v => set({ fixture: v, winner: null })}
             options={(Object.keys(PICKABLE) as FixtureId[]).map(id => ({ value: id, label: PICKABLE[id].title, sub: PICKABLE[id].sub }))} />
@@ -183,9 +180,7 @@ export function Predictions() {
         <div className="pv__trackline" aria-label="Scoring rules (demo)">
           <span className={'pv__step' + (pick.winner ? ' is-on' : '')}><b>01</b> Winner +{RULES.winner}</span>
           <span className="pv__sep" aria-hidden="true">·</span>
-          <span className={'pv__step' + (pick.margin ? ' is-on' : '')}><b>02</b> Margin +{RULES.margin}</span>
-          <span className="pv__sep" aria-hidden="true">·</span>
-          <span className={'pv__step' + (pick.checkin ? ' is-on' : '')}><b>03</b> Check-in +{RULES.checkin}</span>
+          <span className={'pv__step' + (pick.checkin ? ' is-on' : '')}><b>02</b> Check-in +{RULES.checkin}</span>
           <span className="pv__cap">Max {MAX} pts (sample)</span>
         </div>
 
@@ -224,12 +219,7 @@ export function Predictions() {
 
           <div className="slip">
             <div className="slip__cell">
-              <Segmented label={<><span className="slip__n">02</span> Win by · {f.unit} <b>+{RULES.margin}</b></>} value={pick.margin} className="seg--digits"
-                onChange={v => set({ margin: v })}
-                options={MARGINS.map(m => ({ value: m, label: m, aria: `${m === '4+' ? '4 or more' : m} ${m === '1' ? f.unit.replace(/s$/, '') : f.unit}` }))} />
-            </div>
-            <div className="slip__cell">
-              <span className="seg__label" id={swId}><span className="slip__n">03</span> At the venue <b>+{RULES.checkin}</b></span>
+              <span className="seg__label" id={swId}><span className="slip__n">02</span> At the venue <b>+{RULES.checkin}</b></span>
               <button type="button" role="switch" aria-checked={pick.checkin} aria-labelledby={swId}
                 className={'punch' + (pick.checkin ? ' is-on' : '')} onClick={() => set({ checkin: !pick.checkin })}>
                 <span className="punch__hole" ref={knob} />
@@ -238,7 +228,7 @@ export function Predictions() {
               </button>
             </div>
             <div className="slip__cell slip__total">
-              <span className="seg__label"><span className="slip__n">04</span> Your card</span>
+              <span className="seg__label"><span className="slip__n">03</span> Your card</span>
               <div className="slip__go">
                 <div className="slip__score">
                   <Odometer value={points} className="pred__odo" />

@@ -18,7 +18,7 @@ import {
 } from 'three'
 import { store } from '../../core/store'
 import { addSystem } from '../../core/loop'
-import { THROW, P0_UV, p0 } from '../../core/scene'
+import { THROW, p0 } from '../../core/scene'
 import { damp } from '../../core/math'
 import { bus } from '../bus'
 import { BUS_GLSL, CHUNKS } from '../chunks'
@@ -45,9 +45,9 @@ export const throwLive = { on: false }
 const P0T: [number, number, number] = [0, 0, 0]
 function throwSystem(_t: number, dt: number) {
   const st = store.stage, w = store.wall, f = store.flags
-  const n = Math.max(1, w.n), iTip = Math.min(n - 1, Math.floor(P0_UV[0] * n))
-  // sRaw: pulling the wall past VIJAY (the rubber band) neither disarms the throw nor clears a shown result
-  throwCtx.armed = f.preloaderDone && f.webgl && Math.abs(st.sRaw - 4) <= THROW.resetBand && w.turn[iTip] >= 3.9
+  const n = Math.max(1, w.n)
+  // sRaw: pulling past VIJAY (the rubber band) neither disarms the throw nor clears a shown result
+  throwCtx.armed = f.preloaderDone && f.webgl && Math.abs(st.sRaw - 4) <= THROW.resetBand
   throwCtx.reduced = f.reduced
   throwCtx.fixed = f.reduced || !f.webgl // the displayed arc (and so the lane the throw is measured along)
   throwCtx.layout = store.view.layout
@@ -58,7 +58,7 @@ function throwSystem(_t: number, dt: number) {
   syncLaneView()
   const ev = stepThrow(TS, dt, throwCtx)
   fx.landed = f.reduced ? (TS.phase === 'landed' ? 1 : 0) : damp(fx.landed, TS.phase === 'landed' ? 1 : 0, 0.12, dt)
-  store.throw.active = TS.phase === 'flight' || TS.moving
+  store.throw.active = TS.phase === 'flight' || (throwCtx.armed && TS.moving)
   line.trail = TS.trailA
   // the official arc starts at the javelin's tip while it is in hand
   line.gapT = TS.phase === 'ready' || TS.phase === 'aim' ? Math.max(0, TS.out.x * SLIDE + TS.pull.x) + 0.12 : 0

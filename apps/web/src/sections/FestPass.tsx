@@ -221,8 +221,7 @@ export function FestPass() {
             <div className="scard__body">
               <header className="scard__head">
                 <span className="scard__brand">
-                  <img className="scard__logo" src="/images/urja-logo-dark.png" width={520} height={210} alt="URJA" loading="lazy" decoding="async" />
-                  <span>2027</span>
+                  <img className="scard__logo" src="/images/urja27-official-logo.png" width={1024} height={576} alt="DAASTAN-E URJA'27" loading="lazy" decoding="async" />
                 </span>
                 <span className="scard__kind">Fest pass · Sample demo</span>
               </header>
@@ -295,11 +294,10 @@ async function drawPassCard(
   g.fillRect(0, 0, 180, 840)
 
   const logoImg = new Image()
-  logoImg.src = '/images/urja-logo-dark.png'
+  logoImg.src = '/images/urja27-official-logo.png'
   await logoImg.decode().catch(() => undefined)
   if (logoImg.complete && logoImg.naturalWidth > 0) {
-    g.drawImage(logoImg, 236, 42, 164, 66)
-    g.fillStyle = '#11160F'; g.font = '800 32px "Barlow Condensed"'; g.fillText('2027', 410, 96)
+    g.drawImage(logoImg, 236, 36, 160, 90)
   } else {
     g.fillStyle = '#11160F'; g.font = '800 54px "Barlow Condensed"'; g.fillText('URJA 2027', 240, 96)
   }

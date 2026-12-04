@@ -1,4 +1,4 @@
-// Inner pages of the URJA 2027 site (/events, /gallery, /team, /faq, /contact, /register). Lightweight: no 3D, no
+// Inner pages of the URJA 2027 site (/events, /map, /gallery, /faq, /contact, /register, /privacy). Lightweight: no 3D, no
 // smooth-scroll engine. Each page is a lazy chunk; the shell (header, footer) is shared.
 import '../styles/tokens.css'
 import '../styles/base.css'
@@ -15,7 +15,6 @@ const PAGES: Record<string, { title: string; C: React.LazyExoticComponent<() => 
   schedule: { title: 'Events', C: lazy(() => import('./pages/Events')) },
   map: { title: 'Campus Map', C: lazy(() => import('./pages/Map')) },
   gallery: { title: 'Gallery', C: lazy(() => import('./pages/Gallery')) },
-  team: { title: 'Team', C: lazy(() => import('./pages/Team')) },
   faq: { title: 'FAQs', C: lazy(() => import('./pages/Faq')) },
   contact: { title: 'Contact', C: lazy(() => import('./pages/Contact')) },
   register: { title: 'Register', C: lazy(() => import('./pages/Register')) },

@@ -6,7 +6,6 @@
 import { useLayoutEffect } from 'react'
 import { Guard } from '../ui/Guard'
 import { CssWall } from './wall'
-import { SvgMarking } from './marking'
 import { refreshLiveLayers } from './bus'
 
 export function Fallback() {
@@ -15,7 +14,6 @@ export function Fallback() {
     <div className="gl gl--fallback" aria-hidden="true">
       <div className="fallback__sky" />
       <Guard name="CssWall"><CssWall /></Guard>
-      <Guard name="SvgMarking"><SvgMarking /></Guard>
     </div>
   )
 }
