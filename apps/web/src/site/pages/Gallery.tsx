@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { PageHero } from '../PageHero'
-import { GALLERY, photo, photoMeta, type Shot } from '../data'
+import { GALLERY, HIGHLIGHT_VIDEOS, photo, photoMeta, type Shot } from '../data'
 import './gallery.css'
 
 const EASE = 'cubic-bezier(.16, 1, .3, 1)'
@@ -158,9 +158,9 @@ export default function Gallery() {
 
   return (
     <>
-      <PageHero eyebrow="Gallery · URJA ’26" title={['Relive', 'URJA ’26']} photos={[5, 24]}
+      <PageHero eyebrow="Gallery · URJA ’26" title={['Relive', 'URJA ’26']} photos={[5, 10]}
         lede="Floodlit nights, quiet chess rooms and everything between the first whistle and the last. The best of last year, while we build the next one.">
-        <p className="gl-meta mono"><span>{GALLERY.length} frames</span><span>{sports.length} categories</span><span>Thapar Institute, Patiala</span></p>
+        <p className="gl-meta mono"><span>{GALLERY.length} frames</span><span>{HIGHLIGHT_VIDEOS.length} reels</span><span>{sports.length} categories</span><span>Thapar Institute, Patiala</span></p>
       </PageHero>
 
       <Reel />
@@ -202,8 +202,9 @@ export default function Gallery() {
                   <button type="button" className="gl-item" tabIndex={on ? 0 : -1}
                     onClick={() => idx >= 0 && setOpen(idx)}>
                     <Thumb s={s} w={b?.w ?? 400} />
+                    <span className="gl-id mono" aria-hidden="true">{s.mediaId} · {s.sport}</span>
                     <span className="gl-cap">
-                      <span className="gl-cap__k mono">{s.sport}</span>
+                      <span className="gl-cap__k mono">{s.mediaId} · {s.sport}</span>
                       <span className="gl-cap__t">{s.caption}</span>
                     </span>
                     <span className="gl-item__zoom" aria-hidden="true">
@@ -217,6 +218,42 @@ export default function Gallery() {
           <p className="gl-foot"><span className="tag tag--accent">URJA 2027</span> Photos from the 2027 edition land here after the fest.</p>
         </div>
       </section>
+
+      {HIGHLIGHT_VIDEOS.length > 0 && (
+        <section className="sect gl-vsect" aria-labelledby="gl-v-h">
+          <div className="wrap">
+            <div className="sect__head">
+              <div><h2 id="gl-v-h" className="sect__h">Match <em className="gl-serif">reels</em></h2></div>
+              <p className="sect__p">Compressed 720p highlights from URJA ’26 grounds. Hover or tap any reel to play.</p>
+            </div>
+            <div className="gl-vgrid">
+              {HIGHLIGHT_VIDEOS.map(v => (
+                <article key={v.mediaId} className="gl-vcard">
+                  <div className="gl-vframe">
+                    <span className="gl-vbadge">{v.mediaId}</span>
+                    <video
+                      src={v.src}
+                      poster={v.poster}
+                      preload="none"
+                      muted
+                      loop
+                      playsInline
+                      controls
+                      aria-label={v.caption}
+                      onMouseEnter={e => { void e.currentTarget.play().catch(() => {}) }}
+                      onMouseLeave={e => { e.currentTarget.pause() }}
+                    />
+                  </div>
+                  <div className="gl-vmeta">
+                    <span className="gl-vcap">{v.caption}</span>
+                    <span className="gl-vcat">{v.category}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {open !== null && list[open] && (
         <Lightbox list={list} start={open} thumbOf={thumbOf} onClose={() => setOpen(null)} />
@@ -461,7 +498,7 @@ function Lightbox({ list, start, thumbOf, onClose }: {
         </div>
 
         <div className="lb__top lb__ui">
-          <p className="lb__count mono"><b>{pad2(i + 1)}</b> / {pad2(len)}</p>
+          <p className="lb__count mono"><b>{pad2(i + 1)}</b> / {pad2(len)} · {cur.mediaId}</p>
           <button ref={closeBtn} type="button" className="lb__btn lb__close" onClick={close} aria-label="Close photo viewer">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>

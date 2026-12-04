@@ -198,69 +198,101 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 .jr-btn:hover .jr-btn__arrow { translate: 3px 0 }
 .jr-ch.is-active .jr-btn { pointer-events: auto }
 
-/* ---- Rail ---------------------------------------------------------------------------------------------------------- */
-/* The stops stay in the 44 px rail column (x 1324–1368 at 1440); a dark glass plate behind the whole rail keeps the
-   glyph, counter, track and thumb legible over any horizon (VIJAY's lime band sits right behind it at s 4).
-   Rail.tsx fades it through --jr-rail-o on the plate and the children, never on the rail itself: an ancestor with
-   opacity < 1 would become the plate's backdrop root and switch its blur off for the length of the fade. */
-/* Vertically it centres on the wall's 42svh line, but never higher than 12 px under the header (short / landscape
-   viewports). It is 44 px wide; the glyph and the counter overhang it (negative inline margins) instead of widening
-   it, until the counter's own text outgrows the plate (200% text): then the rail, and its plate, grow with it. */
+/* ---- Split-Dock Kinetic Chapter Rail ----------------------------------------------------------------------------- */
+/* Desktop (min-width: 768px): fixed right-edge vertical dock with Visited stack (top), Active display + bar right below,
+   and Upcoming stack (bottom). Items translate3d/rotate/scale cleanly on the compositor synced to sHeld; Rail.tsx fades
+   out cleanly across sRaw 4.55 -> 4.95 via --jr-rail-o before #match-desk enters. */
 .jr-rail {
-  position: absolute; right: var(--margin); z-index: var(--z-copy); width: auto; min-width: 44px;
-  top: max(calc(var(--header) + env(safe-area-inset-top, 0px) + 12px), calc(42svh - 150px));
-  display: flex; flex-direction: column; align-items: center; color: var(--paper); pointer-events: none;
-  visibility: hidden; --jr-rail-o: 0;
+  position: absolute;
+  right: clamp(20px, 2.6vw, 42px);
+  top: calc(var(--header) + 24px + env(safe-area-inset-top, 0px));
+  bottom: 28px;
+  width: 220px;
+  z-index: var(--z-copy);
+  color: var(--paper);
+  pointer-events: none;
+  opacity: var(--jr-rail-o, 1);
 }
-.jr-rail > *, .jr-rail::before { opacity: var(--jr-rail-o) }
-.jr-rail::before {
-  content: ''; position: absolute; inset: -10px -8px -6px; z-index: -1; border-radius: 30px; pointer-events: none;
-  background: rgb(var(--ink-rgb) / .64);
-  -webkit-backdrop-filter: blur(10px) saturate(1.15); backdrop-filter: blur(10px) saturate(1.15);
-  box-shadow: inset 0 0 0 1px rgb(var(--paper-rgb) / .1), 0 14px 34px -14px rgb(var(--ink-rgb) / .7);
+
+.jr-dock {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
-.jr-rail__glyph {
-  width: 56px; height: 56px; flex: none; margin-inline: -6px; overflow: visible; color: var(--paper);
-  filter: drop-shadow(0 0 6px rgb(var(--ink-rgb) / .75)) drop-shadow(0 1px 1px rgb(var(--ink-rgb) / .6));
+
+.jr-dock__item {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  cursor: pointer;
+  pointer-events: auto;
+  transform-origin: right center;
+  will-change: transform, opacity;
+  text-shadow: 0 2px 12px rgb(var(--ink-rgb) / .9), 0 1px 2px rgb(var(--ink-rgb) / .85);
 }
-.jr-rail__glyph path {
-  fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+
+.jr-dock__meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
 }
-.jr-count {
-  display: flex; align-items: baseline; margin: 14px -8px 18px; font-family: var(--f-mono); font-weight: 500;
-  font-size: var(--fs-mono); letter-spacing: .04em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap;
-  text-shadow: 0 0 10px rgb(var(--ink-rgb) / .9), 0 1px 2px rgb(var(--ink-rgb) / .8);
+
+.jr-dock__code {
+  font-family: var(--f-mono);
+  font-weight: 500;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: color-mix(in oklab, var(--stage-accent, var(--accent)) calc(var(--act, 0) * 100%), rgb(243 234 219 / .78));
+  transition: color .2s ease;
 }
-.jr-count__roll { display: inline-block; height: 1em; overflow: clip; vertical-align: top }
-.jr-count__strip { display: flex; flex-direction: column }
-.jr-count__strip span { display: block; height: 1em; line-height: 1 }
-.jr-count__of { color: color-mix(in oklab, var(--paper) 80%, var(--ink)); margin-left: .35em }
-.jr-rail__stops { position: relative }
-.jr-rail__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none }
-.jr-rail__track { position: absolute; left: 50%; top: 22px; bottom: 22px; width: 1px; translate: -.5px 0; background: rgb(var(--paper-rgb) / .22) }
-.jr-rail__thumb {
-  position: absolute; left: 50%; top: 22px; width: 3px; height: 22px; margin: -11px 0 0 -1.5px; border-radius: 2px;
-  background: var(--accent); box-shadow: 0 0 14px rgb(var(--accent-rgb) / .55);
+
+.jr-dock__name {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: clamp(1.25rem, 1.75vw, 1.65rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--stage-accent, var(--accent)) calc(var(--act, 0) * 32%), var(--paper));
 }
-.jr-stop {
-  position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
-  background: none; color: var(--paper); pointer-events: auto; touch-action: pan-y pinch-zoom;
+
+.jr-dock__item[data-state='visited'] .jr-dock__name {
+  font-family: var(--f-mono);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: rgb(243 234 219 / .58);
 }
-.jr-stop__tick {
-  width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgb(var(--paper-rgb) / .7); background: rgb(var(--ink-rgb) / .9);
-  transition: scale .3s var(--ease-reveal), background-color .22s var(--ease-reveal), border-color .22s var(--ease-reveal);
+
+.jr-dock__item[data-state='upcoming'] .jr-dock__name {
+  font-weight: 600;
+  color: rgb(243 234 219 / .66);
 }
-.jr-stop[aria-current="step"] .jr-stop__tick { background: var(--accent); border-color: var(--accent) }
-.jr-stop:hover .jr-stop__tick { scale: 1.35; border-color: var(--paper) }
-.jr-stop__label {
-  position: absolute; right: calc(100% + 6px); top: 50%; translate: 6px -50%; opacity: 0; white-space: nowrap; pointer-events: none;
-  font-family: var(--f-mono); font-weight: 500; font-size: var(--fs-mono); letter-spacing: .08em; text-transform: uppercase;
-  padding: 5px 9px; border-radius: 3px; background: rgb(var(--ink-rgb) / .78); color: var(--paper);
-  transition: opacity .2s var(--ease-reveal), translate .3s var(--ease-reveal);
+
+.jr-dock__bar {
+  width: 3px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--stage-accent, var(--accent));
+  box-shadow: 0 0 14px var(--stage-accent, var(--accent));
+  opacity: var(--act, 0);
+  transform: scaleY(calc(0.35 + 0.65 * var(--act, 0)));
+  transition: opacity .2s ease;
 }
-.jr-stop:hover .jr-stop__label, .jr-stop:focus-visible .jr-stop__label { opacity: 1; translate: 0 -50% }
-.jr-stop:focus-visible { outline-offset: -4px; border-radius: 50% }
+
+.jr-dock__item:hover { opacity: 1 !important }
+.jr-dock__item:focus-visible { outline: var(--ring); outline-offset: 4px; border-radius: 4px }
+
+.jr-mrail { display: none }
 
 /* ---- Short viewports (landscape phones, short windows, 200% zoom): ≤ 560 px tall ---------------------------------- */
 @media (max-height: 560px) {
@@ -275,8 +307,6 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
   }
   .jr-ch__ctas { margin-top: .6rem; gap: 8px }
   .jr-btn { min-height: 40px; padding: 0 .8em; font-size: min(var(--fs-btn), .875rem) }
-  .jr-rail__glyph { display: none }
-  .jr-count { margin: 2px -8px 8px }
 }
 /* The last resort (ChapterCopy fit): a column that still overflows at the smallest type scale scrolls inside its own
    box, so a focused CTA is scrolled into view rather than clipped by the stage. A wheel or swipe over it scrolls the
@@ -303,28 +333,121 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
   .jr-cover__acts { margin-top: 12px }
 }
 
+/* ---- Mobile Horizontal Kinetic Era Bar (<= 767px) --------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .jr-rail {
+    left: 16px;
+    right: 16px;
+    top: calc(var(--header) + 8px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    width: auto;
+    height: 34px;
+  }
+  .jr-dock { display: none }
+  .jr-mrail {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgb(11 9 8 / .74);
+    box-shadow: inset 0 0 0 1px rgb(243 234 219 / .14), 0 8px 22px -10px rgb(0 0 0 / .75);
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+    backdrop-filter: blur(10px) saturate(1.15);
+    pointer-events: auto;
+    overflow: hidden;
+  }
+  .jr-mrail__glide {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100px;
+    height: 2px;
+    transform-origin: 0 50%;
+    border-radius: 2px;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .jr-mrail__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 32px;
+    min-height: 34px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: var(--paper);
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: pan-y pinch-zoom;
+  }
+  .jr-mrail__code {
+    font-family: var(--f-mono);
+    font-weight: 500;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: rgb(243 234 219 / .44);
+    font-variant-numeric: tabular-nums;
+  }
+  .jr-mrail__btn.is-upcoming .jr-mrail__code {
+    color: rgb(243 234 219 / .58);
+  }
+  .jr-mrail__btn.is-active {
+    padding: 0 10px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--stage-accent, var(--accent)) 18%, rgb(11 9 8 / .5));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--stage-accent, var(--accent)) 52%, transparent);
+    min-height: 26px;
+    height: 26px;
+  }
+  .jr-mrail__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--stage-accent, var(--accent));
+    box-shadow: 0 0 8px var(--stage-accent, var(--accent));
+    flex: none;
+  }
+  .jr-mrail__label {
+    font-family: var(--f-mono);
+    font-weight: 600;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--stage-accent, var(--accent));
+    white-space: nowrap;
+  }
+}
+
 /* ---- Portrait phone ------------------------------------------------------------------------------------------ */
 @media (max-width: 767px) and (orientation: portrait) {
   .stage__sticky {
     --jr-copy-w: calc(100% - 2 * var(--margin));
-    --jr-slot-top: calc(var(--header) + env(safe-area-inset-top, 0px) + 12px);
-    --jr-copy-top: calc(var(--header) + env(safe-area-inset-top, 0px) + 54px);
+    --jr-slot-top: calc(var(--header) + env(safe-area-inset-top, 0px) + 8px);
+    --jr-copy-top: calc(var(--header) + env(safe-area-inset-top, 0px) + 52px);
     --jr-hint-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
   .jr-cover {
-    top: calc(var(--header) + 22px + env(safe-area-inset-top, 0px)); bottom: auto; left: 0; right: 0;
+    top: calc(var(--header) + 52px + env(safe-area-inset-top, 0px)); bottom: auto; left: 0; right: 0;
     width: 100%; max-width: 100%; padding-inline: 20px;
-    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
   }
   .jr-cover__logo-slot {
-    --cover-logo-width: clamp(220px, 64vw, 275px);
+    --cover-logo-width: clamp(210px, 60vw, 265px);
     width: var(--cover-logo-width); margin-inline-start: 0;
   }
   .jr-cover__rule { width: 44px; height: 1px; margin-inline: auto }
   .jr-cover__mid { width: 100%; align-items: center; text-align: center; gap: 0 }
   .jr-cover__eyebrow { font-size: .72rem; letter-spacing: .12em; max-width: 32ch; text-align: center }
   .jr-cover__acts {
-    display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: nowrap; margin-top: 14px;
+    display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: nowrap; margin-top: 12px;
   }
   .jr-cover__acts .jr-btn, .jr-btn { min-height: 40px; padding: 0 13px; font-size: .78rem; white-space: nowrap }
   .jr-hint--hero {
@@ -341,18 +464,4 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
     font-size: clamp(.86rem, 3.5vw, .95rem); line-height: 1.42;
   }
   .jr-ch__ctas { margin-top: calc(.52rem * var(--jr-k-gap)); gap: 8px }
-  .jr-rail {
-    left: var(--margin); right: var(--margin); top: var(--jr-slot-top); width: auto; height: 38px;
-    flex-direction: row; align-items: center;
-  }
-  .jr-rail::before { display: none }
-  .jr-rail__glyph { display: block; width: 34px; height: 34px; margin-inline: 0 }
-  .jr-count { margin: 0 0 0 10px }
-  .jr-rail__stops { margin-left: auto }
-  .jr-rail__list { flex-direction: row }
-  .jr-rail__track { left: 22px; right: 22px; top: 50%; bottom: auto; width: auto; height: 1px; translate: 0 -.5px }
-  .jr-rail__thumb { left: 22px; top: 50%; width: 22px; height: 3px; margin: -1.5px 0 0 -11px }
-  .jr-stop { height: 38px }
-  .jr-stop::before { content: ''; position: absolute; inset: -2px 0 }
-  .jr-stop__label { display: none }
 }

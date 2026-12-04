@@ -77,8 +77,9 @@
 :root[data-theme='light'] .jr-ch[data-era='vijay'] .chapter-title { color: #724B12 }
 :root[data-theme='light'] .jr-ch[data-era='aadi'] .jr-ch__sub { color: var(--paper) }
 :root[data-theme='light'] .jr-hint--hero { text-shadow: none }
-:root[data-theme='light'] :is(.jr-stop__label, .jr-keys) { color: var(--paper) }
-:root[data-theme='light'] .jr-rail::before { background: rgb(var(--ink-rgb) / .88) }
+:root[data-theme='light'] .jr-keys { color: var(--paper) }
+:root[data-theme='light'] .jr-dock__item { text-shadow: none; color: var(--paper) }
+:root[data-theme='light'] .jr-mrail { background: rgb(var(--ink-rgb) / .9) }
 :root[data-theme='light'] .menu__en { color: var(--accent) }
 @media (max-width: 767px) and (orientation: portrait) {
   :root[data-theme='light'] .stage-backdrops__scrim,

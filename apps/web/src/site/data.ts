@@ -2,7 +2,7 @@
 // Madness, team, contact) and its gallery photos (public/gallery, resized). Nothing about URJA 2027 that is not
 // known yet is stated as fact: dates, fees and the 2027 team are "to be announced".
 
-import { DRIVE_GALLERY, type GalleryPhoto } from '../data/galleryMedia'
+import { DRIVE_GALLERY, DRIVE_VIDEOS, type GalleryPhoto, type GalleryVideo } from '../data/galleryMedia'
 
 export const FEST = {
   name: 'URJA',
@@ -48,19 +48,19 @@ export interface Sport {
 }
 /** The URJA 2027 lineup. Where present, times and venue details come from the URJA ’26 archive. */
 export const SPORTS: readonly Sport[] = [
-  { id: 'cricket', name: 'Cricket', time: '8:00 AM', venue: 'Cricket Field & Fete Area', kind: 'Team', photo: 26,
+  { id: 'cricket', name: 'Cricket', time: '8:00 AM', venue: 'Cricket Field & Fete Area', kind: 'Team', photo: 11,
     blurb: 'Eleven a side on the 22 yards.',
     madness: [{ name: 'Bowl Out', tagline: 'Hit. Or miss out.' }] },
-  { id: 'badminton', name: 'Badminton', time: '2:00 PM', venue: 'Indoor hall', kind: 'Team & individual', photo: 6,
+  { id: 'badminton', name: 'Badminton', time: '2:00 PM', venue: 'Indoor hall', kind: 'Team & individual', photo: 29,
     blurb: 'Singles and doubles in the indoor hall.',
     madness: [{ name: 'Target Rush', tagline: 'Precision matters.' }] },
-  { id: 'volleyball', name: 'Volleyball', time: '10:00 AM', venue: 'Volleyball courts', kind: 'Team', photo: 15,
+  { id: 'volleyball', name: 'Volleyball', time: '10:00 AM', venue: 'Volleyball courts', kind: 'Team', photo: 20,
     blurb: 'Six a side across the net. Serve, dig, set, spike.',
     madness: [{ name: 'Service Challenge', tagline: 'Serve with intent.' }, { name: 'Spike Showdown', tagline: 'Power proves everything.' }] },
-  { id: 'football', name: 'Football', time: '9:00 AM', venue: 'Synthetic Track + Football Ground', kind: 'Team', photo: 29,
+  { id: 'football', name: 'Football', time: '9:00 AM', venue: 'Synthetic Track + Football Ground', kind: 'Team', photo: 10,
     blurb: 'Day matches and floodlit nights.',
     madness: [{ name: 'Dizzy Kick', tagline: 'Balance decides.' }, { name: 'Hit the Target', tagline: 'Control > power.' }] },
-  { id: 'athletics', name: 'Athletics', time: '7:00 AM', venue: 'Synthetic Track', kind: 'Individual', photo: 24,
+  { id: 'athletics', name: 'Athletics', time: '7:00 AM', venue: 'Synthetic Track', kind: 'Individual', photo: 30,
     blurb: 'Track and field: sprints, relays, jumps and throws.', madness: [] },
   { id: 'basketball', name: 'Basketball', time: '9:00 AM', venue: 'Basketball courts', kind: 'Team', photo: 5,
     blurb: 'Five a side on the outdoor courts.',
@@ -68,28 +68,29 @@ export const SPORTS: readonly Sport[] = [
   { id: 'shooting', name: 'Shooting', time: '11:30 AM', venue: 'OAT / COS', kind: 'Individual', photo: null,
     blurb: 'Targets at distance, scored to the ring.',
     madness: [{ name: 'Target Practice', tagline: 'Precision under pressure.' }] },
-  { id: 'powerlifting', name: 'Powerlifting', venue: 'Venue to be announced', kind: 'Individual', photo: null,
+  { id: 'powerlifting', name: 'Powerlifting', venue: 'Venue to be announced', kind: 'Individual', photo: 1,
     blurb: 'A strength competition across the squat, bench press and deadlift.', madness: [] },
-  { id: 'table-tennis', name: 'Table Tennis', time: '3:00 PM', venue: 'OAT / COS', kind: 'Team & individual', photo: 1,
+  { id: 'table-tennis', name: 'Table Tennis', time: '3:00 PM', venue: 'OAT / COS', kind: 'Team & individual', photo: 31,
     blurb: 'Singles and doubles.',
     madness: [{ name: 'Four Shot Cup', tagline: 'Four shots. No mercy.' }] },
-  { id: 'chess', name: 'Chess', venue: 'Venue to be announced', kind: 'Individual', photo: 27,
+  { id: 'chess', name: 'Chess', venue: 'Venue to be announced', kind: 'Individual', photo: 24,
     blurb: 'Head-to-head games played on the chessboard.', madness: [] },
-  { id: 'tennis', name: 'Tennis', time: '11:00 AM', venue: 'Tennis courts', kind: 'Team & individual', photo: null,
+  { id: 'tennis', name: 'Tennis', time: '11:00 AM', venue: 'Tennis courts', kind: 'Team & individual', photo: 3,
     blurb: 'Singles and doubles.',
     madness: [{ name: 'Hit the Target', tagline: 'Clean hits only.' }] },
 ]
 /** Other festival highlights from the URJA ’26 archive. */
 export const ALSO = [
-  { id: 'nights', name: 'Fest nights', photo: 13, blurb: 'Music under the lights after the last whistle.' },
+  { id: 'nights', name: 'Fest nights', photo: 38, blurb: 'Music under the lights after the last whistle.' },
 ]
 
 export interface Shot {
-  n: number; sport: string; caption: string; tall: boolean
+  n: number; mediaId: string; sport: string; caption: string; tall: boolean
   width: number; height: number; smWidth: number; smHeight: number
 }
 export const GALLERY: readonly Shot[] = DRIVE_GALLERY.map(p => ({
   n: p.id,
+  mediaId: p.mediaId,
   sport: p.category,
   caption: p.caption,
   tall: p.tall,
@@ -98,6 +99,7 @@ export const GALLERY: readonly Shot[] = DRIVE_GALLERY.map(p => ({
   smWidth: p.smWidth,
   smHeight: p.smHeight,
 }))
+export const HIGHLIGHT_VIDEOS: readonly GalleryVideo[] = DRIVE_VIDEOS
 
 export const FAQS: { q: string; a: string }[] = [
   { q: 'What is URJA?', a: 'URJA is the annual sports festival of Thapar Institute of Engineering & Technology, Patiala. The 2027 edition is themed The Evolution of Indian Sports.' },

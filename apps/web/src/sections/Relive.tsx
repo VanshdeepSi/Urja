@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from 'react'
 import { store } from '../core/store'
 import { addSystem } from '../core/loop'
 import { getLenis } from '../core/scroll'
-import { GALLERY, photo, photoMeta } from '../site/data'
+import { GALLERY, HIGHLIGHT_VIDEOS, photo, photoMeta } from '../site/data'
 
-const ROW_A = [1, 5, 2, 4, 26, 6, 9, 13]
-const ROW_B = [10, 7, 11, 24, 15, 16, 40, 29]
+const ROW_A = [2, 5, 10, 29, 20, 31, 3, 1]
+const ROW_B = [11, 24, 30, 15, 34, 38, 13, 17]
 const metaOf = (n: number) => GALLERY.find(g => g.n === n) ?? GALLERY[0] ?? {
   n, sport: 'URJA ’26', caption: 'Thapar Institute campus', tall: false,
   width: 1600, height: 1067, smWidth: 640, smHeight: 427,
@@ -144,6 +144,34 @@ export function Relive() {
       </div>
       {strip(ROW_A, a, 0, pausedA)}
       {strip(ROW_B, b, ROW_A.length, pausedB)}
+
+      {HIGHLIGHT_VIDEOS.length > 0 && (
+        <div className="sec__in rl__videos" aria-label="URJA ’26 Highlight Clips">
+          {HIGHLIGHT_VIDEOS.map(v => (
+            <article key={v.mediaId} className="rl__vcard">
+              <div className="rl__vframe">
+                <span className="rl__vid-tag">{v.mediaId}</span>
+                <video
+                  src={v.src}
+                  poster={v.poster}
+                  preload="none"
+                  muted
+                  loop
+                  playsInline
+                  aria-label={v.caption}
+                  onMouseEnter={e => { void e.currentTarget.play().catch(() => {}) }}
+                  onMouseLeave={e => { e.currentTarget.pause() }}
+                  onClick={e => { if (e.currentTarget.paused) void e.currentTarget.play().catch(() => {}); else e.currentTarget.pause() }}
+                />
+              </div>
+              <div className="rl__vcap">
+                <span>{v.category}</span>
+                <span>720p · Tap / Hover</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
 
       {cur && openIdx !== null && (
         <div className="rl-lb" role="dialog" aria-modal="true" aria-label={`${cur.sport}: ${cur.caption}`}>
