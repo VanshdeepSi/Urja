@@ -74,12 +74,37 @@ export function Stage3D() {
     return () => { alive = false }
   }, [ready])
   useEffect(() => { void loadClouds() }, [])
-  useEffect(() => () => { gfx.get = null; gfx.gl = null; unwatch?.(); unwatch = null }, [])
+  useEffect(() => () => {
+    unwatch?.(); unwatch = null
+    gfx.gl?.dispose()
+    gfx.get = null; gfx.gl = null
+  }, [])
   useEffect(() => acquireWall(store.wall.n || 10), [])
   useEffect(() => setRenderCrashHandler(reason => toFallback(reason)), [])
+  useEffect(() => {
+    const stageEl = document.querySelector('.stage')
+    if (!stageEl || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        const inView = entry.isIntersecting || entry.boundingClientRect.bottom > 0
+        if (inView !== store.flags.stageInView) {
+          store.flags.stageInView = inView
+          if (inView) requestRedraw(0.25)
+        }
+      },
+      { threshold: 0 }
+    )
+    io.observe(stageEl)
+    return () => {
+      io.disconnect()
+      store.flags.stageInView = true
+    }
+  }, [])
   useLayoutEffect(() => { refreshLiveLayers() }, []) // the palette's live layers include this .gl wrapper
   const isMobile = store.view.layout === 'phone' || store.view.coarse || (typeof window !== 'undefined' && window.innerWidth <= 767)
-  const cappedDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : q.dpr || 1, isMobile ? 1.25 : 1.5)
+  const cappedDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : q.dpr || 1, isMobile ? 1.0 : 1.35)
   return (
     <div className="gl" aria-hidden="true">
       <StageBackdrops />

@@ -121,11 +121,11 @@ const hex2 = (n: number) => n.toString(16).padStart(2, '0')
 
 async function decodePhotos(blobs: Blob[], onStep: (i: number) => void) {
   const q = store.quality.photo, [W, H] = PHOTO_SIZE[q]
-  const opts: ImageBitmapOptions = q === 'hd' ? { resizeWidth: W, resizeHeight: H, resizeQuality: 'high' } : {}
+  const needFullTex = store.flags.debug && typeof location !== 'undefined' && /probe/.test(location.search)
+  const opts: ImageBitmapOptions = needFullTex && q === 'hd' ? { resizeWidth: W, resizeHeight: H, resizeQuality: 'high' } : {}
   const bitmaps = await Promise.all(blobs.map(b => createImageBitmap(b, opts)))
-  const gl = store.flags.webgl
-  const data = gl ? new Uint8Array(W * H * 4 * bitmaps.length) : null
-  const big = gl ? ctx2d(W, H) : null, small = ctx2d(THUMB_W, THUMB_H)
+  const data = needFullTex ? new Uint8Array(W * H * 4 * bitmaps.length) : null
+  const big = data ? ctx2d(W, H) : null, small = ctx2d(THUMB_W, THUMB_H)
   small.imageSmoothingQuality = 'high'
   for (let i = 0; i < bitmaps.length; i++) {
     const bm = bitmaps[i]

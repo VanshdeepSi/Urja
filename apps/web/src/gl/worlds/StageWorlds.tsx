@@ -53,19 +53,19 @@ function evalCameraPose(s: number, phone: boolean, out: CamSample) {
 
   // Per-era cinematic camera framing & horizon lock (y=0 far horizon sits at screen y=74% / bottom 26%)
   if (k === 0) {
-    // 00 HERO: Low ground-level horizontal tracking dolly (FOV 36->33)
+    // 00 HERO: Low ground-level horizontal tracking dolly (FOV 36->33 desktop, wider portrait slot on phone)
     const yaw = MathUtils.lerp(-6, 6, t) * deg
-    const dist = MathUtils.lerp(5.55, 5.20, t)
-    out.pos.set(Math.sin(yaw) * dist + (phone ? 0 : 0.16), phone ? 0.88 : 0.72, Math.cos(yaw) * dist)
-    out.look.set(phone ? 0 : 0.16, 0.72, 0)
-    out.fov = MathUtils.lerp(36, 33, t) + (phone ? 14 : 0)
+    const dist = MathUtils.lerp(5.55, 5.20, t) + (phone ? 0.45 : 0)
+    out.pos.set(Math.sin(yaw) * dist + (phone ? 0.04 : 0.16), phone ? 0.86 : 0.72, Math.cos(yaw) * dist)
+    out.look.set(phone ? 0.04 : 0.16, phone ? 0.86 : 0.72, 0)
+    out.fov = MathUtils.lerp(36, 33, t) + (phone ? 17 : 0)
     out.rollDeg = 0
   } else if (k === 1) {
     // 01 AADI: Low temple courtyard shot locking archer right -> carved stone pillar target
     if (phone) {
-      out.pos.set(MathUtils.lerp(0.55, 0.35, t), 0.95, MathUtils.lerp(4.75, 4.55, t))
-      out.look.set(-0.10, 0.95, -0.45)
-      out.fov = MathUtils.lerp(48, 46, t)
+      out.pos.set(MathUtils.lerp(0.45, 0.30, t), 0.95, MathUtils.lerp(5.15, 4.95, t))
+      out.look.set(-0.08, 0.95, -0.45)
+      out.fov = MathUtils.lerp(51, 49, t)
     } else {
       out.pos.set(MathUtils.lerp(1.42, 1.24, t), MathUtils.lerp(0.84, 0.78, t), MathUtils.lerp(5.25, 4.90, t))
       out.look.set(MathUtils.lerp(-0.10, -0.16, t), 0.82, MathUtils.lerp(-0.55, -0.72, t))
@@ -75,9 +75,9 @@ function evalCameraPose(s: number, phone: boolean, out: CamSample) {
   } else if (k === 2) {
     // 02 VIRASAT: Low turf-level camera locking 3D particle goal frame squarely onto 02-virasat-bg goal
     if (phone) {
-      out.pos.set(0.05, 0.78, 4.75)
-      out.look.set(-0.08, 0.78, -0.55)
-      out.fov = 48
+      out.pos.set(0.04, 0.80, 5.10)
+      out.look.set(-0.06, 0.80, -0.55)
+      out.fov = 50
     } else {
       out.pos.set(MathUtils.lerp(0.06, -0.06, t), MathUtils.lerp(0.46, 0.50, t), MathUtils.lerp(5.38, 5.18, t))
       out.look.set(MathUtils.lerp(-0.14, -0.18, t), 0.48, -0.60)
@@ -87,9 +87,9 @@ function evalCameraPose(s: number, phone: boolean, out: CamSample) {
   } else if (k === 3) {
     // 03 UDAAN: Low pitch-level push-in framing cover-drive batsman anchored cleanly to perpendicular pitch crease
     if (phone) {
-      out.pos.set(0, 0.88, 4.85)
+      out.pos.set(0, 0.88, 5.20)
       out.look.set(0, 0.88, -0.45)
-      out.fov = 48
+      out.fov = 50
     } else {
       out.pos.set(MathUtils.lerp(-0.04, 0.08, t), MathUtils.lerp(0.68, 0.74, t), MathUtils.lerp(5.55, 4.95, t))
       out.look.set(0.02, 0.72, -0.50)
@@ -99,9 +99,9 @@ function evalCameraPose(s: number, phone: boolean, out: CamSample) {
   } else {
     // 04 VIJAY: Wide track-level pull-back framing thrower anchored on perpendicular Tokyo terracotta runway
     if (phone) {
-      out.pos.set(0, 0.92, 4.95)
+      out.pos.set(0, 0.92, 5.45)
       out.look.set(0, 0.92, -0.50)
-      out.fov = 50
+      out.fov = 52
     } else {
       out.pos.set(MathUtils.lerp(0.04, -0.18, t), MathUtils.lerp(0.76, 0.92, t), MathUtils.lerp(5.80, 6.75, t))
       out.look.set(-0.06, 0.86, -0.75)
@@ -110,7 +110,8 @@ function evalCameraPose(s: number, phone: boolean, out: CamSample) {
     out.rollDeg = 0
   }
 
-  lockHorizonLookY(out.pos, out.look, out.fov, phone ? 0.06 : -0.48)
+  const phoneHero = phone && sC < 1 ? 1 - smoothstep(0.56, 0.92, sC) : 0
+  lockHorizonLookY(out.pos, out.look, out.fov, phone ? MathUtils.lerp(0.38, 0.25, phoneHero) : -0.48)
 }
 
 export function StageWorlds() {
@@ -154,24 +155,25 @@ export function StageWorlds() {
     const isMob = phone || store.view.coarse || size.width <= 767
     const s = clamp(store.stage.sDamped, 0, 5)
     const t = store.time.t
-    const capDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : dpr || 1, isMob ? 1.25 : 1.5)
+    const capDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : dpr || 1, isMob ? 1.0 : 1.35)
 
     // Update unified world-space athlete cloud placement: exact minY grounding to y = 0 across ALL eras!
-    const sMorph = clamp(s, 0, 4)
+    const sHeld = clamp(store.stage.sHeld, 0, 5)
+    const sMorph = clamp(sHeld, 0, 4)
     const seg = Math.min(3, Math.floor(sMorph))
     const localRaw = seg === 3 && sMorph >= 4 ? 1 : clamp(sMorph - seg, 0, 1)
-    const morphT = seg === 3 && sMorph >= 4 ? 1 : clamp((localRaw - 0.76) / (0.99 - 0.76), 0, 1)
-    const blendedMinY = MathUtils.lerp(CLOUD_MIN_Y[seg], CLOUD_MIN_Y[seg + 1], smoothstep(0, 1, morphT))
+    const morphT = seg === 3 && sMorph >= 4 ? 1 : smoothstep(0.56, 0.92, localRaw)
+    const blendedMinY = MathUtils.lerp(CLOUD_MIN_Y[seg], CLOUD_MIN_Y[seg + 1], morphT)
 
     const aspect = Math.max(0.65, size.width / Math.max(1, size.height))
-    const heroBlend = 1 - smoothstep(0.62, 0.98, clamp(s, 0, 1))
-    const virBlend = smoothstep(1.75, 2.0, s) * (1 - smoothstep(2.76, 2.98, s))
-    const aadiCenterOffset = smoothstep(0.76, 1.0, s) * (1 - smoothstep(1.78, 1.98, s)) * 0.24
-    const udaanCenterOffset = smoothstep(2.74, 3.0, s) * (1 - smoothstep(3.76, 3.98, s)) * -0.14
+    const heroBlend = 1 - smoothstep(0.56, 0.92, clamp(sHeld, 0, 1))
+    const virBlend = smoothstep(1.56, 1.92, sHeld) * (1 - smoothstep(2.56, 2.92, sHeld))
+    const aadiCenterOffset = smoothstep(0.56, 0.92, sHeld) * (1 - smoothstep(1.56, 1.92, sHeld)) * 0.24
+    const udaanCenterOffset = smoothstep(2.56, 2.92, sHeld) * (1 - smoothstep(3.56, 3.92, sHeld)) * -0.14
     stageAnchor.phone = phone
     if (phone) {
-      stageAnchor.cloudScale = 1.05 + 0.06 * heroBlend
-      stageAnchor.cloudCenter.set(0.0, -blendedMinY * stageAnchor.cloudScale, 0.0)
+      stageAnchor.cloudScale = MathUtils.lerp(0.86, 0.80, heroBlend)
+      stageAnchor.cloudCenter.set(0.14 * heroBlend, -blendedMinY * stageAnchor.cloudScale, 0.0)
     } else {
       const heroScale = aspect >= 1.35 ? 1.42 : 1.34
       stageAnchor.cloudScale = MathUtils.lerp(1.24, heroScale, heroBlend) + 0.08 * virBlend
@@ -252,8 +254,8 @@ export function StageWorlds() {
     store.cam.ready = true
 
     // Subtle depth fog while keeping WebGL canvas clear alpha = 0 so <StageBackdrops /> renders seamlessly behind!
-    const ci = Math.min(3, Math.floor(clamp(s, 0, 4)))
-    const cw = smoothstep(0.68, 0.96, clamp(s, 0, 4) - ci)
+    const ci = Math.min(3, Math.floor(sMorph))
+    const cw = smoothstep(0.56, 0.92, sMorph - ci)
     _fogCol.copy(FOG_COLORS[ci]).lerp(FOG_COLORS[ci + 1], cw)
     fog.color.copy(_fogCol)
     fog.density = MathUtils.lerp(FOG_DENSITIES[ci], FOG_DENSITIES[ci + 1], cw) * 0.65

@@ -24,26 +24,58 @@ export function Relive() {
   const frames = [...ROW_A, ...ROW_B]
 
   useEffect(() => {
+    const trackA = a.current
+    const trackB = b.current
+    const sec = trackA?.closest('section') ?? trackB?.closest('section')
+    if (!sec) return
+
     let xa = 0, xb = 0, boost = 0
-    return addSystem('dom', (_t, dt) => {
-      const sec = a.current?.closest('section')
-      if (!sec || store.flags.reduced || openIdx !== null) return
-      const r = sec.getBoundingClientRect()
-      if (r.bottom < 0 || r.top > innerHeight) return
+    let wa = (trackA?.scrollWidth ?? 2) / 2 || 1
+    let wb = (trackB?.scrollWidth ?? 2) / 2 || 1
+    let inView = true
+
+    const measure = () => {
+      if (trackA) wa = (trackA.scrollWidth / 2) || 1
+      if (trackB) wb = (trackB.scrollWidth / 2) || 1
+    }
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    if (ro) {
+      if (trackA) ro.observe(trackA)
+      if (trackB) ro.observe(trackB)
+    }
+
+    const io = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(
+          (entries) => {
+            const e = entries[0]
+            if (e) inView = e.isIntersecting
+          },
+          { rootMargin: '120px 0px' }
+        )
+      : null
+    io?.observe(sec)
+
+    const off = addSystem('dom', (_t, dt) => {
+      if (!inView || store.flags.reduced || openIdx !== null) return
       const v = Math.abs(getLenis()?.velocity ?? 0)
       boost += (Math.min(v, 60) * 2.4 - boost) * Math.min(1, dt * 6)
       const step = (24 + boost) * dt
-      if (!pausedA.current && a.current) {
+      if (!pausedA.current && trackA) {
         xa += step
-        const wa = (a.current.scrollWidth / 2) || 1
-        a.current.style.transform = `translate3d(${(-(xa % wa)).toFixed(2)}px,0,0)`
+        trackA.style.transform = `translate3d(${(-(xa % wa)).toFixed(2)}px,0,0)`
       }
-      if (!pausedB.current && b.current) {
+      if (!pausedB.current && trackB) {
         xb += step
-        const wb = (b.current.scrollWidth / 2) || 1
-        b.current.style.transform = `translate3d(${((xb % wb) - wb).toFixed(2)}px,0,0)`
+        trackB.style.transform = `translate3d(${((xb % wb) - wb).toFixed(2)}px,0,0)`
       }
     }, 'relive')
+
+    return () => {
+      off()
+      ro?.disconnect()
+      io?.disconnect()
+    }
   }, [openIdx])
 
   useEffect(() => {

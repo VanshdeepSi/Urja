@@ -25,13 +25,29 @@ export function StageBackdrops() {
     let px = 0
     let py = 0
     let lastVis = true
+    let lastOpStr = ''
+    let lastTf = ''
+    const imgOps = new Float32Array(BACKDROP_URLS.length).fill(-1)
 
     const tick = () => {
       const dt = Math.min(0.05, Math.max(0.001, store.time.dt || 0.016))
       const reduced = store.flags.reduced
       const coarse = store.view.coarse
       const sRaw = store.stage.sRaw
-      const s = clamp(store.stage.sDamped, 0, 4)
+      const s = clamp(store.stage.sHeld, 0, 4)
+
+      const exitOp = store.flags.renderActive ? 1 - smoothstep(4.68, 4.98, sRaw) : 0
+      const exitStr = exitOp.toFixed(3)
+      if (exitStr !== lastOpStr) {
+        lastOpStr = exitStr
+        root.style.opacity = exitStr
+      }
+      const vis = exitOp > 0.005
+      if (vis !== lastVis) {
+        lastVis = vis
+        root.style.visibility = vis ? '' : 'hidden'
+      }
+      if (!vis) return
 
       const ptr = store.pointer
       const activePtr = !reduced && !coarse && ptr.kind === 'mouse' && ptr.inStage
@@ -40,17 +56,11 @@ export function StageBackdrops() {
       px = reduced ? 0 : damp(px, goalX, 0.25, dt)
       py = reduced ? 0 : damp(py, goalY, 0.25, dt)
 
-      const exitOp = 1 - smoothstep(4.68, 4.98, sRaw)
-      root.style.opacity = exitOp.toFixed(3)
-      const vis = exitOp > 0.005
-      if (vis !== lastVis) {
-        lastVis = vis
-        root.style.visibility = vis ? '' : 'hidden'
-      }
-
       const base = Math.min(3, Math.floor(s))
-      const frac = s >= 4 ? 1 : smoothstep(0.72, 0.96, clamp(s - base, 0, 1))
+      const frac = s >= 4 ? 1 : smoothstep(0.56, 0.92, clamp(s - base, 0, 1))
       const transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) scale(1.04)`
+      const tfChanged = transform !== lastTf
+      if (tfChanged) lastTf = transform
 
       for (let i = 0; i < BACKDROP_URLS.length; i++) {
         const img = imgRefs.current[i]
@@ -58,8 +68,12 @@ export function StageBackdrops() {
         let op = 0
         if (i === base) op = 1 - frac
         else if (i === base + 1) op = frac
-        img.style.opacity = op.toFixed(3)
-        if (op > 0.004) img.style.transform = transform
+        const opRounded = Math.round(op * 1000) / 1000
+        if (opRounded !== imgOps[i]) {
+          imgOps[i] = opRounded
+          img.style.opacity = opRounded.toFixed(3)
+        }
+        if (opRounded > 0.004 && tfChanged) img.style.transform = transform
       }
     }
 

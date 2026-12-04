@@ -11,9 +11,10 @@ import { stageAnchor } from '../worlds/stageAnchor'
 import { CLOUD_VERT, CLOUD_FRAG, DUST_VERT, DUST_FRAG, VIGNETTE_VERT, VIGNETTE_FRAG } from './cloud.glsl'
 import { ERA_ACCENTS, FLOATS_PER_POINT, loadClouds } from './cloudLoader'
 
-const DUST_COUNT = 360
-const DESKTOP_POINTS = 24_000
-const MOBILE_POINTS_BUDGET = 11_000
+const DESKTOP_DUST = 260
+const MOBILE_DUST = 120
+const DESKTOP_POINTS = 16_000
+const MOBILE_POINTS_BUDGET = 7_000
 const ERA_COLORS = ERA_ACCENTS.map((hex) => new Color(hex))
 const HOT_CORES = ['#FFF4D8', '#FFF6DC', '#E6FCFF', '#FFFFFF', '#FFF8D2'].map((hex) => new Color(hex))
 const HOT_CORE = HOT_CORES[0]
@@ -30,7 +31,9 @@ export function EmberCloud() {
   const dpr = useThree((s) => s.viewport.dpr)
   const camera = useThree((s) => s.camera)
 
-  const pointCount = useMemo(() => (isMobileOrCoarse() ? MOBILE_POINTS_BUDGET : DESKTOP_POINTS), [])
+  const mobileBudget = useMemo(() => isMobileOrCoarse(), [])
+  const pointCount = mobileBudget ? MOBILE_POINTS_BUDGET : DESKTOP_POINTS
+  const dustCount = mobileBudget ? MOBILE_DUST : DESKTOP_DUST
 
   const sys = useMemo(() => {
     const curArr = new Float32Array(pointCount * FLOATS_PER_POINT)
@@ -66,6 +69,7 @@ export function EmberCloud() {
 
     const cloudUniforms = {
       uMorphProgress: { value: 0 },
+      uCurlAmp: { value: 1 },
       uS: { value: 0 },
       uTime: { value: 0 },
       uReduced: { value: 0 },
@@ -99,10 +103,10 @@ export function EmberCloud() {
     cloudPoints.matrixAutoUpdate = false
     cloudPoints.visible = false
 
-    // 300 Ambient Drifting Stadium-Dust Embers
-    const dustPos = new Float32Array(DUST_COUNT * 3)
-    const dustSeed = new Float32Array(DUST_COUNT * 3)
-    for (let i = 0; i < DUST_COUNT; i++) {
+    // Ambient Drifting Stadium-Dust Embers (<= 120 mobile, 260 desktop)
+    const dustPos = new Float32Array(DESKTOP_DUST * 3)
+    const dustSeed = new Float32Array(DESKTOP_DUST * 3)
+    for (let i = 0; i < DESKTOP_DUST; i++) {
       dustPos[i * 3 + 0] = rnd() * 2 - 1
       dustPos[i * 3 + 1] = rnd() * 2 - 1
       dustPos[i * 3 + 2] = rnd()
@@ -114,6 +118,7 @@ export function EmberCloud() {
     dustGeo.setAttribute('position', new BufferAttribute(dustPos, 3))
     dustGeo.setAttribute('aPos', new BufferAttribute(dustPos, 3))
     dustGeo.setAttribute('aSeed', new BufferAttribute(dustSeed, 3))
+    dustGeo.setDrawRange(0, dustCount)
 
     const dustUniforms = {
       uTime: { value: 0 },
@@ -196,7 +201,7 @@ export function EmberCloud() {
       mouseAct: 0,
       hasRayInit: false,
     }
-  }, [pointCount])
+  }, [pointCount, dustCount])
 
   useEffect(() => {
     let alive = true
@@ -245,12 +250,13 @@ export function EmberCloud() {
     const dt = Math.min(0.05, Math.max(0.001, delta))
     const reduced = store.flags.reduced ? 1 : 0
     const sRaw = store.stage.sRaw
-    const sDamped = clamp(store.stage.sDamped, 0, 5)
-    const sMorph = clamp(sDamped, 0, 4)
+    const sHeld = clamp(store.stage.sHeld, 0, 5)
+    const sMorph = clamp(sHeld, 0, 4)
 
     const h = Math.max(1, size.height)
     const isMob = store.view.layout === 'phone' || store.view.coarse || size.width <= 767
-    const capDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : dpr || 1, isMob ? 1.25 : 1.5)
+    const capDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : dpr || 1, isMob ? 1.0 : 1.35)
+    sys.dustGeo.setDrawRange(0, isMob ? MOBILE_DUST : DESKTOP_DUST)
 
     sys.cloudUniforms.uCloudCenter.value.copy(stageAnchor.cloudCenter)
     sys.cloudUniforms.uCloudScale.value = stageAnchor.cloudScale
@@ -288,11 +294,10 @@ export function EmberCloud() {
     // Synchronize sculptural orbital sway from shared StageWorlds stageAnchor
     sys.cloudUniforms.uOrbit.value.copy(stageAnchor.orbit)
 
-    // Morph transition window: hold clean athlete sculpture through Action climax before vortex morphing
+    // Crisp magnetic morph transition window synchronized with StageBackdrops & Rail
     const seg = Math.min(3, Math.floor(sMorph))
     const localRaw = seg === 3 && sMorph >= 4 ? 1 : clamp(sMorph - seg, 0, 1)
-    const morphStart = 0.76
-    const localT = seg === 3 && sMorph >= 4 ? 1 : clamp((localRaw - morphStart) / (0.99 - morphStart), 0, 1)
+    const localT = seg === 3 && sMorph >= 4 ? 1 : smoothstep(0.56, 0.92, localRaw)
 
     if (sys.clouds && sys.segIdx !== seg) {
       sys.segIdx = seg
@@ -307,7 +312,7 @@ export function EmberCloud() {
     const colB = ERA_COLORS[seg + 1]
     const hotA = HOT_CORES[seg]
     const hotB = HOT_CORES[seg + 1]
-    const colMix = smoothstep(0.15, 0.95, localRaw)
+    const colMix = smoothstep(0.52, 0.92, localRaw)
     sys.cloudUniforms.uAccent.value.copy(colA).lerp(colB, colMix)
     sys.cloudUniforms.uCoreHot.value.copy(hotA).lerp(hotB, colMix)
 
@@ -321,6 +326,7 @@ export function EmberCloud() {
     const t = store.time.t
     const sAll = Math.max(sMorph, clamp(sRaw, 0, 5))
     sys.cloudUniforms.uMorphProgress.value = localT
+    sys.cloudUniforms.uCurlAmp.value = isMob ? 0.55 : 1.0
     sys.cloudUniforms.uS.value = sAll
     sys.cloudUniforms.uTime.value = t
     sys.cloudUniforms.uReduced.value = reduced

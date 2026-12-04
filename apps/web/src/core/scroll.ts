@@ -67,7 +67,7 @@ export function readStage(_t: number, dt: number) {
   if (Math.abs(st.sDamped - st.s) < 1e-5) st.sDamped = st.s
   if (Math.abs(st.sHeld - sRaw) < 1e-5) st.sHeld = sRaw
   if (Math.abs(st.sPal - sRaw) < 1e-5) st.sPal = sRaw
-  const active = sRaw < 5.02 || store.throw.active
+  const active = (sRaw < 5.02 && store.flags.stageInView) || store.throw.active
   store.flags.renderActive = active
   setGlPaused(!active)
   blendSlots(smootherstep(clamp01(st.sDamped)))

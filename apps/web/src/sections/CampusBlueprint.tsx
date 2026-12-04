@@ -207,7 +207,6 @@ export function CampusBlueprint({
   const badgeW = focusedMeta ? Math.min(480, Math.max(240, focusedMeta.badge.length * 7.6 + 26)) : 0
   const bx = compact ? 142 : 38
   const by = compact ? 132 : 62
-  const grainId = compact ? 'bp-grain-c' : 'bp-grain-f'
   const gridId = compact ? 'bp-grid-c' : 'bp-grid-f'
 
   return (
@@ -221,16 +220,11 @@ export function CampusBlueprint({
         <pattern id={gridId} width="40" height="40" patternUnits="userSpaceOnUse">
           <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#120E0B" strokeWidth="0.65" strokeOpacity="0.06" />
         </pattern>
-        <filter id={grainId} x="0%" y="0%" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" stitchTiles="stitch" result="noise" />
-          <feColorMatrix type="matrix" values="0 0 0 0 0.07  0 0 0 0 0.05  0 0 0 0 0.04  0 0 0 0.035 0" />
-        </filter>
       </defs>
 
-      {/* Archival Warm Parchment Base (#F1E6D2), 6% Coordinate Grid & Subtle Paper Grain */}
+      {/* Archival Warm Parchment Base (#F1E6D2) & 6% Coordinate Grid (lightweight, zero SVG filter rasterization) */}
       <rect width="1200" height="680" fill="#F1E6D2" />
       <rect x="20" y="20" width="1160" height="640" fill={`url(#${gridId})`} />
-      <rect width="1200" height="680" filter={`url(#${grainId})`} style={{ pointerEvents: 'none' }} />
       <rect x="20" y="20" width="1160" height="640" fill="none" stroke="#120E0B" strokeWidth="1.2" strokeOpacity="0.22" />
 
       {/* ==========================================================================

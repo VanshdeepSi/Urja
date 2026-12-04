@@ -147,6 +147,19 @@
 .dock__roar.is-spark { transform: scale(.94) }
 .dock__count { font-size: .78rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums }
 
+@media (max-width: 767px) {
+  .dock {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+  }
+  .dock__pill {
+    min-height: 36px; padding: 0 12px; gap: 6px; font-size: .78rem; letter-spacing: .03em;
+  }
+  .dock__dot { width: 6px; height: 6px }
+  .dock__panel { width: min(304px, calc(100vw - 24px)); padding: 14px; gap: 10px }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spot[open] { animation: none }
   .dock__pill, .dock__act, .dock__roar, .spot__go { transition: none }

@@ -66,12 +66,7 @@ export function App() {
     {webgl
       ? <Guard name="Stage3D" onError={() => toFallback('the 3D layer crashed')}><Stage3D /></Guard>
       : <Guard name="Fallback"><Fallback /></Guard>}
-    <svg className="film-grain" aria-hidden="true">
-      <filter id="urja-grain">
-        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
-      </filter>
-      <rect width="100%" height="100%" filter="url(#urja-grain)" />
-    </svg>
+    <div className="film-grain" aria-hidden="true" />
     {store.flags.debug && <Guard name="DebugHud"><DebugHud /></Guard>}
   </>)
 }

@@ -52,10 +52,12 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 
 .film-grain {
   position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none;
-  z-index: 45; opacity: .045; mix-blend-mode: overlay;
+  z-index: 45; opacity: .028;
+  background-image: radial-gradient(rgb(243 234 219 / .55) 0.5px, transparent 0.5px);
+  background-size: 4px 4px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .film-grain { opacity: .03 }
+  .film-grain { opacity: .02 }
 }
 
 .jr-cover {
@@ -358,20 +360,20 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
     --jr-copy-top: calc(var(--jr-slot-top) + 44px);
   }
   .jr-cover {
-    top: calc(var(--header) + env(safe-area-inset-top, 0px) + 12px);
-    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    top: calc(var(--header) + env(safe-area-inset-top, 0px) + 10px);
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
     width: calc(100% - 2 * var(--margin)); max-width: calc(100% - 2 * var(--margin));
-    justify-content: space-between; gap: 12px;
+    justify-content: space-between; gap: 8px;
   }
-  .jr-cover__logo { --ulogo-w: min(84vw, 330px); align-self: center; align-items: center; margin: 0 }
-  .jr-cover__mid { width: 100%; align-items: flex-start; gap: 10px }
+  .jr-cover__logo { --ulogo-w: clamp(190px, 52vw, 250px); align-self: flex-start; align-items: flex-start; margin: 0 }
+  .jr-cover__mid { width: 100%; align-items: flex-start; gap: 6px }
   .jr-cover__acts { gap: 8px }
-  .jr-cover__acts .jr-btn { min-height: 44px; padding: 0 14px }
-  .hero-hl { --hl-y: 59%; right: var(--margin); max-width: calc(100% - 2 * var(--margin)) }
+  .jr-cover__acts .jr-btn, .jr-btn { min-height: 40px; padding: 0 14px; font-size: .8rem }
+  .hero-hl { --hl-y: 64%; right: var(--margin); max-width: calc(100% - 2 * var(--margin)) }
   .hero-hl__over { font-size: .65rem; letter-spacing: .18em }
-  .hero-hl__main { font-size: clamp(1.9rem, 9.2vw, 2.7rem); -webkit-text-stroke-width: 1.1px }
+  .hero-hl__main { font-size: clamp(1.85rem, 8.8vw, 2.55rem); -webkit-text-stroke-width: 1.1px }
   .jr-hint--hero { bottom: calc(14px + env(safe-area-inset-bottom, 0px)) }
-  .jr-hint { margin-top: .95rem }
+  .jr-hint { margin-top: .75rem }
   .jr-ch__eyebrow { margin-bottom: .2rem }
   .jr-ch__row { display: block; margin-top: .05rem }
   .jr-chips { margin-top: .4rem }
@@ -379,7 +381,6 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
   .jr-ch__ctas { margin-top: .7rem; gap: 8px }
   .jr-ch__records { margin-top: .7rem; gap: 6px 16px; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)) }
   .jr-rec { padding-top: 6px; font-size: .8125rem; line-height: 1.4 }
-  .jr-btn { padding: 0 1.1em }
 
   .jr-rail {
     left: var(--margin); right: var(--margin); top: var(--jr-slot-top); width: auto; height: 40px;
