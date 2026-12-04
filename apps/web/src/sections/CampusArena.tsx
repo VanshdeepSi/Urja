@@ -191,6 +191,11 @@ export function CampusArena() {
                   className="arena-popover"
                   role="listbox"
                   aria-label="Choose a sport to highlight on the campus map"
+                  data-lenis-prevent=""
+                  data-lenis-prevent-wheel=""
+                  data-lenis-prevent-touch=""
+                  onWheel={e => e.stopPropagation()}
+                  onTouchMove={e => e.stopPropagation()}
                 >
                   {filteredSports.map(s => {
                     const on = s.id === active.id
