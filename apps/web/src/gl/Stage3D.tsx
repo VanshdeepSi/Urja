@@ -15,7 +15,7 @@ import { Guard } from '../ui/Guard'
 import { StageWorlds } from './worlds/StageWorlds'
 import { acquireWall } from './wall/driver'
 import { EmberCloud } from './cloud/EmberCloud'
-import { loadClouds } from './cloud/cloudLoader'
+import { loadHeroCloud } from './cloud/cloudLoader'
 import { StageBackdrops } from './StageBackdrops'
 import { Warmup } from './Warmup'
 import { gfx, refreshLiveLayers } from './bus'
@@ -75,8 +75,8 @@ export function Stage3D() {
   }, [ready])
   useEffect(() => {
     let alive = true
-    void loadClouds().catch(() => {
-      if (alive) toFallback('the point-cloud assets could not load')
+    void loadHeroCloud().catch(() => {
+      if (alive) toFallback('the hero point-cloud asset could not load')
     })
     return () => { alive = false }
   }, [])

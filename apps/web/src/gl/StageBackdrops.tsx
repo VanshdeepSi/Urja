@@ -1,7 +1,7 @@
 // Layered 1920x1080 empty-arena architectural backdrops behind the transparent Three.js stage.
-// Crossfades opacity cleanly on scroll (s 0..4), drifts subtly (±10px at 1.04 scale) with pointer parallax,
-// and applies a soft left-side #0B0908 gradient mask so the left 42% copy column stays razor legible.
-import { useEffect, useRef } from 'react'
+// Priority-loads 00-hero-bg.webp immediately, then sequentially preloads & decodes Eras 1-4 off-thread
+// (img.decode()) inside requestIdleCallback (150ms setTimeout fallback) so crossfades never hitch.
+import { useEffect, useRef, useState } from 'react'
 import { store } from '../core/store'
 import { addSystem } from '../core/loop'
 import { clamp, damp, smoothstep } from '../core/math'
@@ -16,15 +16,104 @@ export const BACKDROP_URLS = [
 
 const VELVET_DIM = [0.42, 0.28, 0.28, 0.62, 0.70] as const
 
+const backdropJobs: (Promise<void> | null)[] = [null, null, null, null, null]
+const backdropReady = [false, false, false, false, false]
+
+function scheduleIdle(cb: () => void): number {
+  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+    return (window as unknown as { requestIdleCallback: (fn: () => void, opts?: { timeout: number }) => number })
+      .requestIdleCallback(cb, { timeout: 600 })
+  }
+  return globalThis.setTimeout(cb, 150) as unknown as number
+}
+
+function cancelIdle(id: number) {
+  if (!id) return
+  if (typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+    ;(window as unknown as { cancelIdleCallback: (n: number) => void }).cancelIdleCallback(id)
+  } else {
+    clearTimeout(id)
+  }
+}
+
 export function StageBackdrops() {
   const rootRef = useRef<HTMLDivElement>(null)
   const imgRefs = useRef<(HTMLImageElement | null)[]>([])
+  const [readyMask, setReadyMask] = useState<boolean[]>([true, backdropReady[1], backdropReady[2], backdropReady[3], backdropReady[4]])
+  const prioritizeRef = useRef<(idx: number) => void>(() => {})
+
+  useEffect(() => {
+    let alive = true
+    let idleId = 0
+
+    const preloadAndDecode = (idx: number): Promise<void> => {
+      if (idx <= 0 || idx >= BACKDROP_URLS.length) return Promise.resolve()
+      if (backdropReady[idx]) return Promise.resolve()
+      if (backdropJobs[idx]) return backdropJobs[idx]!
+
+      const loader = new Image()
+      loader.decoding = 'async'
+      loader.src = BACKDROP_URLS[idx]
+
+      const job = loader
+        .decode()
+        .catch(() => {})
+        .then(() => {
+          backdropReady[idx] = true
+          if (!alive) return
+          setReadyMask((prev) => {
+            if (prev[idx]) return prev
+            const next = prev.slice()
+            next[idx] = true
+            return next
+          })
+        })
+      backdropJobs[idx] = job
+      return job
+    }
+
+    prioritizeRef.current = (idx: number) => {
+      if (!backdropReady[idx]) void preloadAndDecode(idx)
+    }
+
+    const startSequentialQueue = async () => {
+      const heroEl = imgRefs.current[0]
+      if (heroEl && typeof heroEl.decode === 'function') {
+        await heroEl.decode().catch(() => {})
+      }
+      if (!alive) return
+
+      let nextIdx = 1
+      const step = () => {
+        if (!alive) return
+        while (nextIdx < BACKDROP_URLS.length && backdropReady[nextIdx]) {
+          nextIdx++
+        }
+        if (nextIdx >= BACKDROP_URLS.length) return
+        const idx = nextIdx++
+        void preloadAndDecode(idx).then(() => {
+          if (alive && nextIdx < BACKDROP_URLS.length) idleId = scheduleIdle(step)
+        })
+      }
+
+      idleId = scheduleIdle(step)
+    }
+
+    void startSequentialQueue()
+
+    return () => {
+      alive = false
+      cancelIdle(idleId)
+    }
+  }, [])
 
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
 
-    const isTouchDevice = typeof window !== 'undefined' && (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)
+    const isTouchDevice =
+      typeof window !== 'undefined' &&
+      (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)
     let px = 0
     let py = 0
     let lastVis = true
@@ -63,6 +152,11 @@ export function StageBackdrops() {
       const base = Math.min(3, Math.floor(s))
       const frac = s >= 4 ? 1 : smoothstep(0.56, 0.92, clamp(s - base, 0, 1))
       const nextIdx = s >= 4 ? 4 : Math.min(4, base + 1)
+
+      // Prioritize upcoming backdrop immediately if user scrolls fast into an era before idle queue reached it
+      if (!backdropReady[base]) prioritizeRef.current(base)
+      if (!backdropReady[nextIdx] && s > base + 0.05) prioritizeRef.current(nextIdx)
+
       const dimVal = VELVET_DIM[base] + (VELVET_DIM[nextIdx] - VELVET_DIM[base]) * frac
       const dimStr = dimVal.toFixed(3)
       if (dimStr !== lastDimStr) {
@@ -100,7 +194,7 @@ export function StageBackdrops() {
           key={src}
           ref={(el) => { imgRefs.current[i] = el }}
           className="stage-backdrop__img"
-          src={src}
+          src={readyMask[i] ? src : undefined}
           alt=""
           decoding="async"
           fetchPriority={i === 0 ? 'high' : 'low'}

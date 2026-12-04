@@ -27,6 +27,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="preload" href="/images/urja27-official-logo.png" as="image" />
     <link rel="preload" href="/clouds/00-hero.bin" as="fetch" crossorigin />
+    <link rel="preload" href="/backdrops/00-hero-bg.webp" as="image" fetchpriority="high" />
     <style>.has-slat-veil body::after{content:'';position:fixed;inset:0;z-index:9998;background:#0B0908;pointer-events:none}</style>
     <script>try{if(sessionStorage.getItem('urja27.slatWipe')){document.documentElement.classList.add('has-slat-veil');setTimeout(function(){document.documentElement.classList.remove('has-slat-veil')},3000)}}catch(e){}</script>
     <title>URJA 2027 · The Evolution of Indian Sports · Thapar Institute</title>
@@ -90,9 +91,9 @@
         .pl__err { left: 20px; right: 20px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)) }
       }
 
-      @font-face { font-family: 'Archivo Black'; src: url(/fonts/ArchivoBlack.woff2) format('woff2'); font-display: block }
-      @font-face { font-family: 'IBM Plex Mono'; src: url(/fonts/PlexMono.woff2) format('woff2'); font-weight: 500; font-display: block }
-      @font-face { font-family: 'Instrument Serif'; src: url(/fonts/instrument-serif-italic.woff2) format('woff2'); font-style: italic; font-display: block }
+      @font-face { font-family: 'Archivo Black'; src: url(/fonts/ArchivoBlack.woff2) format('woff2'); font-display: swap }
+      @font-face { font-family: 'IBM Plex Mono'; src: url(/fonts/PlexMono.woff2) format('woff2'); font-weight: 500; font-display: swap }
+      @font-face { font-family: 'Instrument Serif'; src: url(/fonts/instrument-serif-italic.woff2) format('woff2'); font-style: italic; font-display: swap }
       /* Retro CRT TV Glitch Preloader with instant Skip (0 ms) and tightened ~1.65 s lock & glass push-through exit. */
       .pl { background: transparent }
       .pl__meta, .pl__stage { display: none }

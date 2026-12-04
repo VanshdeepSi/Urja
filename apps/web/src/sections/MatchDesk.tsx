@@ -32,6 +32,7 @@ function Clip() {
   const setters = useRef<{ ry: (v: number) => void; op: (v: number) => void }[]>([])
   const [playing, setPlaying] = useState(false)
   const [poster, setPoster] = useState<string | undefined>(store.flags.preloaderDone ? LIVE.poster : undefined)
+  const [clipSrc, setClipSrc] = useState<string | undefined>(undefined)
   const ctl = useRef({ userPaused: false, userPlayed: false, visible: false })
 
   // the scrubbed 12-slat reveal (+ the clip settling from a slight push-in, + the card rising)
@@ -73,7 +74,10 @@ function Clip() {
       else if (!want && !v.paused) v.pause()
     }
     const io = new IntersectionObserver(es => {
-      for (const e of es) c.visible = e.isIntersecting && e.intersectionRatio >= .5
+      for (const e of es) {
+        c.visible = e.isIntersecting && e.intersectionRatio >= .5
+        if (e.isIntersecting) setClipSrc(LIVE.clip)
+      }
       sync()
     }, { threshold: [0, .25, .5, .75, 1] })
     io.observe(f)
@@ -108,7 +112,7 @@ function Clip() {
       <div className="clip__box">
         <div className="clip__frame" ref={frame}>
           <div className="clip__media" ref={media}>
-            <video ref={video} className="clip__video" src={LIVE.clip} poster={poster} preload="none" muted playsInline loop
+            <video ref={video} className="clip__video" src={clipSrc} poster={poster} preload="none" muted playsInline loop
               disablePictureInPicture aria-label="Sample clip: a kabaddi raid on an indoor court (silent, 11 seconds)" />
           </div>
           <div className="clip__slats" aria-hidden="true">

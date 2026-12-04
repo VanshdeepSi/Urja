@@ -1,10 +1,6 @@
-// Split-Dock Kinetic Chapter Rail across all 5 URJA '27 stages:
-// 00 URJA '27 -> 01 AADI -> 02 VIRASAT -> 03 UDAAN -> 04 VIJAY
-// Desktop (min-width: 768px): Right-edge Split-Dock with top Visited stack, bold Active item + accent bar,
-// bottom Upcoming stack, and GPU-composited vertical flight + -90deg twist synced to sHeld.
-// Mobile (max-width: 767px): Single-row horizontal kinetic era bar below header with visited left codes,
-// centered active era pill, upcoming right codes, and gliding accent bar.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+// Split-Dock Kinetic Chapter Rail (desktop) & Split-Horizon Kinetic Ribbon (mobile <= 767px)
+// Stages: URJA '27 -> AADI -> VIRASAT -> UDAAN -> VIJAY (zero numeric prefixes on desktop or mobile).
+import { useEffect, useRef, useState } from 'react'
 import { store } from '../core/store'
 import { addSystem } from '../core/loop'
 import { clamp, smootherstep, smoothstep } from '../core/math'
@@ -12,18 +8,17 @@ import { navigate, rescueFocus } from './input'
 
 interface StageStop {
   n: 0 | 1 | 2 | 3 | 4
-  code: string
   name: string
   subtitle: string
   accent: string
 }
 
 const STAGES: readonly StageStop[] = [
-  { n: 0, code: '00', name: "URJA '27", subtitle: 'Thapar Sports Festival', accent: '#D98A4E' },
-  { n: 1, code: '01', name: 'AADI', subtitle: 'Era of Kings', accent: '#E8743B' },
-  { n: 2, code: '02', name: 'VIRASAT', subtitle: 'The Legacy', accent: '#7C7FE6' },
-  { n: 3, code: '03', name: 'UDAAN', subtitle: 'The Transformation', accent: '#5B9BF2' },
-  { n: 4, code: '04', name: 'VIJAY', subtitle: 'The Future', accent: '#E3AC4F' },
+  { n: 0, name: "URJA '27", subtitle: 'Thapar Sports Festival', accent: '#D98A4E' },
+  { n: 1, name: 'AADI', subtitle: 'Era of Kings', accent: '#E8743B' },
+  { n: 2, name: 'VIRASAT', subtitle: 'The Legacy', accent: '#7C7FE6' },
+  { n: 3, name: 'UDAAN', subtitle: 'The Transformation', accent: '#5B9BF2' },
+  { n: 4, name: 'VIJAY', subtitle: 'The Future', accent: '#E3AC4F' },
 ]
 
 const TOTAL = STAGES.length
@@ -35,15 +30,20 @@ export function Rail() {
   const root = useRef<HTMLElement>(null)
   const dockRef = useRef<HTMLDivElement>(null)
   const deskItemsRef = useRef<(HTMLButtonElement | null)[]>([])
-  const mobTrackRef = useRef<HTMLDivElement>(null)
-  const mobItemsRef = useRef<(HTMLButtonElement | null)[]>([])
-  const mobGlideRef = useRef<HTMLSpanElement>(null)
-  const measureMobRef = useRef<() => void>(() => {})
+  const ribbonFillRef = useRef<HTMLSpanElement>(null)
+  const ribbonCenterRef = useRef<HTMLButtonElement>(null)
   const [activeIdx, setActiveIdx] = useState(0)
+  const [jumpOpen, setJumpOpen] = useState(false)
 
-  useLayoutEffect(() => {
-    measureMobRef.current()
-  }, [activeIdx])
+  // Close mobile quick-jump strip on outside tap
+  useEffect(() => {
+    if (!jumpOpen) return
+    const onDown = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setJumpOpen(false)
+    }
+    window.addEventListener('pointerdown', onDown, true)
+    return () => window.removeEventListener('pointerdown', onDown, true)
+  }, [jumpOpen])
 
   useEffect(() => {
     const el = root.current
@@ -51,45 +51,12 @@ export function Rail() {
     if (!el || !dock) return
 
     let dockH = dock.clientHeight || 640
-    let mobXs: number[] = []
-    let mobWs: number[] = []
-
-    const measureMob = () => {
-      const tr = mobTrackRef.current
-      if (!tr) return
-      const trRect = tr.getBoundingClientRect()
-      mobXs = STAGES.map((_, i) => {
-        const b = mobItemsRef.current[i]
-        if (!b) return 0
-        const r = b.getBoundingClientRect()
-        return r.left - trRect.left
-      })
-      mobWs = STAGES.map((_, i) => mobItemsRef.current[i]?.getBoundingClientRect().width ?? 32)
-      const glide = mobGlideRef.current
-      if (glide && mobWs.length === TOTAL) {
-        const sNow = clamp(store.stage.sHeld, 0, TOTAL - 1)
-        const a = clamp(Math.floor(sNow), 0, TOTAL - 1)
-        const b = clamp(a + 1, 0, TOTAL - 1)
-        const f = sNow - a
-        const gx = mobXs[a] * (1 - f) + mobXs[b] * f
-        const gw = mobWs[a] * (1 - f) + mobWs[b] * f
-        glide.style.transform = `translate3d(${gx.toFixed(2)}px, 0, 0) scaleX(${(gw / 100).toFixed(4)})`
-        const accent = STAGES[clamp(Math.round(sNow), 0, TOTAL - 1)].accent
-        glide.style.backgroundColor = accent
-        glide.style.boxShadow = `0 0 12px ${accent}`
-      }
-    }
-    measureMobRef.current = measureMob
-
     const measureDock = () => {
       dockH = dock.clientHeight || 640
-      measureMob()
     }
-
     measureDock()
-    const ro = new ResizeObserver(() => measureDock())
+    const ro = new ResizeObserver(measureDock)
     ro.observe(dock)
-    if (mobTrackRef.current) ro.observe(mobTrackRef.current)
 
     let lastVis = NaN
     let current = 0
@@ -107,10 +74,8 @@ export function Rail() {
         phone = ph
         lastVis = NaN
         lastSig = ''
-        requestAnimationFrame(measureDock)
       }
 
-      // Smooth fade-out before #match-desk (sRaw 4.55 -> 4.95); visible from s = 0 hero onward
       let vis: number
       if (reduced) {
         const goal = sRaw < 4.75 ? 1 : 0
@@ -123,19 +88,20 @@ export function Rail() {
 
       if (vis !== lastVis) {
         const hide = vis <= 0.002
-        if (hide && !(lastVis <= 0.002)) rescueFocus(el)
+        if (hide && !(lastVis <= 0.002)) {
+          rescueFocus(el)
+          setJumpOpen(false)
+        }
         lastVis = vis
         el.style.setProperty('--jr-rail-o', vis.toFixed(3))
         el.style.visibility = hide ? 'hidden' : 'visible'
       }
       if (vis <= 0.002) return
 
-      // Determine discrete active era (used for aria-current + mobile pill swap)
       const snapIdx = clamp(Math.round(sHeld), 0, TOTAL - 1)
       if (snapIdx !== current) {
         current = snapIdx
         setActiveIdx(snapIdx)
-        requestAnimationFrame(measureMob)
       }
 
       const k = Math.min(TOTAL - 2, Math.floor(sHeld))
@@ -148,7 +114,6 @@ export function Rail() {
       lastSig = sig
 
       if (!phone) {
-        // Desktop Split-Dock transform-only layout
         const minUpBase = k * VISITED_STEP + 96
         for (let i = 0; i < TOTAL; i++) {
           const btn = deskItemsRef.current[i]
@@ -170,13 +135,11 @@ export function Rail() {
             sc = 0.54
             visMix = 1
           } else if (i === k) {
-            // Outgoing active -> settles cleanly into top Visited stack
             y = yAct * (1 - e) + yVis * e
             sc = 1 - 0.46 * e
             actMix = 1 - e
             visMix = e
           } else if (i === k + 1) {
-            // Incoming upcoming -> flies up with mid-flight -90deg twist into Active position
             y = yUp * (1 - e) + yAct * e
             const arc = reduced ? 0 : Math.sin(Math.PI * e)
             rot = -90 * arc
@@ -195,18 +158,22 @@ export function Rail() {
           btn.dataset.state = actMix >= 0.5 ? 'active' : visMix >= 0.5 ? 'visited' : 'upcoming'
         }
       } else {
-        // Mobile horizontal kinetic gliding indicator (translate3d + scaleX)
-        const glide = mobGlideRef.current
-        if (glide && mobWs.length === TOTAL) {
-          const a = clamp(Math.floor(sHeld), 0, TOTAL - 1)
-          const b = clamp(a + 1, 0, TOTAL - 1)
-          const f = sHeld - a
-          const gx = mobXs[a] * (1 - f) + mobXs[b] * f
-          const gw = mobWs[a] * (1 - f) + mobWs[b] * f
-          glide.style.transform = `translate3d(${gx.toFixed(2)}px, 0, 0) scaleX(${(gw / 100).toFixed(4)})`
+        // Mobile Split-Horizon Kinetic Ribbon: scrubbed bottom progress filament + subtle kinetic glide
+        const fill = ribbonFillRef.current
+        if (fill) {
+          const prog = clamp(Math.max(0.05, sHeld / (TOTAL - 1)), 0.05, 1)
           const accent = STAGES[snapIdx].accent
-          glide.style.backgroundColor = accent
-          glide.style.boxShadow = `0 0 12px ${accent}`
+          fill.style.transform = `scaleX(${prog.toFixed(4)})`
+          fill.style.backgroundColor = accent
+          fill.style.boxShadow = `0 0 8px ${accent}`
+        }
+        const centerBtn = ribbonCenterRef.current
+        if (centerBtn) {
+          const delta = reduced ? 0 : clamp(sHeld - snapIdx, -0.5, 0.5)
+          const shiftX = -delta * 36
+          const sc = reduced ? 1 : 1 - Math.abs(delta) * 0.14
+          centerBtn.style.transform = `translate3d(${shiftX.toFixed(2)}px, 0, 0) scale(${sc.toFixed(3)})`
+          centerBtn.style.opacity = (1 - Math.abs(delta) * 0.35).toFixed(3)
         }
       }
     }, 'copy')
@@ -217,9 +184,13 @@ export function Rail() {
     }
   }, [])
 
+  const prevStage = activeIdx > 0 ? STAGES[activeIdx - 1] : null
+  const activeStage = STAGES[activeIdx]
+  const nextStage = activeIdx < TOTAL - 1 ? STAGES[activeIdx + 1] : null
+
   return (
     <nav ref={root} className="jr-rail" aria-label="Journey Eras">
-      {/* Desktop Split-Dock Right Rail */}
+      {/* Desktop Split-Dock Right Rail (no numeric prefixes) */}
       <div ref={dockRef} className="jr-dock">
         {STAGES.map((st, idx) => (
           <button
@@ -229,12 +200,11 @@ export function Rail() {
             className="jr-dock__item"
             data-jr-drag
             aria-current={activeIdx === idx ? 'step' : undefined}
-            aria-label={`${st.code} ${st.name}: ${st.subtitle}`}
+            aria-label={`${st.name}: ${st.subtitle}`}
             style={{ '--stage-accent': st.accent } as React.CSSProperties}
             onClick={() => navigate(st.n, 'rail')}
           >
             <span className="jr-dock__meta">
-              <span className="jr-dock__code">{st.code} //</span>
               <span className="jr-dock__name">{st.name}</span>
             </span>
             <span className="jr-dock__bar" aria-hidden="true" />
@@ -242,34 +212,71 @@ export function Rail() {
         ))}
       </div>
 
-      {/* Mobile Compact Horizontal Kinetic Era Bar */}
-      <div ref={mobTrackRef} className="jr-mrail">
-        <span ref={mobGlideRef} className="jr-mrail__glide" aria-hidden="true" />
-        {STAGES.map((st, idx) => {
-          const state = idx < activeIdx ? 'visited' : idx === activeIdx ? 'active' : 'upcoming'
-          return (
-            <button
-              key={st.n}
-              ref={el => { mobItemsRef.current[idx] = el }}
-              type="button"
-              className={`jr-mrail__btn is-${state}`}
-              data-jr-drag
-              aria-current={activeIdx === idx ? 'step' : undefined}
-              aria-label={`${st.code} ${st.name}: ${st.subtitle}`}
-              style={{ '--stage-accent': st.accent } as React.CSSProperties}
-              onClick={() => navigate(st.n, 'rail')}
-            >
-              {state === 'active' ? (
-                <>
-                  <span className="jr-mrail__dot" aria-hidden="true" />
-                  <span className="jr-mrail__label">{`${st.code} · ${st.name}`}</span>
-                </>
-              ) : (
-                <span className="jr-mrail__code">{st.code}</span>
-              )}
-            </button>
-          )
-        })}
+      {/* Mobile Split-Horizon Kinetic Ribbon (borderless top-below-header, prev/active/next + 1-tap strip) */}
+      <div className="jr-ribbon" style={{ '--stage-accent': activeStage.accent } as React.CSSProperties}>
+        <div className="jr-ribbon__row">
+          <div className="jr-ribbon__side jr-ribbon__side--l">
+            {prevStage && (
+              <button
+                type="button"
+                className="jr-ribbon__adj is-prev"
+                data-jr-drag
+                aria-label={`Jump to previous era ${prevStage.name}`}
+                onClick={() => { setJumpOpen(false); navigate(prevStage.n, 'rail') }}
+              >
+                {prevStage.name}
+              </button>
+            )}
+          </div>
+
+          <button
+            ref={ribbonCenterRef}
+            type="button"
+            className="jr-ribbon__active"
+            data-jr-drag
+            aria-expanded={jumpOpen}
+            aria-controls="jr-ribbon-jump"
+            aria-label={`Current era: ${activeStage.name}. Tap to switch era`}
+            onClick={() => setJumpOpen(v => !v)}
+          >
+            <span className="jr-ribbon__dot" aria-hidden="true" />
+            <span className="jr-ribbon__name">{activeStage.name}</span>
+          </button>
+
+          <div className="jr-ribbon__side jr-ribbon__side--r">
+            {nextStage && (
+              <button
+                type="button"
+                className="jr-ribbon__adj is-next"
+                data-jr-drag
+                aria-label={`Jump to next era ${nextStage.name}`}
+                onClick={() => { setJumpOpen(false); navigate(nextStage.n, 'rail') }}
+              >
+                {nextStage.name}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <span className="jr-ribbon__track" aria-hidden="true">
+          <span ref={ribbonFillRef} className="jr-ribbon__fill" />
+        </span>
+
+        {jumpOpen && (
+          <div id="jr-ribbon-jump" className="jr-ribbon__jump" role="group" aria-label="Select era">
+            {STAGES.map((st, idx) => (
+              <button
+                key={st.n}
+                type="button"
+                className={'jr-ribbon__jbtn' + (idx === activeIdx ? ' is-on' : '')}
+                style={{ '--stage-accent': st.accent } as React.CSSProperties}
+                onClick={() => { setJumpOpen(false); navigate(st.n, 'rail') }}
+              >
+                {st.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </nav>
   )

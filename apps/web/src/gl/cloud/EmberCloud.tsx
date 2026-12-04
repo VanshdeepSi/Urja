@@ -9,7 +9,13 @@ import { store } from '../../core/store'
 import { clamp, damp, smoothstep } from '../../core/math'
 import { stageAnchor } from '../worlds/stageAnchor'
 import { CLOUD_VERT, CLOUD_FRAG, DUST_VERT, DUST_FRAG, VIGNETTE_VERT, VIGNETTE_FRAG } from './cloud.glsl'
-import { FLOATS_PER_POINT, loadClouds } from './cloudLoader'
+import {
+  cloudsReady,
+  FLOATS_PER_POINT,
+  loadHeroCloud,
+  prioritizeCloud,
+  scheduleRemainingClouds,
+} from './cloudLoader'
 
 const DESKTOP_DUST = 260
 const MOBILE_DUST = 120
@@ -37,6 +43,8 @@ export function EmberCloud() {
   const size = useThree((s) => s.size)
   const dpr = useThree((s) => s.viewport.dpr)
   const camera = useThree((s) => s.camera)
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
 
   const isTouchDevice = useMemo(() => detectTouchDevice(), [])
   const mobileBudget = useMemo(() => isMobileOrCoarse(), [])
@@ -111,7 +119,9 @@ export function EmberCloud() {
     cloudPoints.frustumCulled = false
     cloudPoints.renderOrder = 25
     cloudPoints.matrixAutoUpdate = false
-    cloudPoints.visible = false
+    // Keep visible=true with drawRange=0 so Warmup compiles GLSL upfront, then reveal points when Hero buffer arrives
+    cloudGeo.setDrawRange(0, 0)
+    cloudPoints.visible = true
 
     // Ambient Drifting Stadium-Dust Embers (<= 120 mobile, 260 desktop)
     const dustPos = new Float32Array(DESKTOP_DUST * 3)
@@ -197,8 +207,9 @@ export function EmberCloud() {
       vigMat,
       vigMesh,
       vigUniforms,
-      clouds: null as Float32Array[] | null,
+      heroReady: false,
       segIdx: -1,
+      hasNext: false,
       raycaster: new Raycaster(),
       hitPlane: new Plane(),
       camDir: new Vector3(),
@@ -215,15 +226,31 @@ export function EmberCloud() {
 
   useEffect(() => {
     let alive = true
-    void loadClouds()
-      .then((clouds) => {
+    let cancelIdleQueue: (() => void) | null = null
+
+    void loadHeroCloud()
+      .then((hero) => {
         if (!alive) return
-        sys.clouds = clouds
-        sys.segIdx = -1
-        sys.cloudPoints.visible = true
+        const stride = pointCount * FLOATS_PER_POINT
+        sys.curArr.set(hero.subarray(0, stride))
+        const nextBuf = cloudsReady[1] ?? hero
+        sys.nextArr.set(nextBuf.subarray(0, stride))
+        sys.aPosCurrent.needsUpdate = true
+        sys.aPosNext.needsUpdate = true
+        sys.cloudGeo.setDrawRange(0, pointCount)
+        sys.segIdx = 0
+        sys.hasNext = !!cloudsReady[1]
+        sys.heroReady = true
+
+        // Pre-compile shaders with active Hero geometry + trigger 1 warmup pass upfront
+        gl.compile(scene, camera)
+        gl.render(scene, camera)
+
+        // Sequentially load Eras 1..4 one at a time in idle slots without stalling Hero
+        cancelIdleQueue = scheduleRemainingClouds()
       })
       .catch((err) => {
-        console.error('[EmberCloud load failed]', err)
+        console.error('[EmberCloud hero load failed]', err)
       })
 
     const onMove = (e: PointerEvent) => {
@@ -247,6 +274,7 @@ export function EmberCloud() {
 
     return () => {
       alive = false
+      cancelIdleQueue?.()
       if (!isTouchDevice) {
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerleave', onLeave)
@@ -258,7 +286,7 @@ export function EmberCloud() {
       sys.vigGeo.dispose()
       sys.vigMat.dispose()
     }
-  }, [sys, isTouchDevice])
+  }, [sys, isTouchDevice, pointCount, gl, scene, camera])
 
   useFrame((_, delta) => {
     const dt = Math.min(0.05, Math.max(0.001, delta))
@@ -319,13 +347,27 @@ export function EmberCloud() {
     const localRaw = seg === 3 && sMorph >= 4 ? 1 : clamp(sMorph - seg, 0, 1)
     const localT = seg === 3 && sMorph >= 4 ? 1 : smoothstep(0.56, 0.92, localRaw)
 
-    if (sys.clouds && sys.segIdx !== seg) {
-      sys.segIdx = seg
-      const stride = pointCount * FLOATS_PER_POINT
-      sys.curArr.set(sys.clouds[seg].subarray(0, stride))
-      sys.nextArr.set(sys.clouds[seg + 1].subarray(0, stride))
-      sys.aPosCurrent.needsUpdate = true
-      sys.aPosNext.needsUpdate = true
+    if (sys.heroReady) {
+      const curBuf = cloudsReady[seg]
+      const nextBuf = cloudsReady[seg + 1]
+      if (!curBuf) prioritizeCloud(seg)
+      if (!nextBuf && (seg === 0 || localRaw > 0.05)) prioritizeCloud(seg + 1)
+
+      if (sys.segIdx !== seg && curBuf) {
+        sys.segIdx = seg
+        const stride = pointCount * FLOATS_PER_POINT
+        sys.curArr.set(curBuf.subarray(0, stride))
+        const b = nextBuf ?? curBuf
+        sys.nextArr.set(b.subarray(0, stride))
+        sys.aPosCurrent.needsUpdate = true
+        sys.aPosNext.needsUpdate = true
+        sys.hasNext = !!nextBuf
+      } else if (sys.segIdx === seg && !sys.hasNext && nextBuf) {
+        const stride = pointCount * FLOATS_PER_POINT
+        sys.nextArr.set(nextBuf.subarray(0, stride))
+        sys.aPosNext.needsUpdate = true
+        sys.hasNext = true
+      }
     }
 
     const rimA = RIM_COLORS[seg]

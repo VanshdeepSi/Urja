@@ -79,7 +79,7 @@
 :root[data-theme='light'] .jr-hint--hero { text-shadow: none }
 :root[data-theme='light'] .jr-keys { color: var(--paper) }
 :root[data-theme='light'] .jr-dock__item { text-shadow: none; color: var(--paper) }
-:root[data-theme='light'] .jr-mrail { background: rgb(var(--ink-rgb) / .9) }
+:root[data-theme='light'] .jr-ribbon__jump { background: rgb(var(--ink-rgb) / .94) }
 :root[data-theme='light'] .menu__en { color: var(--accent) }
 @media (max-width: 767px) and (orientation: portrait) {
   :root[data-theme='light'] .stage-backdrops__scrim,

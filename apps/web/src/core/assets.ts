@@ -91,7 +91,7 @@ const fontJobs: (Promise<void> | undefined)[] = []
 function registerFont(i: number, buf: ArrayBuffer) {
   return fontJobs[i] ??= (async () => {
     const f = FONT_FILES[i]
-    const face = new FontFace(f.family, buf, { weight: f.weight, style: f.style, display: 'block' })
+    const face = new FontFace(f.family, buf, { weight: f.weight, style: f.style, display: 'swap' })
     await face.load()
     document.fonts.add(face)
   })()

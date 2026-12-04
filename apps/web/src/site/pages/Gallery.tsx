@@ -6,7 +6,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal, flushSync } from 'react-dom'
 import { PageHero } from '../PageHero'
 import { GALLERY, HIGHLIGHT_VIDEOS, photo, photoMeta, type Shot } from '../data'
+import type { GalleryVideo } from '../../data/galleryMedia'
 import './gallery.css'
+
+const getPageSize = () => (typeof window !== 'undefined' && window.innerWidth <= 767 ? 12 : 16)
 
 const EASE = 'cubic-bezier(.16, 1, .3, 1)'
 const ratio = (s: Shot) => s.width / Math.max(1, s.height)
@@ -61,8 +64,19 @@ export default function Gallery() {
     return [...m]
   }, [])
   const [filter, setFilter] = useState('All')
+  const [pageSize, setPageSize] = useState(getPageSize)
+  const [visibleCount, setVisibleCount] = useState(getPageSize)
+
+  useEffect(() => {
+    const onResize = () => setPageSize(getPageSize())
+    window.addEventListener('resize', onResize, { passive: true })
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
   const list = useMemo(() => GALLERY.filter(s => filter === 'All' || s.sport === filter), [filter])
-  const visible = useMemo(() => new Set(list.map(s => s.n)), [list])
+  const paginatedList = useMemo(() => list.slice(0, visibleCount), [list, visibleCount])
+  const visible = useMemo(() => new Set(paginatedList.map(s => s.n)), [paginatedList])
+  const remaining = Math.max(0, list.length - paginatedList.length)
 
   // width of the grid (ResizeObserver)
   const gridRef = useRef<HTMLUListElement>(null)
@@ -76,63 +90,33 @@ export default function Gallery() {
   const narrow = W < 640
   const gap = narrow ? 8 : 12
   const target = W < 640 ? 160 : W < 1100 ? 240 : 290
-  const layout = useMemo(() => justify(list, W, target, gap), [list, W, target, gap])
-  // Hidden items stay where they last were (they fade out in place).
-  const last = useRef(new Map<number, Box>())
-  layout.pos.forEach((b, n) => last.current.set(n, b))
+  const layout = useMemo(() => justify(paginatedList, W, target, gap), [paginatedList, W, target, gap])
 
-  // FLIP: snapshot before the filter changes, play after the DOM commits.
   const items = useRef(new Map<number, HTMLLIElement>())
-  const before = useRef<Map<number, DOMRect> | null>(null)
-  const wasVisible = useRef(visible)
   const choose = (f: string) => {
     if (f === filter) return
-    const snap = new Map<number, DOMRect>()
-    items.current.forEach((el, n) => snap.set(n, el.getBoundingClientRect()))
-    before.current = snap
     setFilter(f)
+    setVisibleCount(getPageSize())
     const g = gridRef.current
     if (g) {
       const top = g.getBoundingClientRect().top - 150
       if (top < 0) window.scrollBy({ top, behavior: reduced() ? 'auto' : 'smooth' })
     }
   }
-  useLayoutEffect(() => {
-    const snap = before.current, prev = wasVisible.current
-    before.current = null; wasVisible.current = visible
-    if (!snap || reduced()) return
-    let k = 0
-    GALLERY.forEach((s, idx) => {
-      const el = items.current.get(s.n)
-      if (!el) return
-      el.getAnimations().forEach(a => a.cancel())
-      const was = prev.has(s.n), is = visible.has(s.n)
-      if (was && is) {
-        const b = snap.get(s.n)!, a = el.getBoundingClientRect()
-        const dx = b.left - a.left, dy = b.top - a.top, sx = b.width / a.width, sy = b.height / a.height
-        if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(sx - 1) < .01) return
-        el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transform: 'none' }],
-          { duration: 720, easing: EASE, delay: idx * 10 })
-      } else if (!was && is) {
-        el.animate([{ opacity: 0, transform: 'scale(.86) translateY(16px)' }, { opacity: 1, transform: 'none' }],
-          { duration: 620, easing: EASE, delay: 140 + k++ * 40, fill: 'backwards' })
-      }
-    })
-  }, [visible])
 
-  // Reveal grid tiles as they enter the viewport (staggered within each batch).
+  // Reveal grid tiles as they enter the viewport (runs cleanly for initial + newly appended Show More batches).
   useEffect(() => {
     const els = [...items.current.values()].filter(e => !e.classList.contains('is-in'))
     if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('is-in')); return }
     const io = new IntersectionObserver(es => {
       es.filter(e => e.isIntersecting).forEach((e, i) => {
         const el = e.target as HTMLElement
-        el.style.setProperty('--d', `${i * 60}ms`); el.classList.add('is-in'); io.unobserve(el)
+        el.style.setProperty('--d', `${Math.min(i, 8) * 45}ms`); el.classList.add('is-in'); io.unobserve(el)
       })
-    }, { rootMargin: '0px 0px -6% 0px' })
+    }, { rootMargin: '0px 0px -4% 0px' })
     els.forEach(e => io.observe(e))
     return () => io.disconnect()
-  }, [W > 0]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [W > 0, paginatedList.length, filter]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sliding indicator under the active chip.
   const chipsRef = useRef<HTMLDivElement>(null)
@@ -152,9 +136,11 @@ export default function Gallery() {
     return () => { live = false }
   }, [filter, W])
 
-  // Lightbox
+  // Lightbox (images + single lazy video player)
   const [open, setOpen] = useState<number | null>(null) // index into list
+  const [activeVideo, setActiveVideo] = useState<GalleryVideo | null>(null)
   const thumbOf = useCallback((n: number) => items.current.get(n)?.querySelector<HTMLElement>('.gl-item') ?? null, [])
+  void visible
 
   return (
     <>
@@ -185,23 +171,20 @@ export default function Gallery() {
                 </button>
               ))}
             </div>
-            <p className="gl-count mono" aria-live="polite">{pad2(list.length)} <span>/ {pad2(GALLERY.length)}</span></p>
+            <p className="gl-count mono" aria-live="polite">{pad2(paginatedList.length)} <span>/ {pad2(list.length)}</span></p>
           </div>
         </div>
 
         <div className="wrap">
           <ul ref={gridRef} className="gl-grid" style={{ height: layout.height || undefined }}>
-            {GALLERY.map(s => {
-              const on = visible.has(s.n)
-              const b = layout.pos.get(s.n) ?? last.current.get(s.n)
-              const idx = list.indexOf(s)
+            {paginatedList.map((s, idx) => {
+              const b = layout.pos.get(s.n)
               return (
                 <li key={s.n} ref={el => { if (el) items.current.set(s.n, el); else items.current.delete(s.n) }}
-                  className={'gl-cell' + (on ? '' : ' is-out')} aria-hidden={on ? undefined : true}
+                  className="gl-cell"
                   style={b ? { left: b.x, top: b.y, width: b.w, height: b.h } : { visibility: 'hidden' }}>
-                  <button type="button" className="gl-item" tabIndex={on ? 0 : -1}
-                    onClick={() => idx >= 0 && setOpen(idx)}>
-                    <Thumb s={s} w={b?.w ?? 400} />
+                  <button type="button" className="gl-item" onClick={() => setOpen(idx)}>
+                    <Thumb s={s} />
                     <span className="gl-id mono" aria-hidden="true">{s.mediaId} · {s.sport}</span>
                     <span className="gl-cap">
                       <span className="gl-cap__k mono">{s.mediaId} · {s.sport}</span>
@@ -215,6 +198,17 @@ export default function Gallery() {
               )
             })}
           </ul>
+          {remaining > 0 && (
+            <div className="gl-more">
+              <button
+                type="button"
+                className="gl-more__btn"
+                onClick={() => setVisibleCount(c => Math.min(list.length, c + pageSize))}
+              >
+                SHOW MORE ({remaining} remaining)
+              </button>
+            </div>
+          )}
           <p className="gl-foot"><span className="tag tag--accent">URJA 2027</span> Photos from the 2027 edition land here after the fest.</p>
         </div>
       </section>
@@ -224,31 +218,37 @@ export default function Gallery() {
           <div className="wrap">
             <div className="sect__head">
               <div><h2 id="gl-v-h" className="sect__h">Match <em className="gl-serif">reels</em></h2></div>
-              <p className="sect__p">Compressed 720p highlights from URJA ’26 grounds. Hover or tap any reel to play.</p>
+              <p className="sect__p">Compact 720p highlights loaded cleanly on demand. Tap any reel to open the player.</p>
             </div>
             <div className="gl-vgrid">
               {HIGHLIGHT_VIDEOS.map(v => (
-                <article key={v.mediaId} className="gl-vcard">
+                <button
+                  key={v.mediaId}
+                  type="button"
+                  className="gl-vcard"
+                  aria-label={`Play highlight video: ${v.caption}`}
+                  onClick={() => setActiveVideo(v)}
+                >
                   <div className="gl-vframe">
                     <span className="gl-vbadge">{v.mediaId}</span>
-                    <video
-                      src={v.src}
-                      poster={v.poster}
-                      preload="none"
-                      muted
-                      loop
-                      playsInline
-                      controls
-                      aria-label={v.caption}
-                      onMouseEnter={e => { void e.currentTarget.play().catch(() => {}) }}
-                      onMouseLeave={e => { e.currentTarget.pause() }}
+                    <img
+                      className="gl-vposter"
+                      src={v.poster}
+                      width={v.width}
+                      height={v.height}
+                      alt={v.caption}
+                      loading="lazy"
+                      decoding="async"
                     />
+                    <span className="gl-vplay" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10-6.5-10-6.5z" /></svg>
+                    </span>
                   </div>
                   <div className="gl-vmeta">
                     <span className="gl-vcap">{v.caption}</span>
-                    <span className="gl-vcat">{v.category}</span>
+                    <span className="gl-vcat">{v.category} · 0:08</span>
                   </div>
-                </article>
+                </button>
               ))}
             </div>
           </div>
@@ -258,29 +258,89 @@ export default function Gallery() {
       {open !== null && list[open] && (
         <Lightbox list={list} start={open} thumbOf={thumbOf} onClose={() => setOpen(null)} />
       )}
+
+      {activeVideo && (
+        <VideoLightbox video={activeVideo} onClose={() => setActiveVideo(null)} />
+      )}
     </>
   )
 }
 
-/* ------------------------------------------------------------------ thumbnail with blur-up */
-function Thumb({ s, w }: { s: Shot; w: number }) {
+/* ------------------------------------------------------------------ thumbnail (grid uses -sm.webp only; -lg loads in Lightbox) */
+function Thumb({ s }: { s: Shot }) {
   const [lo, setLo] = useState(false)
-  const [hi, setHi] = useState(false)
   return (
-    <span className={'gl-img' + (lo ? ' lo' : '') + (hi ? ' hi' : '')}>
-      <img className="gl-img__lo" src={photo(s.n, 'sm')} alt="" loading="lazy" decoding="async"
+    <span className={'gl-img' + (lo ? ' lo hi' : '')}>
+      <img className="gl-img__hi" src={photo(s.n, 'sm')} alt="" loading="lazy" decoding="async"
         width={s.smWidth} height={s.smHeight} onLoad={() => setLo(true)} />
-      <img className="gl-img__hi" src={photo(s.n, 'sm')} srcSet={`${photo(s.n, 'sm')} ${s.smWidth}w, ${photo(s.n, 'lg')} ${s.width}w`}
-        sizes={`${Math.ceil(w)}px`} alt="" loading="lazy" decoding="async"
-        width={s.width} height={s.height} onLoad={() => setHi(true)} />
     </span>
   )
 }
 
-/* ------------------------------------------------------------------ reel (filmstrip marquee) */
+/* ------------------------------------------------------------------ single shared on-demand video lightbox */
+function VideoLightbox({ video, onClose }: { video: GalleryVideo; onClose: () => void }) {
+  const vidRef = useRef<HTMLVideoElement>(null)
+  const closeBtn = useRef<HTMLButtonElement>(null)
+
+  const handleClose = useCallback(() => {
+    const v = vidRef.current
+    if (v) {
+      v.pause()
+      v.removeAttribute('src')
+      v.load()
+    }
+    onClose()
+  }, [onClose])
+
+  useEffect(() => {
+    const html = document.documentElement
+    const prevO = html.style.overflow
+    html.style.overflow = 'hidden'
+    closeBtn.current?.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); handleClose() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      html.style.overflow = prevO
+      const v = vidRef.current
+      if (v) { v.pause(); v.removeAttribute('src'); v.load() }
+    }
+  }, [handleClose])
+
+  return createPortal(
+    <div className="vlb" role="dialog" aria-modal="true" aria-label={video.caption}>
+      <button type="button" className="vlb__back" aria-label="Close video player" onClick={handleClose} />
+      <div className="vlb__in">
+        <div className="vlb__top">
+          <span className="vlb__meta mono">{video.mediaId} · {video.category} · {video.caption}</span>
+          <button ref={closeBtn} type="button" className="vlb__close mono" onClick={handleClose} aria-label="Close video player">
+            Close ✕
+          </button>
+        </div>
+        <div className="vlb__stage">
+          <video
+            ref={vidRef}
+            className="vlb__video"
+            src={video.src}
+            poster={video.poster}
+            controls
+            autoPlay
+            playsInline
+            preload="metadata"
+            aria-label={video.caption}
+          />
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+/* ------------------------------------------------------------------ reel (filmstrip marquee — lightweight 24-frame loop) */
 function Reel() {
-  const shots = GALLERY
-  // Keep steady ~23 px/s regardless of gallery count (prevents 246+ frames from rushing across in 110s)
+  const shots = useMemo(() => GALLERY.slice(0, 24), [])
   const durS = Math.max(120, Math.round(shots.length * 8.5))
   return (
     <section className="gl-reel" aria-label="Filmstrip of URJA ’26 photos">

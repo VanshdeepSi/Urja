@@ -246,8 +246,93 @@
 .arena__pill.is-on { background: var(--accent); border-color: var(--accent); color: var(--ink) }
 .arena__pill:focus-visible { outline: var(--ring); outline-offset: 2px }
 
-.arena__grid { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: clamp(20px, 3vw, 36px); align-items: stretch }
-.arena__navcol { display: grid; gap: 14px; align-content: start }
+.arena__grid { display: grid; grid-template-columns: minmax(320px, 5.2fr) minmax(0, 6.8fr); gap: clamp(20px, 3vw, 36px); align-items: start }
+.arena__navcol { display: grid; gap: 12px; align-content: start }
+
+/* Venue Command Switcher (Editorial Sport Dropdown + Quick Stepper + 2-Col Glass Popover) */
+.arena-cmd { position: relative; z-index: 25 }
+.arena-cmd__bar { display: flex; align-items: center; gap: 8px }
+.arena-select {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgb(var(--paper-rgb) / .14);
+  background: #171412;
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .22s ease, background-color .22s ease;
+}
+.arena-select:hover, .arena-cmd.is-open .arena-select {
+  border-color: var(--accent);
+  background: #1d1916;
+}
+.arena-select:focus-visible { outline: var(--ring); outline-offset: 2px }
+.arena-select__dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--accent); box-shadow: 0 0 10px var(--accent);
+}
+.arena-select__text {
+  flex: 1 1 0; min-width: 0; display: grid; gap: 1px;
+}
+.arena-select__name {
+  font-family: var(--f-display); font-weight: 800; font-size: 1.06rem; line-height: 1;
+  text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.arena-select__venue {
+  font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.arena-select__count {
+  font-size: .72rem; letter-spacing: .08em; color: rgb(var(--paper-rgb) / .58); flex: none;
+}
+.arena-select__chev {
+  width: 16px; height: 16px; flex: none; color: rgb(var(--paper-rgb) / .72);
+  transition: transform .25s ease;
+}
+.arena-cmd.is-open .arena-select__chev { transform: rotate(180deg) }
+
+.arena-step { display: flex; align-items: center; gap: 6px; flex: none }
+.arena-step__btn {
+  width: 42px; height: 42px; border-radius: 50%;
+  border: 1px solid rgb(var(--paper-rgb) / .16);
+  background: #171412; color: var(--paper); font-size: 1rem;
+  display: grid; place-items: center; cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, color .2s ease, transform .2s ease;
+}
+.arena-step__btn:hover { border-color: var(--accent); background: var(--accent); color: var(--ink) }
+.arena-step__btn:active { transform: scale(.94) }
+.arena-step__btn:focus-visible { outline: var(--ring); outline-offset: 2px }
+
+.arena-popover {
+  position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+  max-height: 320px; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+  padding: 10px; border-radius: 12px;
+  background: rgb(20 17 15 / .96);
+  border: 1px solid rgb(var(--paper-rgb) / .18);
+  box-shadow: 0 18px 44px rgb(0 0 0 / .72);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.arena-opt {
+  display: grid; gap: 3px; padding: 9px 11px; border-radius: 8px;
+  border: 1px solid rgb(var(--paper-rgb) / .08);
+  background: rgb(var(--paper-rgb) / .025); color: var(--paper);
+  text-align: left; cursor: pointer;
+  transition: border-color .18s ease, background-color .18s ease;
+}
+.arena-opt:hover { border-color: rgb(var(--paper-rgb) / .3); background: rgb(var(--paper-rgb) / .06) }
+.arena-opt.is-on { border-color: var(--accent); background: rgb(var(--accent-rgb) / .16) }
+.arena-opt:focus-visible { outline: var(--ring); outline-offset: 1px }
+.arena-opt__top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px }
+.arena-opt__name { font-family: var(--f-display); font-weight: 800; font-size: .96rem; text-transform: uppercase; letter-spacing: .03em }
+.arena-opt__time { font-size: .66rem; color: rgb(var(--paper-rgb) / .65); white-space: nowrap }
+.arena-opt__venue { font-size: .72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+
 .arena__mapmini {
   display: grid; gap: 10px; padding: 14px; border-radius: 12px;
   border: 1px solid rgb(var(--paper-rgb) / .18); background: #161210;
@@ -260,7 +345,6 @@
   color: var(--accent); text-decoration: none;
 }
 .arena__maplink:hover { text-decoration: underline; text-underline-offset: .25em }
-.arena__list { display: grid; gap: 8px; align-content: start }
 
 /* TIET Architectural SVG Blueprint */
 .tiet-bp { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid rgb(18 14 11 / .22) }
@@ -276,22 +360,6 @@
   100% { transform: scale(1.65); opacity: 0 }
 }
 @media (prefers-reduced-motion: reduce) { .tiet-bp__pulse { animation: none; opacity: .75 } }
-.arena__tab {
-  display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; align-items: center; gap: 14px;
-  min-height: 54px; padding: 11px 16px; border-radius: 10px; border: 1px solid rgb(var(--paper-rgb) / .12);
-  background: rgb(var(--paper-rgb) / .025); color: var(--paper); text-align: left; cursor: pointer;
-  transition: border-color .25s, background-color .25s, transform var(--m5-spring-t) var(--m5-spring);
-}
-.arena__tab:hover { border-color: rgb(var(--paper-rgb) / .32); background: rgb(var(--paper-rgb) / .055) }
-.arena__tab.is-on {
-  border-color: var(--accent); background: rgb(var(--accent-rgb) / .14); transform: translateX(4px);
-}
-.arena__tab:focus-visible { outline: var(--ring); outline-offset: 2px }
-.arena__idx { font-family: var(--f-mono); font-size: var(--fs-mono); color: var(--accent) }
-.arena__tab-main { display: grid; gap: 2px; min-width: 0 }
-.arena__tab-name { font-family: var(--f-display); font-weight: 800; font-size: 1.28rem; line-height: 1; text-transform: uppercase; letter-spacing: .02em }
-.arena__tab-venue { font-size: .82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.arena__tab-time { font-family: var(--f-mono); font-size: var(--fs-mono); color: rgb(var(--paper-rgb) / .76); white-space: nowrap }
 
 .arena__card {
   display: grid; grid-template-rows: auto 1fr; border-radius: 14px; overflow: hidden;
@@ -325,10 +393,9 @@
 
 @media (max-width: 980px) {
   .arena__grid { grid-template-columns: 1fr }
-  .arena__list { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
-@media (max-width: 640px) {
-  .arena__list { grid-template-columns: 1fr }
+@media (max-width: 420px) {
+  .arena-popover { grid-template-columns: 1fr }
 }
 
 /* ---- predictions: a floodlit pitch, open turf halves, and printed scorecard slip ------------------------------ */
@@ -962,59 +1029,6 @@
   position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px;
   background: rgb(var(--ink-rgb) / .84); border: 1px solid rgb(var(--paper-rgb) / .2);
   color: var(--paper); font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .06em; text-transform: uppercase;
-  pointer-events: none;
-}
-.rl__videos {
-  margin-top: 32px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 12px;
-}
-.rl__vcard {
-  position: relative;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid rgb(var(--paper-rgb) / .14);
-  background: #14110f;
-}
-.rl__vframe {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  background: #0b0908;
-  overflow: hidden;
-}
-.rl__vframe video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.rl__vcap {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  font-family: var(--f-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgb(var(--paper-rgb) / .84);
-}
-.rl__vid-tag {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 2;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgb(11 9 8 / .78);
-  border: 1px solid rgb(243 234 219 / .18);
-  color: var(--accent);
-  font-family: var(--f-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   pointer-events: none;
 }
 
