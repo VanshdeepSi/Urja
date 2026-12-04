@@ -1,8 +1,8 @@
 // SheetScaffold: the inside of every sheet (UrjaSheetRoute, app/routes.dart). A 36×4 handle in a 48 px drag zone, the
-// title (T.title), a scrolling body that hands off to the sheet at offset 0, and an optional sticky footer (e.g. a 56 px
-// "Register"). Sheets are ink3 with a 28 px top radius; secondary buttons inside use ink4.
+// title (T.title), a scrolling body that hands off to the sheet at offset 0, and an optional sticky footer.
+// Sheets are ink3 with a 28 px top radius; secondary buttons inside use ink4.
 //
-//   SheetScaffold(title: 'Sign in to lock in Falcons', child: Column(...), footer: UButton.primary(...))
+//   SheetScaffold(title: 'Log in to lock in Falcons', child: Column(...), footer: UButton.primary(...))
 //   SheetScaffold.slivers(title: 'Points', slivers: [...])
 import 'package:material_ui/material_ui.dart';
 import '../core/tokens.dart';

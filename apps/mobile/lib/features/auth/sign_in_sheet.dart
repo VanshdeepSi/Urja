@@ -1,5 +1,5 @@
-// SignInSheet (APP_DESIGN.md §6.7), detent .6. The title is the reason ("Sign in to lock in Falcons"), one line about
-// what an account keeps, and "Continue with Google" (paper, 56). On web without the dev flag: the app-only note
+// SignInSheet (APP_DESIGN.md §6.7), detent .6. The title is the reason ("Log in to lock in Falcons"), one line about
+// what an account keeps, and "Log in with Google" (paper, 56). On web without the dev flag: the app-only note
 // (dev builds show the dev block in its place).
 // DevSignInBlock (URJA_DEV_LOGIN builds only; compiled out otherwise): Seeded fan, New fan, or any email.
 // Pops with true once signed in (AuthGate then runs the pending action).
@@ -16,7 +16,7 @@ import '../../ui/sheet_scaffold.dart';
 
 class SignInSheet extends StatefulWidget {
   const SignInSheet({super.key, this.reason});
-  /// "Sign in to lock in Falcons", "Sign in to show your pass", "Sign in to register for Chess".
+  /// "Log in to lock in Falcons", "Log in to show your pass".
   final String? reason;
   @override
   State<SignInSheet> createState() => _SignInSheetState();
@@ -44,7 +44,7 @@ class _SignInSheetState extends State<SignInSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = "Couldn't sign in. Check your connection and try again.";
+          _error = "Couldn't log in. Check your connection and try again.";
         });
       }
     }
@@ -56,12 +56,12 @@ class _SignInSheetState extends State<SignInSheet> {
     return Accent(
       color: C.paper,
       child: SheetScaffold(
-        title: widget.reason ?? 'Sign in',
+        title: widget.reason ?? 'Log in',
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Your picks, points and pass are saved to your account.', style: T.body.copyWith(color: C.muted)),
           const SizedBox(height: 20),
           if (google)
-            UButton.paper('Continue with Google', onPressed: _busy ? null : _google, busy: _busy)
+            UButton.paper('Log in with Google', onPressed: _busy ? null : _google, busy: _busy)
           else if (kIsWeb && !devLogin)
             Container(
               padding: const EdgeInsets.all(16),
@@ -69,7 +69,7 @@ class _SignInSheetState extends State<SignInSheet> {
               child: Row(children: [
                 Icon(Icons.phone_iphone_rounded, size: 22, color: C.muted),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Sign-in works in the URJA app on Android and iOS.', style: T.bodyS)),
+                Expanded(child: Text('Log in using the URJA app on Android or iOS.', style: T.bodyS)),
               ]),
             ),
           if (_error != null) ...[const SizedBox(height: 12), _ErrorLine(_error!)],
@@ -96,7 +96,7 @@ class _ErrorLine extends StatelessWidget {
       ]);
 }
 
-/// Development sign-in (POST /v1/auth/dev). Only in URJA_DEV_LOGIN builds: callers guard with `if (devLogin)`, so the
+/// Development login (POST /v1/auth/dev). Only in URJA_DEV_LOGIN builds: callers guard with `if (devLogin)`, so the
 /// const flag compiles it out of release builds. Used by SignInSheet and the signed-out Profile.
 class DevSignInBlock extends StatefulWidget {
   const DevSignInBlock({super.key, this.onSignedIn});
@@ -131,7 +131,7 @@ class _DevSignInBlockState extends State<DevSignInBlock> {
       if (mounted) {
         setState(() {
           _busy = null;
-          _error = "Couldn't sign in. Is the dev API running?";
+          _error = "Couldn't log in. Is the dev API running?";
         });
       }
     }
@@ -145,7 +145,7 @@ class _DevSignInBlockState extends State<DevSignInBlock> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Development sign-in', style: T.label.copyWith(color: C.muted)),
+        Text('Development login', style: T.label.copyWith(color: C.muted)),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(
@@ -182,7 +182,7 @@ class _DevSignInBlockState extends State<DevSignInBlock> {
           const SizedBox(width: 8),
           ListenableBuilder(
             listenable: _email,
-            builder: (context, _) => UButton.secondary('Sign in',
+            builder: (context, _) => UButton.secondary('Log in',
                 busy: _busy == 'email', onPressed: _email.text.contains('@') ? () => _go('email', _email.text.trim().toLowerCase()) : null),
           ),
         ]),

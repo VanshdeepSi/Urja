@@ -1,18 +1,15 @@
 // Home · "Relive URJA ’26": interactive counter-scrolling filmstrips of authentic TIET festival photography.
 // Clicking any frame opens an accessible full-screen lightbox right on the home page.
+import { handleRouteClick } from '../chrome/routeTransition'
 import { useEffect, useRef, useState } from 'react'
 import { store } from '../core/store'
 import { addSystem } from '../core/loop'
 import { getLenis } from '../core/scroll'
-import { GALLERY } from '../site/data'
-import { handleRouteClick } from '../chrome/routeTransition'
+import { GALLERY, photo } from '../site/data'
 
-const ROW_A = [1, 10, 15, 20, 3, 12, 23, 17]
-const ROW_B = [8, 13, 11, 16, 18, 2, 21, 22]
-const TALL = new Set([2, 4, 5, 6, 7, 13, 14, 16, 20, 21, 22, 23])
-const srcSm = (n: number) => `/gallery/urja26-${String(n).padStart(2, '0')}-sm.webp`
-const srcLg = (n: number) => `/gallery/urja26-${String(n).padStart(2, '0')}-lg.webp`
-const metaOf = (n: number) => GALLERY.find(g => g.n === n) ?? { n, sport: 'URJA ’26', caption: 'Thapar Institute campus', tall: TALL.has(n) }
+const ROW_A = [25, 10, 27, 15, 30, 12, 23, 17]
+const ROW_B = [34, 8, 24, 16, 29, 2, 32, 22]
+const metaOf = (n: number) => GALLERY.find(g => g.n === n) ?? { n, sport: 'URJA ’26', caption: 'Thapar Institute campus', tall: false }
 
 export function Relive() {
   const a = useRef<HTMLDivElement>(null)
@@ -99,7 +96,7 @@ export function Relive() {
       <div className="rl__track" ref={ref}>
         {[...ns, ...ns].map((n, i) => {
           const info = metaOf(n)
-          const tall = TALL.has(n)
+          const tall = info.tall
           const dup = i >= ns.length
           const idx = offset + (i % ns.length)
           return (
@@ -113,7 +110,7 @@ export function Relive() {
               onClick={() => setOpenIdx(idx)}
             >
               <img
-                src={srcSm(n)}
+                src={photo(n, 'sm')}
                 width={tall ? 400 : 600}
                 height={tall ? 600 : 400}
                 alt={dup ? '' : `${info.sport} — ${info.caption}`}
@@ -135,8 +132,8 @@ export function Relive() {
         <h2 id="relive-h" className="shead__h">Relive<br />the last edition</h2>
         <p className="shead__lede">Nine sports, floodlit nights and Mid Match Madness between games at Thapar Institute. Tap any photograph to inspect it full screen.</p>
         <div className="rl__ctas">
-          <a className="btn btn--accent" href="/events" onClick={handleRouteClick('/events')}>
-            <span className="roll-lbl"><span>All events</span><span aria-hidden="true">All events</span></span>
+          <a className="btn btn--accent" href="/sports" onClick={handleRouteClick('/sports')}>
+            <span className="roll-lbl"><span>All sports</span><span aria-hidden="true">All sports</span></span>
             <span className="btn__arrow" aria-hidden="true">→</span>
           </a>
           <a className="btn btn--ghost" href="/gallery" onClick={handleRouteClick('/gallery')}>Open the gallery</a>
@@ -155,7 +152,7 @@ export function Relive() {
             </div>
             <img
               className="rl-lb__img"
-              src={srcLg(cur.n)}
+              src={photo(cur.n)}
               width={cur.tall ? 1067 : 1600}
               height={cur.tall ? 1600 : 1067}
               alt={`${cur.sport}: ${cur.caption}`}

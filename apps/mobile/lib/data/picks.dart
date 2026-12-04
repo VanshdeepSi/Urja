@@ -2,7 +2,7 @@
 //
 // Per fixture it keeps `desired` (what the UI shows), `confirmed` (what the server has) and whether a request is in
 // flight. When a request completes and `desired` moved meanwhile, it sends the latest desired state, so a team tap
-// followed by a margin tap never races. Network errors retry at 2, 4, 8, 16, then every 30 s while in the foreground,
+// followed by a different winner never races. Network errors retry at 2, 4, 8, 16, then every 30 s while in the foreground,
 // until success ("Saved"), a 409 (the lock plays, a toast shows, the server state wins) or kick-off passes locally
 // (roll back with a shake: "Your pick didn't reach us before kick-off"). Other errors roll back with a shake.
 // Nothing is persisted across launches; the server decides the lock.
@@ -20,7 +20,6 @@ class Pick {
   const Pick(this.side, [this.margin]);
   final Side side;
   final String? margin;
-  Pick withMargin(String? m) => Pick(side, m);
   @override
   bool operator ==(Object other) => other is Pick && other.side == side && other.margin == margin;
   @override
@@ -133,25 +132,8 @@ class PickService {
 
   // ---- user intents (call only when signed in; wrap with AuthGate.require otherwise) ----
 
-  /// Pick a winner (keeps the chosen margin).
-  void pick(String fixtureId, Side side) {
-    final s = _slot(fixtureId).notifier.value;
-    _edit(fixtureId, Pick(side, s.desired?.margin));
-  }
-
-  /// Set the margin ('1'..'4+') or clear it (null). Needs a side; ignored otherwise.
-  void setMargin(String fixtureId, String? margin) {
-    final d = _slot(fixtureId).notifier.value.desired;
-    if (d == null) return;
-    _edit(fixtureId, d.withMargin(margin));
-  }
-
-  /// Tap the selected margin again → clear it; otherwise select it.
-  void toggleMargin(String fixtureId, String margin) {
-    final d = _slot(fixtureId).notifier.value.desired;
-    if (d == null) return;
-    setMargin(fixtureId, d.margin == margin ? null : margin);
-  }
+  /// Pick a winner with no margin. Undo can still restore an earlier saved pick.
+  void pick(String fixtureId, Side side) => _edit(fixtureId, Pick(side));
 
   /// "Clear pick": DELETE.
   void clear(String fixtureId) => _edit(fixtureId, null);
@@ -269,7 +251,7 @@ class PickService {
       return;
     }
     // any other 4xx / 5xx: roll back to what the server has
-    _rollback(slot, e is ApiException && e.isAuth ? 'Sign in again to save your pick' : "Couldn't save your pick");
+    _rollback(slot, e is ApiException && e.isAuth ? 'Log in again to save your pick' : "Couldn't save your pick");
   }
 
   void _rollback(_Slot slot, String? toast) {

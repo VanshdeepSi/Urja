@@ -1,8 +1,8 @@
 // Dedicated /map page: full-screen spatially accurate TIET Patiala architectural blueprint + highlight filter + slide-over drawer.
-import { useEffect, useRef, useState } from 'react'
-import { ALSO, SPORTS, type Sport } from '../data'
-import { CampusBlueprint, CAMPUS_VENUES, type VenueCategory, type VenueId } from '../../sections/CampusBlueprint'
 import { handleRouteClick } from '../../chrome/routeTransition'
+import { useEffect, useRef, useState } from 'react'
+import { ALSO, SPORTS, sportHref, type Sport } from '../data'
+import { CampusBlueprint, CAMPUS_VENUES, type VenueCategory, type VenueId } from '../../sections/CampusBlueprint'
 import './map.css'
 
 export default function MapPage() {
@@ -46,7 +46,7 @@ export default function MapPage() {
           <div className="map-head__copy">
             <h1 className="map-head__title">Campus complex grounds</h1>
             <p className="map-head__lede">
-              Where every sport is played on the Thapar campus. Hover or pick a venue to see its sports, Mid Match Madness challenges and start times (URJA ’26 timings).
+              Explore the Thapar campus venues. Hover or pick a venue to see its sports, Mid Match Madness challenges and start times (URJA ’26 timings).
             </p>
           </div>
           <div className="map-filters" role="group" aria-label="Highlight campus venues">
@@ -120,7 +120,7 @@ export default function MapPage() {
                 <article key={s.id} className="map-drawer__sport">
                   <div className="map-drawer__shead">
                     <strong>{s.name}</strong>
-                    <span>{s.time} · {s.kind}</span>
+                    <span>{[s.time, s.kind].filter(Boolean).join(' · ')}</span>
                   </div>
                   <p>{s.blurb}</p>
                   {s.madness.length > 0 && (
@@ -139,17 +139,10 @@ export default function MapPage() {
                   <div className="map-drawer__acts">
                     <a
                       className="btn btn--accent"
-                      href={`/register?sport=${encodeURIComponent(s.id)}`}
-                      onClick={handleRouteClick(`/register?sport=${encodeURIComponent(s.id)}`)}
+                      href={sportHref(s.id)}
+                      onClick={handleRouteClick(sportHref(s.id))}
                     >
-                      Register {s.name} →
-                    </a>
-                    <a
-                      className="btn btn--ghost"
-                      href={`/events?q=${encodeURIComponent(s.id)}`}
-                      onClick={handleRouteClick(`/events?q=${encodeURIComponent(s.id)}`)}
-                    >
-                      {s.name} Fixtures
+                      {s.name} details →
                     </a>
                   </div>
                 </article>
@@ -162,8 +155,8 @@ export default function MapPage() {
                   </div>
                   <p>{item.blurb}</p>
                   <div className="map-drawer__acts">
-                    <a className="btn btn--ghost" href="/events" onClick={handleRouteClick('/events')}>
-                      Full Schedule &amp; Madness →
+                    <a className="btn btn--accent" href="/sports" onClick={handleRouteClick('/sports')}>
+                      All sports →
                     </a>
                   </div>
                 </article>

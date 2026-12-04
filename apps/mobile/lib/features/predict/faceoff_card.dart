@@ -1,10 +1,8 @@
-// FaceOffCard (APP_DESIGN.md §6.5): the call. 342×424 on Predict (meta 56 · halves 216 · slip 104 · footer 48), down to 324 in a shorter box, a
-// compact 356-tall version in PickSheet.
+// FaceOffCard: match details, two teams to pick from, and the saved or locked status.
 //   - Tap a half: it saves (no Save button). The half floods indigo from the halfway line outward (a clip on dockLead);
 //     its name turns ink, the other turns muted. Signed out: the half shows pending (indigo 30%) and the gate opens.
-//   - The slip (print paper with notches): "By how much?" and the margin chips; re-tap the selected margin to clear it.
 //   - The footer: "Sending…" (after 300 ms), "Saved" with Undo (5 s), "Clear pick", or "Locked".
-//   - At kick-off (the countdown reaches zero) or on a 409 the CRT shutters lock the slip.
+//   - At kick-off (the countdown reaches zero) or on a 409 the CRT shutters lock the card.
 // Every sport plays on its own top-down surface (surfaces.dart); its markings show through a flooded half in ink.
 import 'dart:async';
 import 'dart:math' as math;
@@ -20,7 +18,6 @@ import '../../data/models.dart';
 import '../../data/picks.dart';
 import '../../data/store.dart';
 import '../../ui/countdown.dart';
-import '../../ui/loader/noise.dart';
 import '../../ui/pressable.dart';
 import '../../ui/shake.dart';
 import 'lock_shutter.dart';
@@ -79,7 +76,7 @@ Future<void> tapPick(BuildContext context, Fixture f, Side side) async {
     return;
   }
   store.picks.setPending(f.id, side);
-  final ran = await AuthGate.require(context, reason: 'Sign in to lock in ${f.team(side)}', action: () async => store.picks.pick(f.id, side));
+  final ran = await AuthGate.require(context, reason: 'Log in to lock in ${f.team(side)}', action: () async => store.picks.pick(f.id, side));
   if (!ran) store.picks.clearPending(f.id);
 }
 
@@ -94,8 +91,8 @@ class FaceOffCard extends StatefulWidget {
   final int? semanticIndex, semanticCount;
 
   /// The Predict card's height range. Given a shorter box (a small phone, or "Just scored" above it) the surface gives
-  /// way first, then the meta and slip take their compact heights; the controls keep their 48 px targets.
-  static const double maxHeight = 424, minHeight = 324;
+  /// way first, then the meta takes its compact height; the controls keep their 48 px targets.
+  static const double maxHeight = 320, minHeight = 224;
 
   @override
   State<FaceOffCard> createState() => _FaceOffCardState();
@@ -107,11 +104,9 @@ class _FaceOffCardState extends State<FaceOffCard> {
   ValueListenable<PickState>? _listening;
   int _seenLocks = 0;
   bool _lockedView = false, _locking = false, _retireScheduled = false;
-  int _nudges = 0;
   /// The last change made here was an Undo (the footer says 'Undone'); any other edit clears it.
   bool _undone = false;
-  String? _hint;
-  Timer? _hintTimer, _retireTimer;
+  Timer? _retireTimer;
 
   bool _wired = false;
 
@@ -150,7 +145,6 @@ class _FaceOffCardState extends State<FaceOffCard> {
   @override
   void dispose() {
     _store.session.removeListener(_onSession);
-    _hintTimer?.cancel();
     _retireTimer?.cancel();
     _shutter.dispose();
     super.dispose();
@@ -178,29 +172,6 @@ class _FaceOffCardState extends State<FaceOffCard> {
   void _onZero() {
     _store.picks.markLocked(widget.fixtureId);
     _lock();
-  }
-
-  void _nudge(String hint) {
-    Haptics.selection();
-    _hintTimer?.cancel();
-    setState(() {
-      _nudges++;
-      _hint = hint;
-    });
-    _hintTimer = Timer(const Duration(milliseconds: 1800), () {
-      if (mounted) setState(() => _hint = null);
-    });
-  }
-
-  void _tapMargin(PickState s, String m) {
-    if (_lockedView || s.locked) return;
-    if (s.side == null) {
-      _nudge(s.pendingSide != null ? 'Sign in first, then pick a margin' : 'Pick a winner first');
-      return;
-    }
-    Haptics.selection();
-    _undone = false;
-    _store.picks.toggleMargin(widget.fixtureId, m);
   }
 
   @override
@@ -231,8 +202,8 @@ class _FaceOffCardState extends State<FaceOffCard> {
         // Predict hands the card a tight height (see [maxHeight]); the sheet lets it take its compact size
         final fitted = !c && box.maxHeight.isFinite;
         final tight = fitted && box.maxHeight < FaceOffCard.maxHeight - 12;
-        final metaH = c || tight ? 48.0 : 56.0, slipH = c || tight ? 100.0 : 104.0;
-        final halvesH = fitted ? math.max(96.0, box.maxHeight - metaH - slipH - footH) : (c ? 168.0 : 216.0);
+        final metaH = c || tight ? 48.0 : 56.0;
+        final halvesH = fitted ? math.max(96.0, box.maxHeight - metaH - footH) : (c ? 168.0 : 216.0);
         final short = c || halvesH < 180;
         return Semantics(
           container: true,
@@ -255,13 +226,6 @@ class _FaceOffCardState extends State<FaceOffCard> {
                         _undone = false;
                         tapPick(context, f, side);
                       }),
-                    ),
-                  ),
-                  Shake(
-                    trigger: _nudges,
-                    child: SizedBox(
-                      height: slipH,
-                      child: _Slip(state: s, locked: locked, hint: _hint, compact: c || tight, onTap: (m) => _tapMargin(s, m)),
                     ),
                   ),
                   SizedBox(height: footH, child: _Footer(fixture: f, state: s, locked: locked, undone: _undone && s.saved, onUndo: () => setState(() => _undone = true), onClear: () => _undone = false)),
@@ -621,163 +585,6 @@ class _RectClipper extends CustomClipper<Rect> {
   bool shouldReclip(_RectClipper old) => old.rect != rect;
 }
 
-// ------------------------------------------------------------------------------------------------------------- slip
-class _Slip extends StatefulWidget {
-  const _Slip({required this.state, required this.locked, required this.hint, required this.compact, required this.onTap});
-  final PickState state;
-  final bool locked, compact;
-  final String? hint;
-  final void Function(String margin) onTap;
-  @override
-  State<_Slip> createState() => _SlipState();
-}
-
-class _SlipState extends State<_Slip> {
-  @override
-  void initState() {
-    super.initState();
-    if (Noise.image == null) {
-      Noise.load().then((_) {
-        if (mounted) setState(() {});
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = widget.state;
-    final hasSide = s.side != null;
-    final hint = widget.hint;
-    final title = !widget.locked ? 'By how much?' : s.side == null ? 'Closed at kick-off' : s.margin == null ? 'No margin called' : 'Your margin';
-    return ClipPath(
-      clipper: const _NotchClipper(),
-      child: CustomPaint(
-        painter: _PaperPainter(Noise.image),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(18, widget.compact ? 10 : 12, 18, widget.compact ? 10 : 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(
-              height: 18,
-              child: Row(children: [
-                Expanded(
-                  child: SeqSwitcher(
-                    child: Text(hint ?? title, key: ValueKey(hint ?? title), style: T.label.copyWith(color: C.printInk), maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                  ),
-                ),
-                if (!widget.locked)
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text('Exact margin +15', style: T.caption.copyWith(color: C.printInk.withValues(alpha: .8))),
-                    ),
-                  ),
-              ]),
-            ),
-            const Spacer(),
-            // 72-wide chips with up to 8 px gaps; on narrow phones (360 dp) the gaps close to 4 and the chips share the rest
-            LayoutBuilder(builder: (context, box) {
-              const n = 4, chipMax = 72.0;
-              final gap = ((box.maxWidth - n * chipMax) / (n - 1)).clamp(4.0, 8.0);
-              final chipW = math.min(chipMax, (box.maxWidth - (n - 1) * gap) / n);
-              return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                for (final m in margins)
-                  _MarginChip(
-                    label: m,
-                    width: chipW,
-                    selected: s.margin == m,
-                    enabled: hasSide && !widget.locked,
-                    locked: widget.locked,
-                    height: widget.compact ? 52 : 56,
-                    onTap: widget.locked ? null : () => widget.onTap(m),
-                  ),
-              ]);
-            }),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-class _MarginChip extends StatelessWidget {
-  const _MarginChip({required this.label, required this.width, required this.selected, required this.enabled, required this.locked,
-      required this.height, this.onTap});
-  final String label;
-  final bool selected, enabled, locked;
-  final double width, height;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    // Waiting for a winner, the numbers stay readable (5.5:1 on print) and the chip's fill drops back to an outline;
-    // locked and unselected they fade, since they no longer mean anything.
-    final fg = selected ? C.print : C.printInk.withValues(alpha: enabled ? 1 : (locked ? .45 : .64));
-    final bg = selected ? C.printInk : C.printInk.withValues(alpha: enabled ? .1 : 0);
-    final edge = selected || enabled ? Colors.transparent : C.printInk.withValues(alpha: locked ? .14 : .26);
-    return Pressable(
-      onTap: onTap,
-      scale: .94,
-      selected: selected,
-      semanticLabel: 'Win by $label',
-      semanticHint: selected ? 'Selected. Tap again to clear' : null,
-      excludeSemantics: true,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Ease.standard,
-        width: width,
-        height: height,
-        alignment: Alignment.center,
-        decoration: ShapeDecoration(
-          color: bg,
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(R.chip), side: BorderSide(color: edge, width: 1.5)),
-        ),
-        child: AnimatedDefaultTextStyle(
-          duration: const Duration(milliseconds: 160),
-          style: T.scoreS.copyWith(color: fg),
-          child: Text(label, textScaler: TextScaler.noScaling),
-        ),
-      ),
-    );
-  }
-}
-
-/// A ticket: 9 px semicircle notches cut from both sides at mid-height.
-class _NotchClipper extends CustomClipper<Path> {
-  const _NotchClipper();
-  @override
-  Path getClip(Size size) {
-    final r = Offset.zero & size;
-    final notch = Path()
-      ..addOval(Rect.fromCircle(center: Offset(0, size.height / 2), radius: 9))
-      ..addOval(Rect.fromCircle(center: Offset(size.width, size.height / 2), radius: 9));
-    return Path.combine(PathOperation.difference, Path()..addRect(r), notch);
-  }
-
-  @override
-  bool shouldReclip(_NotchClipper old) => false;
-}
-
-/// Print paper with a 256 px grain at 6% multiply.
-class _PaperPainter extends CustomPainter {
-  _PaperPainter(this.grain);
-  final dynamic grain;
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = C.print);
-    if (grain != null) StaticPainter(image: grain, seed: 11, opacity: .06, blend: BlendMode.multiply).paint(canvas, size);
-    // a perforation along the top edge, where the slip tears from the card
-    final dash = Paint()..color = C.printInk.withValues(alpha: .14);
-    for (var x = 14.0; x < size.width - 14; x += 8) {
-      canvas.drawRect(Rect.fromLTWH(x, 0, 4, 1), dash);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PaperPainter old) => old.grain != grain;
-}
-
 // ----------------------------------------------------------------------------------------------------------- footer
 class _Footer extends StatelessWidget {
   const _Footer({required this.fixture, required this.state, required this.locked, required this.undone, required this.onUndo, required this.onClear});
@@ -805,7 +612,7 @@ class _Footer extends StatelessWidget {
       status = _status(null, null, 'Sending…', C.muted);
     } else if (s.pendingSide != null && side == null) {
       key = 'pending';
-      status = _status(null, null, 'Waiting for sign-in to save ${f.team(s.pendingSide!)}', C.muted);
+      status = _status(null, null, 'Waiting for you to log in before we save ${f.team(s.pendingSide!)}', C.muted);
     } else if (s.saved && undone) {
       key = 'undone';
       status = _status(Icons.undo_rounded, C.muted, side == null ? 'Undone · no call' : 'Undone · ${callLabel(f, side, s.margin)}', C.muted);

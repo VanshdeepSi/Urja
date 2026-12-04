@@ -1,4 +1,4 @@
-// RulesSheet (APP_DESIGN.md §6.5): winner +10; exact margin +15; verified check-in +5; picks lock at kick-off by the
+// RulesSheet (APP_DESIGN.md §6.5): winner +10; verified check-in +5; picks lock at kick-off by the
 // server clock; a draw earns no winner points. Gold numerals for the points, one worked example.
 import 'package:material_ui/material_ui.dart';
 import '../../core/tokens.dart';
@@ -13,7 +13,6 @@ class RulesSheet extends StatelessWidget {
         title: 'How scoring works',
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const _Points(points: '+10', title: 'Winner', body: 'Call the team that wins.'),
-          const _Points(points: '+15', title: 'Exact margin', body: 'Also call the winning difference: 1, 2, 3 or 4+ (anything from 4 up).'),
           const _Points(points: '+5', title: 'Verified check-in', body: 'Get your pass stamped at each era of the fest.'),
           const SizedBox(height: 8),
           Container(

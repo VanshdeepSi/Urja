@@ -4,7 +4,7 @@
    Layout: the stacked phone layout needs a narrow PORTRAIT viewport, @media (max-width: 767px) and (orientation:
    portrait) (layout.ts phoneLayout); a narrow landscape one (a landscape phone, 200% zoom) is side by side. The header,
    the sections and the tokens stay width-based. Short mode, @media (max-height: 560px) (landscape phones, short
-   windows): the copy runs to 16 px above the bottom (journey.css drops the chips and records from view there). */
+   windows): the copy runs to 16 px above the bottom. */
 .stage { position: relative; height: calc(4 * var(--u) + var(--vhpx)) }
 .stage__sticky { position: sticky; top: 0; height: 100svh; overflow: clip }
 .gl { position: fixed; inset: 0 0 auto 0; height: 100dvh; height: 100lvh; min-height: 100svh; z-index: var(--z-gl); pointer-events: none; background: #0B0908 }
@@ -110,7 +110,7 @@
 
 /* No-WebGL stage (Fallback.tsx): palette gradient + DOM "URJA"; CssWall / SvgMarking position themselves.
    Sky: the horizon peaks behind the wall (33svh desktop, 31svh phone) and eases down to ink by the top of the copy
-   column (48svh desktop, 49svh phone: the eyebrow, rail, chips and records sit on the darkest sky, so they keep
+   column (48svh desktop, 49svh phone: the copy sits on the darkest sky, so it keeps
    >= 4.5:1 on their worst pixel); the band is a soft glow centred on the wall, alpha <= .16, not a stripe behind the
    text.
    The word belongs to the cover only: it sinks 6svh as it fades and is gone by s ~ .55 (--cover), like the 3D

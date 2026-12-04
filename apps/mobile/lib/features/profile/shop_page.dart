@@ -6,7 +6,7 @@
 //   sample), the name, a line of copy, the cost in points and one clear state:
 //     Redeem · N more pts · Fill your stamp card (2 of 4) · Reserved, collect at the desk (Cancel) · Collected · All gone.
 //   Redeem asks once in a sheet ("Redeem the URJA cap for 120 pts? 30 left after."), then a toast; the balance rolls.
-// Signed out, the catalogue still shows; the balance card asks to sign in.
+// Signed out, the catalogue still shows; the balance card asks to log in.
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
@@ -89,7 +89,7 @@ class _ShopPageState extends State<ShopPage> {
 
   Future<void> _redeem(ShopItem item) async {
     if (!_store.signedIn) {
-      final ok = await Routes.openSignIn(reason: 'Sign in to redeem your points');
+      final ok = await Routes.openSignIn(reason: 'Log in to redeem your points');
       if (ok) await _load();
       return;
     }
@@ -238,9 +238,9 @@ class _BalanceCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Your points live in your account', style: T.bodyStrong),
           const SizedBox(height: 6),
-          Text('Sign in to see what you can redeem. Calls that come good and check-ins at the venue earn points.', style: T.bodyS.copyWith(color: C.muted)),
+          Text('Log in to see what you can redeem. Calls that come good and check-ins at the venue earn points.', style: T.bodyS.copyWith(color: C.muted)),
           const SizedBox(height: 16),
-          UButton.primary('Sign in', onPressed: () => Routes.openSignIn(reason: 'Sign in to redeem your points')),
+          UButton.primary('Log in', onPressed: () => Routes.openSignIn(reason: 'Log in to redeem your points')),
         ]),
       );
     }

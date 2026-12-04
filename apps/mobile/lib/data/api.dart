@@ -51,10 +51,6 @@ abstract class Api {
   Future<FixtureEvents> events(String fixtureId, {int? after, int limit = 100});
   /// Ranked by points earned; [college] narrows it to one college's fans (ranks within it).
   Future<Leaderboard> leaderboard({int limit = 50, String? college});
-  /// Colleges ranked by their fans' points.
-  Future<CollegeBoard> collegeBoard({int limit = 50});
-  /// Colleges ranked by match results (one sport, or all when [sportId] is null).
-  Future<Standings> standings({String? sportId});
   /// The merch shop (with the balance when signed in).
   Future<Shop> shop();
   Future<void> sendMessage({required String name, required String email, required String topic, required String body});
@@ -69,8 +65,6 @@ abstract class Api {
   Future<Prediction> putPrediction(String fixtureId, Side winner, String? margin);
   /// 204 before lock; ApiException 409 'locked' after; 404 when there is no pick.
   Future<void> deletePrediction(String fixtureId);
-  Future<Registration> register(String sportId, {String? teamName, String? college, List<Member> members = const []});
-  Future<Registration> withdraw(String registrationId);
   /// Reserve an item for points; ApiException 409 already_redeemed / out_of_stock / not_enough_points / needs_stamps.
   Future<ShopResult> redeem(String itemId);
   /// Cancel a reservation (points back); 404 once it has been collected.
@@ -180,13 +174,6 @@ class HttpApi extends Api {
       await _json('GET', '/v1/leaderboard?limit=$limit${college == null ? '' : '&college=${Uri.encodeQueryComponent(college)}'}'));
 
   @override
-  Future<CollegeBoard> collegeBoard({int limit = 50}) async => CollegeBoard.fromJson(await _json('GET', '/v1/leaderboard/colleges?limit=$limit'));
-
-  @override
-  Future<Standings> standings({String? sportId}) async =>
-      Standings.fromJson(await _json('GET', '/v1/standings${sportId == null ? '' : '?sport=${Uri.encodeQueryComponent(sportId)}'}'));
-
-  @override
   Future<Shop> shop() async => Shop.fromJson(await _json('GET', '/v1/shop'));
 
   @override
@@ -216,17 +203,6 @@ class HttpApi extends Api {
 
   @override
   Future<void> deletePrediction(String fixtureId) => _json('DELETE', '/v1/predictions/${Uri.encodeComponent(fixtureId)}');
-
-  @override
-  Future<Registration> register(String sportId, {String? teamName, String? college, List<Member> members = const []}) async => Registration.fromJson(await _json(
-      'POST', '/v1/registrations', body: {
-        'sportId': sportId, if (teamName != null && teamName.isNotEmpty) 'teamName': teamName, if (college != null && college.trim().isNotEmpty) 'college': college.trim(),
-        'members': [for (final m in members) m.toJson()],
-      }));
-
-  @override
-  Future<Registration> withdraw(String registrationId) async =>
-      Registration.fromJson(await _json('DELETE', '/v1/registrations/${Uri.encodeComponent(registrationId)}'));
 
   @override
   Future<ShopResult> redeem(String itemId) async => ShopResult.fromJson(await _json('POST', '/v1/me/shop/${Uri.encodeComponent(itemId)}/redeem'));

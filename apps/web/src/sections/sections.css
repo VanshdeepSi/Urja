@@ -714,7 +714,7 @@
 
 /* ---- footer: Clean editorial colophon & sports-photo clipped URJA wordmark ------------------------------------- */
 .foot { position: relative; background: #0B0908; color: var(--paper); border-top: 1px solid rgb(var(--paper-rgb) / .1); overflow: clip }
-.foot__in { max-width: 1600px; margin: 0 auto; padding: 64px var(--margin) 96px; display: grid; gap: 36px; container-type: inline-size }
+.foot__in { max-width: 1600px; margin: 0 auto; padding: 56px var(--margin) 76px; display: grid; gap: 30px; container-type: inline-size }
 
 .foot__row { display: grid; grid-template-columns: 1fr auto auto; align-items: end; gap: 40px }
 .foot__line { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: clamp(1.8rem, 3.2vw, 3rem); line-height: .95; letter-spacing: .01em }
@@ -728,17 +728,12 @@
 }
 .foot__up:hover { transform: translateY(-6px); background: var(--paper) }
 .foot__up:focus-visible { outline: var(--ring); outline-offset: 4px }
-.foot__brand { display: grid; justify-items: center; gap: 20px; border-top: 1px solid rgb(var(--paper-rgb) / .1); padding-top: 32px }
-.foot__crest {
-  display: block; width: clamp(220px, 28vw, 380px); height: auto; aspect-ratio: 1024 / 576;
-  object-fit: contain; pointer-events: none;
-  filter: drop-shadow(0 12px 32px rgb(217 138 78 / .22)) drop-shadow(0 14px 32px rgb(0 0 0 / .65));
-}
+.foot__brand { display: grid; justify-items: center; border-top: 1px solid rgb(var(--paper-rgb) / .1); padding-top: 26px }
 .foot__arena { position: relative; width: 100%; display: grid; place-items: center; overflow: clip }
 .foot__mask { position: relative; z-index: 1; display: block; overflow: hidden; padding-block: 10px 6px }
 .foot__word {
   position: relative; z-index: 1; margin: 0; width: 100%; font-family: var(--f-mark); font-weight: 400;
-  line-height: .82; letter-spacing: -.03em; font-size: 31cqi;
+  line-height: .82; letter-spacing: -.03em; font-size: 27cqi;
   text-align: center; cursor: pointer; user-select: none;
 }
 .foot__letters { display: inline-flex; align-items: baseline; justify-content: center; gap: .015em }
@@ -786,7 +781,6 @@
 @media (max-width: 767px) {
   .foot__row { grid-template-columns: 1fr auto }
   .foot__nav { grid-column: 1 / -1; order: 3 }
-  .foot__crest { width: clamp(180px, 56vw, 240px) }
 }
 
 /* ---- phone (4 columns, 20 px margins) ----------------------------------------------------------------------------- */

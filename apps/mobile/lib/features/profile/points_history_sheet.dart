@@ -85,10 +85,10 @@ class _PointsHistorySheetState extends State<PointsHistorySheet> {
           return SheetScaffold(
             title: 'Points',
             child: EmptyState(
-              title: 'Sign in to see your points',
+              title: 'Log in to see your points',
               message: 'Your calls, check-ins and points are saved to your account.',
-              actionLabel: 'Sign in',
-              onAction: () => Routes.openSignIn(reason: 'Sign in to see your points'),
+              actionLabel: 'Log in',
+              onAction: () => Routes.openSignIn(reason: 'Log in to see your points'),
             ),
           );
         }
@@ -111,7 +111,7 @@ class _PointsHistorySheetState extends State<PointsHistorySheet> {
                     Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('pts', style: T.label.copyWith(color: C.gold, fontSize: 15))),
                   ]),
                   const SizedBox(height: 8),
-                  Text('+5 check-in · +10 winner · +15 margin', style: T.bodyS.copyWith(color: C.muted)),
+                  Text('+5 check-in · +10 winner', style: T.bodyS.copyWith(color: C.muted)),
                 ]),
               ),
             ),
@@ -133,7 +133,7 @@ class _PointsHistorySheetState extends State<PointsHistorySheet> {
               SliverToBoxAdapter(
                 child: EmptyState(
                   title: 'No points yet',
-                  message: 'Call a winner on Predict for +10, and the exact margin for +15 more. Each era stamp on your pass is +5.',
+                  message: 'Call a winner on Predict for +10. Each era stamp on your pass is +5.',
                   actionLabel: 'Make a call',
                   onAction: () => Routes.switchTab(AppTab.predict),
                 ),

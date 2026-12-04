@@ -1,6 +1,6 @@
-// Live and Match (package M2): schedule grouping, the now anchor, cancelled rows, poll isolation (a /v1/live poll that
-// moves one score rebuilds only that fixture's card), and the Match page's no-teams and cancelled states.
+// Live and Match: fixture views, stream actions, score update isolation, and match details.
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +16,7 @@ import 'package:urja/features/live/live_page.dart';
 import 'package:urja/features/live/match_page.dart';
 import 'package:urja/features/live/timeline.dart';
 import 'package:urja/ui/odometer.dart';
+import 'package:urja/ui/pressable.dart';
 import 'fake_api.dart';
 
 const sports = [
@@ -25,10 +26,10 @@ const sports = [
   Sport(id: 'shooting', name: 'Shooting', kind: 'individual', venue: 'Shooting range', blurb: ''),
 ];
 
-Fixture fx(String id, String sport, Duration from, FxStatus status, {String? home, String? away, String stage = 'Group round', int hs = 0, int as = 0, bool predictable = false}) {
+Fixture fx(String id, String sport, Duration from, FxStatus status, {String? home, String? away, String stage = 'Group round', int hs = 0, int as = 0, bool predictable = false, String? streamUrl}) {
   final now = DateTime.now();
   return Fixture(id: id, sportId: sport, stage: stage, home: home, away: away, venue: 'Ground', startsAt: now.add(from), status: status,
-      homeScore: hs, awayScore: as, predictable: predictable, updatedAt: now);
+      homeScore: hs, awayScore: as, streamUrl: streamUrl, predictable: predictable, updatedAt: now);
 }
 
 List<Fixture> schedule() => [
@@ -79,6 +80,8 @@ class TimelineApi extends FakeApi {
 
 Iterable<String> ids(List<DayGroup<Fixture>> groups) => groups.expand((g) => g.items).map((f) => f.id);
 
+Finder control(String label) => find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == label);
+
 void main() {
   setUp(() => BootController.precacheEnabled = false);
 
@@ -101,7 +104,7 @@ void main() {
       ];
       final s = LiveSchedule.of(list, now);
       expect(s.next?.id, 'b');
-      expect(ids(s.upcoming), ['a', 'c'], reason: 'with nothing on air the next fixture is the card at now, not repeated as a row');
+      expect(ids(s.upcoming), ['a', 'b', 'c'], reason: 'the schedule includes the next fixture even when Live features it');
       expect(s.total, 3);
       expect(s.upcoming.length, greaterThanOrEqualTo(2), reason: '+1 h and +50 h are on different days');
       expect(s.upcoming.last.label, isNot('Today'));
@@ -123,37 +126,69 @@ void main() {
   });
 
   group('LivePage', () {
-    testWidgets('now is the anchor: "On air now" sits at offset 0, earlier results above it, upcoming below', (tester) async {
+    testWidgets('Live, Schedule and Results are separate views that open at the top', (tester) async {
       final store = await loadedStore(tester);
       await pumpPage(tester, store, const LivePage());
-      final scroll = tester.state<ScrollableState>(find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first).position;
-      expect(scroll.pixels, 0);
-      expect(scroll.minScrollExtent, lessThan(0), reason: 'earlier results live above the anchor');
-      final now = tester.getTopLeft(find.text('On air now')).dy;
-      final list = tester.getTopLeft(find.byType(CustomScrollView)).dy;
-      expect(now - list, lessThan(60 + 64), reason: 'the now section starts at the top of the list, under the open title');
-      expect(tester.getTopLeft(find.text('Aces vs Spikers', skipOffstage: false)).dy, lessThan(now), reason: 'an earlier result is above now');
-      expect(tester.getTopLeft(find.text('Falcons vs Titans', skipOffstage: false)).dy, greaterThan(now));
       expect(find.byType(LiveCard), findsNWidgets(2));
+      expect(find.text('Falcons vs Titans'), findsNothing);
 
-      // scroll into the earlier results, then "to now" (dock re-tap) springs back to offset 0
-      scroll.jumpTo(-400);
-      await tester.pump();
-      store.dock.scrollToTop(AppTab.live);
-      await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      expect(scroll.pixels, 0);
+      await tester.tap(control('Schedule'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveCard), findsNothing);
+      expect(find.text('Falcons vs Titans'), findsOneWidget);
+      expect(find.text('Aces vs Spikers'), findsNothing);
+
+      await tester.tap(control('Results'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aces vs Spikers'), findsOneWidget);
+      expect(find.text('Falcons vs Titans'), findsNothing);
+
+      await tester.tap(control('Live'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveCard), findsNWidgets(2));
       await tearDown(tester, store);
     });
 
-    testWidgets('cancelled rows: struck through with "Cancelled", a past one above now and a future one below', (tester) async {
+    testWidgets('cancelled fixtures are struck through in their schedule or result view', (tester) async {
       final store = await loadedStore(tester);
       await pumpPage(tester, store, const LivePage());
-      expect(find.text('Cancelled', skipOffstage: false), findsNWidgets(2));
-      final past = tester.widget<Text>(find.text('Aces vs Spikers', skipOffstage: false));
-      expect(past.style?.decoration, TextDecoration.lineThrough);
-      final now = tester.getTopLeft(find.text('On air now')).dy;
-      expect(tester.getTopLeft(find.text('Aces vs Spikers', skipOffstage: false)).dy, lessThan(now));
-      expect(tester.getTopLeft(find.text('Bulls vs Panthers', skipOffstage: false)).dy, greaterThan(now));
+
+      await tester.tap(control('Schedule'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancelled'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('Bulls vs Panthers')).style?.decoration, TextDecoration.lineThrough);
+
+      await tester.tap(control('Results'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancelled'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('Aces vs Spikers')).style?.decoration, TextDecoration.lineThrough);
+      await tearDown(tester, store);
+    });
+
+    testWidgets('a published stream has a separate Watch action on the live card', (tester) async {
+      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(launcher, (call) async {
+        calls.add(call);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+
+      final store = await loadedStore(tester, fixtures: [
+        fx('watch', 'football', Duration.zero, FxStatus.live, home: 'Falcons', away: 'Titans', streamUrl: 'https://example.com/match'),
+        fx('scores', 'kabaddi', Duration.zero, FxStatus.live, home: 'Raiders', away: 'Bulls', streamUrl: '/missing'),
+      ]);
+      await pumpPage(tester, store, const LivePage());
+      final watch = control('Watch stream for Falcons vs Titans');
+      expect(watch, findsOneWidget);
+      expect(control('Watch stream for Raiders vs Bulls'), findsNothing);
+      expect(calls, isEmpty);
+      await tester.tap(watch);
+      await tester.pump();
+      expect(calls.single.method, 'launch');
+      expect(calls.single.arguments['url'], 'https://example.com/match');
+      expect(calls.single.arguments['useWebView'], isFalse);
       await tearDown(tester, store);
     });
 
@@ -183,7 +218,7 @@ void main() {
       await tearDown(tester, store);
     });
 
-    testWidgets('long names beside a wide score stack like a scorebug (one name per row) instead of breaking mid-word', (tester) async {
+    testWidgets('long names stay on their own score rows', (tester) async {
       const longHome = 'Hostel J Thunderbolts Extraordinaire', longAway = 'Mechanical Engineering Warriors XI';
       final store = await loadedStore(tester, fixtures: [
         fx('l-long', 'football', const Duration(minutes: -20), FxStatus.live, home: longHome, away: longAway, hs: 187, as: 203),
@@ -212,10 +247,10 @@ void main() {
         ));
         await tester.pump(const Duration(milliseconds: 50));
         expect(tester.takeException(), isNull);
-        // the bottom meta line ("Ground · ") is laid out at its full scaled line height
-        final meta = find.text('Ground · ').first;
+        // The venue text uses the system text scale.
+        final meta = find.text('Ground').first;
         final para = tester.renderObject<RenderParagraph>(meta);
-        final want = TextPainter(text: TextSpan(text: 'Ground · ', style: T.bodyS), textScaler: TextScaler.linear(scale), textDirection: TextDirection.ltr)..layout();
+        final want = TextPainter(text: TextSpan(text: 'Ground', style: T.caption), textScaler: TextScaler.linear(scale), textDirection: TextDirection.ltr)..layout();
         expect(para.size.height, greaterThanOrEqualTo(want.height - .01), reason: 'the meta line is not squeezed (its glyphs would be clipped)');
         final card = tester.getRect(find.byType(LiveCard).first);
         expect(tester.getRect(meta).bottom, lessThanOrEqualTo(card.bottom - 8), reason: 'the line sits inside the card padding');
@@ -223,19 +258,17 @@ void main() {
         return card.height;
       }
 
-      expect(await cardHeight(1.0), 128);
-      expect(await cardHeight(1.3), greaterThan(128));
+      final normal = await cardHeight(1.0);
+      expect(await cardHeight(1.3), greaterThan(normal));
       await tearDown(tester, store);
     });
 
-    testWidgets('filter chips carry no live mark; the live count is in the chip semantics', (tester) async {
+    testWidgets('sport filters include live counts in their accessible labels', (tester) async {
       final store = await loadedStore(tester);
       await pumpPage(tester, store, const LivePage());
       expect(find.bySemanticsLabel('Kabaddi, 1 live'), findsOneWidget);
       expect(find.bySemanticsLabel('Football, 1 live'), findsOneWidget);
       expect(find.bySemanticsLabel('Athletics'), findsOneWidget);
-      final roseBoxes = find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration! as BoxDecoration).color == C.rose);
-      expect(roseBoxes, findsNothing, reason: 'rose is for the list, not the chips');
       await tearDown(tester, store);
     });
 
@@ -246,14 +279,16 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 50));
       expect(find.byType(LiveCard), findsOneWidget);
       expect(find.text('Wolves'), findsNothing);
+      await tester.ensureVisible(find.bySemanticsLabel('Athletics'));
+      await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Athletics'));
       await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      expect(find.text('No athletics on air right now'), findsOneWidget);
+      expect(find.text('No matches live right now'), findsOneWidget);
       expect(find.byType(LiveCard), findsOneWidget, reason: 'the next athletics fixture');
       await tearDown(tester, store);
     });
 
-    testWidgets('filter to a sport that is all played: its results come into view, with one line about what is next', (tester) async {
+    testWidgets('a sport with only past matches can jump straight to its results', (tester) async {
       final store = await loadedStore(tester, fixtures: [
         ...schedule(),
         fx('e-shoot', 'shooting', const Duration(hours: -3), FxStatus.finished, stage: '10 m air rifle final'),
@@ -263,13 +298,13 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 50));
       await tester.tap(find.bySemanticsLabel('Shooting'));
       await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      final scroll = tester.state<ScrollableState>(find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first).position;
-      expect(scroll.pixels, lessThan(0), reason: 'the list moved up into the earlier results');
+      expect(find.text('No matches live right now'), findsOneWidget);
+      await tester.tap(control('View results'));
+      await tester.pumpAndSettle();
       final result = find.text('10 m air rifle final');
       expect(result, findsOneWidget);
       final list = tester.getRect(find.byType(CustomScrollView));
-      expect(list.contains(tester.getCenter(result)), isTrue, reason: 'the result is on screen, not hidden above now');
-      expect(find.text('No more shooting fixtures are scheduled yet.'), findsOneWidget, reason: 'said once (no second note below)');
+      expect(list.contains(tester.getCenter(result)), isTrue);
       await tearDown(tester, store);
     });
   });

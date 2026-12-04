@@ -148,16 +148,9 @@ export class Reveal {
 }
 
 // ---- Reduced motion: discrete chapters with a sequential opacity crossfade (out ≈ .18 s, then in ≈ .27 s) ----------
-/**
- * Whether the chapter layer may show (reduced motion rests anywhere, since nothing snaps). Desktop: from s .5 (the copy
- * column and the wall never overlap). Phone: only once the wall, sliding up from its hero slot, has cleared the rail
- * row at the top of the copy slot, so neither the rail nor the eyebrow is ever drawn over the photo.
- */
+/** The chapter copy and rail can enter halfway from the cover to AADI. */
 export function chapterLayerClear(): boolean {
-  if (store.stage.sHeld < 0.5) return false
-  if (store.view.layout !== 'phone') return true
-  const w = store.slots.wall, c = store.slots.copy
-  return c.h <= 0 || w.y + w.h <= c.y + 1
+  return store.stage.sHeld >= 0.5
 }
 
 /** op[0] cover, op[1..4] chapters. Stepped once per frame by whichever copy system runs first. */

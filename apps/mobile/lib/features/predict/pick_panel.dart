@@ -1,11 +1,11 @@
 // PickPanel(fixtureId, {compact}) (APP_DESIGN.md §6.4–6.5).
 //   compact: the content of MatchPage's 88 px call bar (it is at most 72 tall; the bar supplies ink2 and padding):
 //     open      "Make your call" + "Locks in 1:52:10", then two 48 px team buttons (one tap saves; the half floods
-//               indigo from the middle). Once picked, a third chip "by 2" / "Margin" opens PickSheet.
+//               indigo from the middle).
 //     locked    "Your call: Falcons by 2 · leading" (indigo) / "· trailing" (muted) / "Awaiting kick-off"
 //     scored    "+25 · winner and margin" (gold), or "No points this time"
 //   full: the compact FaceOffCard (PickSheet uses it).
-// Signed out: the team shows pending (indigo 30%) and the gate opens with "Sign in to lock in Falcons".
+// Signed out: the team shows pending (indigo 30%) and the gate opens with "Log in to lock in Falcons".
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
@@ -168,7 +168,7 @@ class _Open extends StatelessWidget {
     final status = s.sending
         ? 'Sending…'
         : side == null
-        ? (s.pendingSide != null ? 'Sign in to lock it in' : 'Make your call')
+        ? (s.pendingSide != null ? 'Log in to lock it in' : 'Make your call')
         : s.saved
         ? 'Saved · ${callLabel(f, side, s.margin)}'
         : 'Your call: ${callLabel(f, side, s.margin)}';
@@ -216,35 +216,22 @@ class _Open extends StatelessWidget {
                 Expanded(
                   child: _TeamButton(fixture: f, side: Side.away, state: s),
                 ),
-                AnimatedSize(
-                  duration: Dur.slow,
-                  curve: Ease.emphasized,
-                  child: side == null
-                      ? const SizedBox(height: 48)
-                      : Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: Pressable(
-                            onTap: () => Routes.openPick(f.id),
-                            haptic: PressHaptic.selection,
-                            semanticLabel: s.margin == null ? 'Add a margin' : 'Margin ${s.margin}. Change',
-                            excludeSemantics: true,
-                            child: Container(
-                              height: 48,
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              alignment: Alignment.center,
-                              decoration: ShapeDecoration(color: C.ink3, shape: R.buttonShape),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(s.margin == null ? 'Margin' : 'by ${s.margin}', style: T.label.copyWith(color: s.margin == null ? C.muted : C.paper)),
-                                  const SizedBox(width: 2),
-                                  Icon(Icons.expand_more_rounded, size: 18, color: C.muted),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                ),
+                if (side != null) ...[
+                  const SizedBox(width: 8),
+                  Pressable(
+                    onTap: () => Routes.openPick(f.id),
+                    semanticLabel: 'Edit pick',
+                    excludeSemantics: true,
+                    minSize: const Size(44, 48),
+                    child: Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      alignment: Alignment.center,
+                      decoration: ShapeDecoration(color: C.ink3, shape: R.buttonShape),
+                      child: Text('Edit pick', style: T.label),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -1,5 +1,5 @@
 // A sticky sheet footer that content fades under: a 32 px ink3 gradient is painted just above the footer (over the
-// last pixels of the scrolling body), so a row passing under "Register" dissolves instead of being cut mid-glyph.
+// last pixels of the scrolling body), so text passing under the footer fades out.
 // Pair it with [footerSheetPadding] so the last row can scroll clear of the fade.
 //
 //   SheetScaffold(footer: FadingFooter(child: UButton.primary(...)), padding: footerSheetPadding, ...)

@@ -12,6 +12,11 @@ class DayGroup<V> {
 }
 
 abstract final class Fmt {
+  static final _emailRe = RegExp(r"^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$");
+
+  /// Whether the API accepts this email after trimming.
+  static bool isValidEmail(String email) => _emailRe.hasMatch(email.trim());
+
   static const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   static String _pad2(int n) => n.toString().padLeft(2, '0');

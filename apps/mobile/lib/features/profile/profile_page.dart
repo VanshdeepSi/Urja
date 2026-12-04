@@ -1,7 +1,7 @@
 // Profile (gold; APP_DESIGN.md §6.6).
-// Signed in: "Profile" with settings; the PassCard (flip, tilt); "Show pass"; points with the record; registrations;
+// Signed in: "Profile" with settings; the PassCard (flip, tilt); "Show pass"; points with the record;
 // the account (masked email), settings and contact.
-// Signed out: a blank pass, three lines on what an account gives you, "Continue with Google", and the dev block.
+// Signed out: a blank pass, account benefits, "Log in with Google", and the dev block.
 // When the tab opens: me refreshes if older than 30 s, and unseen stamps play on the card one at a time (700 ms apart),
 // then they are marked seen (the dock's ring stops glowing).
 import 'dart:async';
@@ -25,7 +25,6 @@ import '../../ui/tab_scroll.dart';
 import '../../ui/tune_refresh.dart';
 import '../auth/sign_in_sheet.dart';
 import 'pass_card.dart';
-import 'registrations.dart';
 
 /// "7 of 11 picks right · best streak 3": scored picks in the order they were scored.
 class PickRecord {
@@ -169,15 +168,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 : _PointsCard(me: me!)),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: _sectionTop)),
-      SliverToBoxAdapter(child: enter(const SectionTitle('Registrations'))),
-      SliverToBoxAdapter(
-        child: enter(waiting
-            ? const _CardSkeleton(height: 184)
-            : failed
-                ? InlineError(onRetry: store.refreshMe)
-                : RegistrationsCard(registrations: me!.registrations)),
-      ),
-      SliverToBoxAdapter(child: SizedBox(height: _sectionTop)),
       SliverToBoxAdapter(child: enter(SectionTitle('Account'))),
       SliverToBoxAdapter(child: enter(_AccountCard(user: me?.user ?? store.session.value.user))),
     ];
@@ -281,7 +271,7 @@ class _PointsCard extends StatelessWidget {
                 Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('pts', style: T.label.copyWith(color: C.gold))),
               ]),
               const SizedBox(height: 10),
-              Text(me.earned > me.points ? '${Fmt.pts(me.earned)} earned · ${Fmt.pts(me.earned - me.points)} redeemed' : '+5 check-in · +10 winner · +15 margin',
+              Text(me.earned > me.points ? '${Fmt.pts(me.earned)} earned · ${Fmt.pts(me.earned - me.points)} redeemed' : '+5 check-in · +10 winner',
                   style: T.bodyS.copyWith(color: C.muted)),
             ]),
           ),
@@ -419,7 +409,7 @@ class _AccountCard extends StatelessWidget {
       child: Column(children: [
         if (u != null) ...[
           Semantics(
-            label: 'Signed in as ${u.name}, ${Fmt.maskEmail(u.email)}',
+            label: 'Logged in as ${u.name}, ${Fmt.maskEmail(u.email)}',
             excludeSemantics: true,
             child: SizedBox(
               height: 72,
@@ -455,7 +445,7 @@ class _AccountCard extends StatelessWidget {
 /// Signed out: what the pass and an account give you, set as a short stanza under the blank pass (no icon tiles).
 class _Promise extends StatelessWidget {
   const _Promise();
-  static const lines = ['Get it stamped at each era.', 'Make your calls and earn points.', 'Register for your sports.'];
+  static const lines = ['Get it stamped at each era.', 'Make your calls and earn points.'];
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: Sp.gutter),
@@ -489,7 +479,7 @@ class _SignInBlockState extends State<_SignInBlock> {
     try {
       await store.signInGoogle();
     } catch (_) {
-      _error = "Couldn't sign in. Check your connection and try again.";
+      _error = "Couldn't log in. Check your connection and try again.";
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -500,9 +490,9 @@ class _SignInBlockState extends State<_SignInBlock> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           // the tab's one confident action: gold, 56, stadium
           if (GoogleAuth.available)
-            UButton.primary('Continue with Google', onPressed: _busy ? null : _google, busy: _busy)
+            UButton.primary('Log in with Google', onPressed: _busy ? null : _google, busy: _busy)
           else if (kIsWeb && !devLogin)
-            Text('Sign-in works in the URJA app on Android and iOS.', style: T.bodyS.copyWith(color: C.muted)),
+            Text('Log in using the URJA app on Android or iOS.', style: T.bodyS.copyWith(color: C.muted)),
           if (_error != null) ...[
             const SizedBox(height: 12),
             Row(children: [

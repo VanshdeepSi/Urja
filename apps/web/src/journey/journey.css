@@ -8,6 +8,7 @@
 .stage__sticky {
   --jr-copy-w: calc((100% - 2 * var(--margin) - 11 * var(--gutter)) * 5 / 12 + 4 * var(--gutter));
   --jr-copy-top: 44svh;
+  --jr-hint-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
   --jr-shadow: 0 1px 2px rgb(var(--ink-rgb) / .35), 0 0 24px rgb(var(--ink-rgb) / .35);
 }
 
@@ -25,20 +26,6 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
   position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: var(--z-hit);
   pointer-events: none; border-radius: 1px;
 }
-.jr-ident {
-  position: absolute; inset: var(--header) 0 27%; z-index: var(--z-hit); pointer-events: none; container-type: inline-size;
-  display: grid; place-content: center; justify-items: center; gap: 14px;
-  opacity: clamp(0, calc(3 * var(--cover) - 2), 1); text-align: center; text-shadow: 0 2px 5px #24140f;
-}
-.jr-ident__lockup { display: grid; justify-items: end; filter: drop-shadow(0 6px 18px rgb(20 10 6 / .55)) }
-.jr-ident__logo { display: block; width: min(52cqi, 40svh * 2.48, 34rem); height: auto }
-.jr-ident__year {
-  margin-top: -.35em; margin-right: .2em; font: 400 clamp(1.1rem, 3.6cqi, 2.6rem)/1 var(--f-mark);
-  letter-spacing: .32em; color: rgb(var(--paper-rgb) / .9);
-}
-.jr-ident .tv__s { max-width: 82cqi; font-size: clamp(1rem, 2.6cqi, 2.1rem); line-height: 1.25; text-wrap: balance }
-.jr-ident .tv__bars { width: min(40cqi, 24rem); height: 5px; margin: 0 }
-@media (max-width: 767px) and (orientation: portrait) { .jr-ident__logo { width: 72cqi } .jr-ident__year { font-size: 6cqi } }
 .jr-slider:focus { outline: none }
 .jr-slider:focus-visible { outline: var(--ring); outline-offset: 7px }
 /* The slider's keys, captioned inside the wall's bottom edge while its focus ring shows (StageHit positions it on
@@ -59,7 +46,7 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 .jr-mask__in, .jr-ln { display: block }
 .jr-ln-mask { padding-bottom: .12em; margin-bottom: -.12em }
 
-.jr-eyebrow, .jr-chips, .jr-kicker, .jr-hint {
+.jr-eyebrow, .jr-kicker, .jr-hint {
   font-family: var(--f-mono); font-weight: 500; font-size: var(--fs-mono); line-height: 1.3;
   letter-spacing: .08em; text-transform: uppercase;
 }
@@ -75,21 +62,20 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 }
 
 .jr-cover {
-  position: absolute; left: var(--margin); top: 50%; translate: 0 -50%; z-index: 4;
-  width: min(540px, 42vw); max-width: min(540px, 42vw);
+  position: absolute; left: var(--margin); bottom: calc(var(--jr-hint-bottom) + 2.75rem); z-index: var(--z-copy);
+  width: min(540px, 42vw);
   display: flex; flex-direction: column; align-items: flex-start; gap: 18px;
   pointer-events: none; color: var(--paper);
 }
-.jr-cover.is-off .jr-cover__acts, .jr-cover.is-off .jr-cover__logo { pointer-events: none }
+.jr-cover.is-off .jr-cover__acts { pointer-events: none }
+.jr-cover__logo-slot {
+  --cover-logo-width: min(540px, 37vw, 58svh);
+  width: var(--cover-logo-width); aspect-ratio: 16 / 9;
+  /* The crest starts 89 pixels into the 1024-pixel PNG. */
+  margin-inline-start: calc(var(--cover-logo-width) * -.087);
+}
 @media (prefers-reduced-motion: reduce) {
   .jr-cover.is-off, .jr-hint--hero.is-off { visibility: hidden }
-}
-.jr-cover__logo {
-  display: inline-flex; flex-direction: column; align-items: flex-start; pointer-events: none;
-  --ulogo-w: clamp(340px, 34vw, 500px);
-}
-.jr-cover__logo-slot {
-  width: var(--ulogo-w); aspect-ratio: 1024 / 576; pointer-events: none;
 }
 .jr-cover__rule {
   display: block; width: 48px; height: 1px; background: var(--accent); opacity: .9;
@@ -112,10 +98,6 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 }
 
 /* ---- Cover ----------------------------------------------------------------------------------------------------- */
-.jr-cover {
-  position: absolute; left: var(--margin); bottom: 12svh; z-index: var(--z-copy);
-  width: min(40rem, calc(100% - 2 * var(--margin))); pointer-events: none; color: var(--paper);
-}
 .jr-cover hgroup { margin: 0 }
 .jr-kicker { color: var(--accent); margin: 0 0 1.1rem; text-shadow: var(--jr-shadow) }
 .jr-cover__title { margin: 0; text-shadow: var(--jr-shadow); line-height: 1 }
@@ -137,7 +119,7 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
   display: flex; align-items: center; gap: 14px; margin: 1.6rem 0 0; color: var(--muted);
 }
 .jr-hint--hero {
-  position: absolute; left: var(--margin); bottom: 32px; z-index: 4; margin: 0;
+  position: absolute; left: var(--margin); bottom: var(--jr-hint-bottom); z-index: 4; margin: 0;
   pointer-events: none;
 }
 .jr-hint__rule { position: relative; width: 56px; height: 1px; background: rgb(var(--paper-rgb) / .35); flex: none; overflow: hidden }
@@ -156,106 +138,47 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
   --jr-fit: 1;
   --jr-k-sub: calc(.6 + .4 * var(--jr-fit));
   --jr-k-gap: calc(.45 + .55 * var(--jr-fit));
-  --jr-k-body: calc(.88 + .12 * var(--jr-fit));
 }
 .jr-chapters:not(.is-ready) { visibility: hidden }
 .jr-ch { position: absolute; left: 0; top: 0; width: 100% }
-.jr-ch__eyebrow {
-  margin: 0 0 calc(.42rem * var(--jr-k-gap));
-  font-family: 'IBM Plex Mono', var(--f-mono); font-weight: 500; font-size: clamp(.75rem, .82vw, .84rem);
-  letter-spacing: .08em; text-transform: uppercase; color: var(--accent); text-shadow: var(--jr-shadow);
-}
 .jr-ch__title {
-  margin: 0; font-family: var(--f-display); font-weight: 800; font-size: calc(var(--fs-era) * var(--jr-fit)); line-height: .86;
+  margin: 0; font-family: var(--f-display); font-weight: 800;
+  font-size: calc(clamp(4rem, 9.8vw, 9.6rem) * var(--jr-fit)); line-height: .86;
   letter-spacing: -.004em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 34px rgb(var(--ink-rgb) / .3);
 }
 .jr-ch__title-in { display: block }
-.jr-ch__row {
-  display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 26px; row-gap: 4px;
-  margin-top: calc(.3rem * var(--jr-k-gap));
-}
 .jr-ch__years { font-size: .62em; opacity: .78; white-space: nowrap }
 .jr-ch__sub {
-  margin: 0; flex: none; font-family: var(--f-serif); font-style: italic; font-weight: 400;
+  margin: calc(.4rem * var(--jr-k-gap)) 0 0; font-family: var(--f-serif); font-style: italic; font-weight: 400;
   font-size: calc(var(--fs-sub) * var(--jr-k-sub));
   line-height: 1.08; letter-spacing: -.01em; text-shadow: var(--jr-shadow);
 }
-/* Sports chips. Text: near-paper with a tight ink halo, so it holds ≥ 4.5:1 wherever the left scrim has thinned out
-   (the 3D horizon, the no-WebGL palette glow). Separators: every chip carries a leading dot, and the list is pulled left
-   by one dot slot (--jr-dot) whose strip is clipped away, so the dot of whichever chip starts a line (the first, or one
-   that wrapped) is never drawn: no stray "• KALARIPAYATTU". The clip reaches well past the other three edges, so the
-   halos and the 20 px reveal rise are never cut. */
-.jr-chips {
-  --jr-dot: calc(3px + 1.4em);
-  display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0 0 0 calc(-1 * var(--jr-dot)); padding: 0; list-style: none;
-  font-family: 'IBM Plex Mono', var(--f-mono); font-size: clamp(.75rem, .82vw, .84rem); letter-spacing: .08em; text-transform: uppercase;
-  color: color-mix(in oklab, var(--paper) 86%, var(--ink));
-  clip-path: inset(-40px -40px -40px var(--jr-dot));
-}
-.jr-chips li {
-  display: inline-flex; align-items: center;
-  text-shadow: 0 0 10px rgb(var(--ink-rgb) / .85), 0 1px 2px rgb(var(--ink-rgb) / .6);
-}
-.jr-chips li::before {
-  content: ''; flex: none; width: 3px; height: 3px; margin: 0 .7em; border-radius: 50%; background: rgb(var(--accent-rgb) / .9);
-}
-.jr-ch__line, .chapter-desc {
-  margin: calc(.85rem * var(--jr-k-gap)) 0 0; max-width: 38ch;
+.jr-ch__line {
+  margin: calc(.85rem * var(--jr-k-gap)) 0 0; max-width: 42ch;
   font-family: 'DM Sans', var(--f-body); font-size: clamp(.95rem, 1vw, 1.06rem); font-style: normal;
   line-height: 1.55; color: color-mix(in oklab, var(--paper) 92%, var(--ink));
   text-shadow: var(--jr-shadow);
 }
 /* Exact Thematic Per-Era Chapter Display Typography */
 .jr-ch[data-era="aadi"] .chapter-title {
-  font-family: 'Cinzel', Georgia, serif; font-weight: 800;
-  font-size: calc(clamp(4rem, 9.8vw, 9.6rem) * var(--jr-fit)); letter-spacing: .02em;
+  font-family: 'Cinzel', Georgia, serif; letter-spacing: .02em;
   color: #F3A261; text-shadow: 0 0 28px rgba(232, 116, 59, .55), 0 2px 14px rgba(11, 9, 8, .9);
 }
-.jr-ch[data-era="aadi"] .jr-ch__sub {
-  font-family: 'Instrument Serif', Georgia, serif; font-style: italic;
-  font-size: calc(clamp(1.65rem, 3vw, 2.85rem) * var(--jr-k-sub)); color: #F5DEC4;
-}
+.jr-ch[data-era="aadi"] .jr-ch__sub { color: #F5DEC4 }
 .jr-ch[data-era="virasat"] .chapter-title {
-  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase;
-  font-size: calc(clamp(4.2rem, 10.2vw, 10rem) * var(--jr-fit)); letter-spacing: .02em;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; letter-spacing: .02em;
   color: #97A8FF; text-shadow: 0 0 28px rgba(124, 127, 230, .52), 0 2px 12px rgba(7, 9, 27, .9);
 }
 .jr-ch[data-era="udaan"] .chapter-title {
   font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-style: italic;
-  transform: skewX(-6deg); transform-origin: 0 100%;
-  font-size: calc(clamp(4rem, 9.6vw, 9.5rem) * var(--jr-fit)); letter-spacing: -.02em;
+  transform: skewX(-6deg); transform-origin: 0 100%; letter-spacing: -.02em;
   color: #EAF2FF; text-shadow: 0 0 26px rgba(91, 155, 242, .72), 0 0 8px rgba(91, 155, 242, .5);
 }
 .jr-ch[data-era="vijay"] .chapter-title {
-  font-family: 'Cinzel Decorative', 'Oswald', serif; font-weight: 700;
-  font-size: calc(clamp(4.2rem, 10.2vw, 10rem) * var(--jr-fit)); letter-spacing: .02em;
+  font-family: 'Cinzel Decorative', 'Oswald', serif; font-weight: 700; letter-spacing: .02em;
   color: #F7C95C; text-shadow: 0 0 28px rgba(227, 172, 79, .52), 0 2px 12px rgba(13, 9, 5, .9);
 }
 .jr-ch__ctas { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: calc(1.05rem * var(--jr-k-gap)) }
-.jr-ch__records {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); gap: calc(8px * var(--jr-k-gap)) 24px;
-  margin: calc(.72rem * var(--jr-k-gap)) 0 0; padding: calc(9px * var(--jr-k-gap)) 0 0; list-style: none;
-  border-top: 1px solid rgb(var(--accent-rgb) / .38);
-}
-.jr-rec {
-  font-size: calc(var(--fs-body) * .88 * var(--jr-k-body)); line-height: calc(1.38 + .1 * var(--jr-fit));
-  text-shadow: var(--jr-shadow);
-  /* a readable measure (≤ ~60 characters a line) even when one record has the whole column (1920 px). DM Sans's "0"
-     is wide (1ch ≈ .68em), so 42ch ≈ 29em ≈ 60 characters of this text. */
-  max-width: 42ch; text-wrap: pretty;
-}
-/* 'is-lean': the records would only fit with the era title below FIT_REC of the design scale (short laptop viewports),
-   so they leave the stage visually (all five facts are listed again in the Record section) and stay in the
-   accessibility tree. */
-.jr-chapters.is-lean .jr-ch__records {
-  position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-}
-/* digits, ranges and "87.58 m": never uppercased (the unit is a lower-case m everywhere else on the page) */
-.jr-rec__num {
-  margin-right: .7em; font-family: var(--f-mono); font-weight: 500; font-size: var(--fs-mono);
-  letter-spacing: .08em; text-transform: none; color: var(--accent); white-space: nowrap;
-}
-.jr-rec__text { color: color-mix(in oklab, var(--paper) 74%, var(--ink)) }
 
 /* Buttons: Barlow Condensed 700 caps, ≥ 44 px (§2.2). Only the active chapter's are interactive. */
 .jr-btn {
@@ -340,25 +263,17 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 .jr-stop:focus-visible { outline-offset: -4px; border-radius: 50% }
 
 /* ---- Short viewports (landscape phones, short windows, 200% zoom): ≤ 560 px tall ---------------------------------- */
-/* The copy keeps the eyebrow, title, subtitle, line and CTAs; the sports chips and the records leave the stage visually
-   (all five facts are listed again in the Record section) and stay in the accessibility tree. CTAs are 40 px tall (well
-   over the 24 px target minimum) and share one row where it fits (844×390); a narrower landscape phone wraps them rather
-   than clipping one in the scroll box. The rail drops its glyph. */
 @media (max-height: 560px) {
   .stage__sticky {
     --jr-copy-w: max(calc((100% - 2 * var(--margin) - 11 * var(--gutter)) * 5 / 12 + 4 * var(--gutter)),
       calc(64% - var(--chapter-h) * .425 - var(--margin) - 32px)); /* = stage.css .slot--copy */
   }
   /* a tighter rhythm: the display type is already at the fit floor here, so the gaps and the body give a little */
-  .jr-ch__eyebrow { margin-bottom: .3rem }
-  .jr-ch__row { margin-top: .1rem }
+  .jr-ch__sub { margin-top: .1rem }
   .jr-ch__line {
     max-width: none; margin-top: .45rem; font-size: min(calc(var(--fs-body) * .92), .89rem); line-height: 1.45;
   }
   .jr-ch__ctas { margin-top: .6rem; gap: 8px }
-  .jr-chips, .jr-ch__records {
-    position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-  }
   .jr-btn { min-height: 40px; padding: 0 .8em; font-size: min(var(--fs-btn), .875rem) }
   .jr-rail__glyph { display: none }
   .jr-count { margin: 2px -8px 8px }
@@ -382,47 +297,39 @@ html.jr-grabbing { -webkit-user-select: none; user-select: none }
 .jr-chapters.is-scroll .jr-ch:not(.is-active) { max-height: 100%; overflow: hidden }
 .jr-chapters.is-scroll::-webkit-scrollbar { display: none }
 
-/* ---- Phone (inverted stack: editorial copy in upper dark sky, athletes grounded in lower 50%) ---------------- */
+@media (max-height: 480px) and (orientation: landscape) {
+  .stage__sticky { --jr-hint-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) }
+  .jr-cover { width: min(540px, calc(100% - 2 * var(--margin))); gap: 10px }
+  .jr-cover__acts { margin-top: 12px }
+}
+
+/* ---- Portrait phone ------------------------------------------------------------------------------------------ */
 @media (max-width: 767px) and (orientation: portrait) {
   .stage__sticky {
     --jr-copy-w: calc(100% - 2 * var(--margin));
     --jr-slot-top: calc(var(--header) + env(safe-area-inset-top, 0px) + 12px);
     --jr-copy-top: calc(var(--header) + env(safe-area-inset-top, 0px) + 54px);
+    --jr-hint-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
   .jr-cover {
-    top: calc(var(--header) + env(safe-area-inset-top, 0px) + 18px);
-    bottom: auto; translate: 0 0;
-    width: calc(100% - 2 * var(--margin)); max-width: calc(100% - 2 * var(--margin));
-    justify-content: flex-start; gap: 10px;
+    width: calc(100% - 2 * var(--margin)); gap: 10px;
   }
-  .jr-cover__logo { --ulogo-w: clamp(210px, 58vw, 270px); align-self: flex-start; align-items: flex-start; margin: 0 }
+  .jr-cover__logo-slot { --cover-logo-width: min(280px, 74vw, 34svh) }
   .jr-cover__mid { width: 100%; align-items: flex-start; gap: 0 }
   .jr-cover__eyebrow { font-size: clamp(.66rem, 2.7vw, .76rem); letter-spacing: .11em }
   .jr-cover__acts { margin-top: 12px; gap: 8px }
   .jr-cover__acts .jr-btn, .jr-btn { min-height: 40px; padding: 0 14px; font-size: .8rem }
-  .jr-hint--hero { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); text-shadow: 0 1px 10px rgb(11 9 8 / .9) }
+  .jr-hint--hero { text-shadow: 0 1px 10px rgb(11 9 8 / .9) }
   .jr-hint { margin-top: .45rem }
-  .jr-ch__eyebrow { margin-bottom: calc(.18rem * var(--jr-k-gap)); font-size: clamp(.68rem, 2.8vw, .76rem) }
-  .jr-ch[data-era="aadi"] .chapter-title,
-  .jr-ch[data-era="virasat"] .chapter-title,
-  .jr-ch[data-era="udaan"] .chapter-title,
-  .jr-ch[data-era="vijay"] .chapter-title {
+  .jr-ch__title {
     font-size: calc(clamp(2.8rem, 11.5vw, 4rem) * var(--jr-fit)); line-height: .9;
   }
-  .jr-ch__sub, .jr-ch[data-era="aadi"] .jr-ch__sub { font-size: calc(clamp(1.2rem, 4.6vw, 1.65rem) * var(--jr-k-sub)) }
-  .jr-ch__row { display: block; margin-top: .08rem }
-  .jr-chips { margin-top: calc(.28rem * var(--jr-k-gap)); font-size: clamp(.66rem, 2.6vw, .74rem) }
-  .jr-ch__line, .chapter-desc {
+  .jr-ch__sub { margin-top: .08rem; font-size: calc(clamp(1.2rem, 4.6vw, 1.65rem) * var(--jr-k-sub)) }
+  .jr-ch__line {
     margin-top: calc(.38rem * var(--jr-k-gap)); max-width: none;
     font-size: clamp(.86rem, 3.5vw, .95rem); line-height: 1.42;
   }
   .jr-ch__ctas { margin-top: calc(.52rem * var(--jr-k-gap)); gap: 8px }
-  /* Hide records visually on portrait phone (also listed in On the record) so upper copy never crowds grounded athletes */
-  .jr-ch__records {
-    position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0;
-    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-  }
-
   .jr-rail {
     left: var(--margin); right: var(--margin); top: var(--jr-slot-top); width: auto; height: 38px;
     flex-direction: row; align-items: center;

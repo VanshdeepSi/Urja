@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://urja.athrv.dev/</loc></url>
-  <url><loc>https://urja.athrv.dev/events</loc></url>
+  <url><loc>https://urja.athrv.dev/live</loc></url>
+  <url><loc>https://urja.athrv.dev/sports</loc></url>
   <url><loc>https://urja.athrv.dev/schedule</loc></url>
   <url><loc>https://urja.athrv.dev/map</loc></url>
   <url><loc>https://urja.athrv.dev/gallery</loc></url>
   <url><loc>https://urja.athrv.dev/faq</loc></url>
   <url><loc>https://urja.athrv.dev/contact</loc></url>
-  <url><loc>https://urja.athrv.dev/register</loc></url>
+  <url><loc>https://urja.athrv.dev/login</loc></url>
   <url><loc>https://urja.athrv.dev/privacy</loc></url>
 </urlset>

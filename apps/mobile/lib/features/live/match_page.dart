@@ -14,7 +14,6 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show DeviceGestureSettings;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../app/routes.dart';
 import '../../core/format.dart';
 import '../../core/haptics.dart';
@@ -35,6 +34,7 @@ import '../../ui/toast.dart';
 import '../predict/pick_panel.dart';
 import 'channel_bar.dart';
 import 'live_card.dart';
+import 'match_stream.dart';
 import 'timeline.dart';
 
 class MatchPage extends StatefulWidget {
@@ -237,7 +237,7 @@ class _Frame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = fixture;
-    final stream = f.streamUrl;
+    final stream = matchStreamUri(f.streamUrl);
     return SizedBox(
       height: height,
       child: Stack(fit: StackFit.expand, children: [
@@ -267,11 +267,11 @@ class _Frame extends StatelessWidget {
           ),
         ),
         if (f.isLive) Positioned(left: 0, right: 0, bottom: 0, height: 3, child: ColoredBox(color: C.rose)),
-        if (stream != null && stream.isNotEmpty)
+        if (stream != null)
           Center(
             child: Padding(
               padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top * .6),
-              child: _StreamButton(url: stream),
+              child: _StreamButton(uri: stream),
             ),
           ),
       ]),
@@ -280,25 +280,12 @@ class _Frame extends StatelessWidget {
 }
 
 class _StreamButton extends StatelessWidget {
-  const _StreamButton({required this.url});
-  final String url;
-
-  Future<void> _open() async {
-    final uri = Uri.tryParse(url);
-    var ok = false;
-    if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
-      try {
-        ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } catch (_) {
-        ok = false;
-      }
-    }
-    if (!ok) Toast.show("Couldn't open the stream.", icon: Icons.error_outline_rounded, iconColor: C.clay);
-  }
+  const _StreamButton({required this.uri});
+  final Uri uri;
 
   @override
   Widget build(BuildContext context) => Pressable(
-        onTap: _open,
+        onTap: () => openMatchStream(uri),
         haptic: PressHaptic.light,
         semanticLabel: 'Watch stream',
         semanticHint: 'Opens in another app',

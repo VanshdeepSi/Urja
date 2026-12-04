@@ -63,7 +63,7 @@ export default function Faq() {
   return (
     <>
       <PageHero eyebrow="URJA 2027 · FAQs" title={['Questions,', 'answered']} photos={[17, 12]}
-        lede={<>Everything we can tell you about URJA 2027 so far. Dates, fees and registration details are <em className="fq-em">to be announced</em>; anything not here, ask us.</>} />
+        lede={<>Everything we can tell you about URJA 2027 so far. Dates, fees and participation details are <em className="fq-em">to be announced</em>; anything not here, ask us.</>} />
 
       <section className="sect fq" aria-labelledby={`${uid}-h`}>
         <div className="wrap fq__grid">

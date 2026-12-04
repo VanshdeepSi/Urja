@@ -77,20 +77,16 @@ void main() {
     await _tearDown(tester, store);
   });
 
-  testWidgets('leaderboard: Fans, Colleges and Standings switch in place and each loads its own board', (tester) async {
+  testWidgets('leaderboard: only the fan rankings are shown', (tester) async {
     final api = FakeApi();
     final store = await _launch(tester, api);
     Routes.openLeaderboard();
     await _pumpFor(tester, const Duration(seconds: 2));
     expect(api.calls, contains('leaderboard'));
-    await tester.tap(find.text('Colleges'));
-    await _pumpFor(tester, const Duration(seconds: 2));
-    expect(api.calls, contains('colleges'));
-    expect(find.textContaining('No college is on the board yet'), findsOneWidget);
-    await tester.tap(find.text('Standings'));
-    await _pumpFor(tester, const Duration(seconds: 2));
-    expect(api.calls, contains('standings'));
-    expect(find.textContaining('Standings fill in'), findsOneWidget);
+    expect(find.text('Colleges'), findsNothing);
+    expect(find.text('Standings'), findsNothing);
+    expect(api.calls, isNot(contains('colleges')));
+    expect(api.calls, isNot(contains('standings')));
     expect(find.text('Leaderboard'), findsOneWidget);
     await _tearDown(tester, store);
   });

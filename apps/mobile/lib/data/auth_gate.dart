@@ -2,7 +2,7 @@
 // SignInSheet(reason). On success: me is refreshed, the sheet closes, then the action runs in place with its normal
 // confirmation. On cancel: the slot clears and the caller reverts its pending UI (no shake).
 //
-//   final ran = await AuthGate.require(context, reason: 'Sign in to lock in Falcons', action: () async => picks.pick(id, Side.home));
+//   final ran = await AuthGate.require(context, reason: 'Log in to lock in Falcons', action: () async => picks.pick(id, Side.home));
 //   if (!ran) picks.clearPending(id);
 import 'package:material_ui/material_ui.dart';
 import '../app/routes.dart';

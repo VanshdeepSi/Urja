@@ -1,7 +1,7 @@
 // Home-page campus section: the sports, where they are played, and their Mid Match Madness challenges (data in site/data.ts).
-import { useMemo, useState } from 'react'
-import { SPORTS, photo, type Sport } from '../site/data'
 import { handleRouteClick } from '../chrome/routeTransition'
+import { useMemo, useState } from 'react'
+import { SPORTS, photo, SPORTS_PAGE, sportHref, type Sport } from '../site/data'
 import { SectionHead } from './Record'
 import { CampusBlueprint, CAMPUS_VENUES, venueForSport, type VenueId } from './CampusBlueprint'
 
@@ -9,7 +9,7 @@ type ArenaFilter = 'all' | 'outdoor' | 'indoor' | 'madness'
 const MADNESS_COUNT = SPORTS.reduce((n, s) => n + s.madness.length, 0)
 
 const OUTDOOR_IDS = new Set(['athletics', 'cricket', 'basketball', 'football', 'volleyball', 'tennis'])
-const INDOOR_IDS = new Set(['shooting', 'badminton', 'table-tennis'])
+const INDOOR_IDS = new Set(['shooting', 'badminton', 'table-tennis', 'chess', 'powerlifting'])
 
 function CourtBlueprint({ id }: { id: string }) {
   if (id === 'tennis') {
@@ -50,7 +50,7 @@ function CourtBlueprint({ id }: { id: string }) {
 
 export function CampusArena() {
   const [filter, setFilter] = useState<ArenaFilter>('all')
-  const [selectedId, setSelectedId] = useState<string>(SPORTS[1].id)
+  const [selectedId, setSelectedId] = useState<string>('cricket')
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [hoveredVenue, setHoveredVenue] = useState<VenueId | null>(null)
 
@@ -155,7 +155,7 @@ export function CampusArena() {
                       <span className="arena__tab-name">{s.name}</span>
                       <span className="arena__tab-venue">{s.venue}</span>
                     </span>
-                    <span className="arena__tab-time">{s.time}</span>
+                    <span className="arena__tab-time">{s.time ?? 'TBA'}</span>
                   </button>
                 )
               })}
@@ -177,7 +177,7 @@ export function CampusArena() {
                 />
               ) : (
                 <div className="arena__blueprint">
-                  <CourtBlueprint id={active.id} />
+                  {active.id !== 'powerlifting' && <CourtBlueprint id={active.id} />}
                   <span className="arena__bp-tag">{active.venue}</span>
                 </div>
               )}
@@ -206,12 +206,12 @@ export function CampusArena() {
               )}
 
               <div className="arena__actions">
-                <a className="btn btn--accent" href={`/register?sport=${encodeURIComponent(active.id)}`} onClick={handleRouteClick(`/register?sport=${encodeURIComponent(active.id)}`)}>
-                  <span className="roll-lbl"><span>Register {active.name}</span><span aria-hidden="true">Register {active.name}</span></span>
+                <a className="btn btn--accent" href={sportHref(active.id)} onClick={handleRouteClick(sportHref(active.id))}>
+                  <span className="roll-lbl"><span>{active.name} details</span><span aria-hidden="true">{active.name} details</span></span>
                   <span className="btn__arrow" aria-hidden="true">→</span>
                 </a>
-                <a className="btn btn--ghost" href="/events" onClick={handleRouteClick('/events')}>
-                  All events &amp; schedule
+                <a className="btn btn--ghost" href={SPORTS_PAGE.href} onClick={handleRouteClick(SPORTS_PAGE.href)}>
+                  All sports
                 </a>
               </div>
             </div>

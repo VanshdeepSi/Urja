@@ -136,20 +136,19 @@ void main() {
       await tester.runAsync(() async => store = await signedIn(tester, api));
       final picks = store.picks;
       picks.pick('open-1', Side.home);
-      picks.setMargin('open-1', '2');
       picks.pick('open-1', Side.away);
       await tester.pump();
       expect(api.calls.where((c) => c.startsWith('put:')).length, 1, reason: 'one request in flight');
-      expect(picks.stateOf('open-1').desired, const Pick(Side.away, '2'), reason: 'the UI shows desired');
+      expect(picks.stateOf('open-1').desired, const Pick(Side.away), reason: 'the UI shows desired');
       api.held.removeAt(0).complete();
       await tester.pump();
       await tester.pump();
-      expect(api.calls.where((c) => c.startsWith('put:')).toList(), ['put:open-1:home:null', 'put:open-1:away:2']);
+      expect(api.calls.where((c) => c.startsWith('put:')).toList(), ['put:open-1:home:null', 'put:open-1:away:null']);
       api.held.removeAt(0).complete();
       await tester.pump();
       await tester.pump();
       final s = picks.stateOf('open-1');
-      expect(s.confirmed, const Pick(Side.away, '2'));
+      expect(s.confirmed, const Pick(Side.away));
       expect(s.phase, PickPhase.saved);
       expect(api.serverPicks.single.winner, Side.away);
       await tester.pump(const Duration(seconds: 6));
@@ -426,9 +425,9 @@ void main() {
       var ran = 0;
 
       // cancel: the sheet closes without signing in
-      final cancelled = AuthGate.require(ctx, reason: 'Sign in to lock in Falcons', action: () async => ran++);
+      final cancelled = AuthGate.require(ctx, reason: 'Log in to lock in Falcons', action: () async => ran++);
       await pumpFor(tester, const Duration(milliseconds: 800));
-      expect(find.text('Sign in to lock in Falcons'), findsOneWidget);
+      expect(find.text('Log in to lock in Falcons'), findsOneWidget);
       expect(AuthGate.hasPending, isTrue);
       rootNavigatorKey.currentState!.pop();
       await pumpFor(tester, const Duration(milliseconds: 800));
@@ -437,7 +436,7 @@ void main() {
       expect(AuthGate.hasPending, isFalse);
 
       // success: sign in, close the sheet with true → the action runs in place
-      final ok = AuthGate.require(ctx, reason: 'Sign in to show your pass', action: () async => ran++);
+      final ok = AuthGate.require(ctx, reason: 'Log in to show your pass', action: () async => ran++);
       await pumpFor(tester, const Duration(milliseconds: 800));
       final signing = store.signInDev('dev@thapar.edu');
       await pumpFor(tester, const Duration(milliseconds: 300));
@@ -474,9 +473,11 @@ void main() {
         expect(store.dock.tab.value, tab);
       }
 
-      // Live has 30 fixtures: scroll down 400 → compact; 20 up → restored
+      // The 30 upcoming fixtures are under Schedule. Scroll down to compact, then up to restore.
       await tester.tapAt(const Offset(151, 766));
       await pumpFor(tester, const Duration(milliseconds: 600));
+      await tester.tap(find.text('Schedule'));
+      await pumpFor(tester, const Duration(milliseconds: 300));
       await tester.dragFrom(const Offset(195, 600), const Offset(0, -400));
       await pumpFor(tester, const Duration(milliseconds: 800));
       expect(store.dock.compact.value, isTrue);

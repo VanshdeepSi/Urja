@@ -1,5 +1,5 @@
 // Predict (indigo), APP_DESIGN.md §6.5.
-//   1. "Predict" with the gold points Odometer (tap: PointsHistorySheet). Signed out: "Sign in".
+//   1. "Predict" with the gold points Odometer (tap: PointsHistorySheet). Signed out: "Log in".
 //   2. The rules line with "How scoring works" (RulesSheet).
 //   3. Just scored: picks scored since the last visit. Each "+N" stamp lands on `pop`, 700 ms apart, and the header
 //      counter rolls up as it lands. (Read store.unseenScored first, then store.markPointsSeen.)
@@ -659,14 +659,14 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
           const SkeletonBlock(width: 72, height: 28)
         else
           Pressable(
-            onTap: () => Routes.openSignIn(reason: 'Sign in to keep your calls and points'),
-            semanticLabel: 'Sign in',
+            onTap: () => Routes.openSignIn(reason: 'Log in to keep your calls and points'),
+            semanticLabel: 'Log in',
             excludeSemantics: true,
             child: Container(
               height: 48,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.center,
-              child: Text('Sign in', style: T.label.copyWith(color: C.indigo, fontSize: 15)),
+              child: Text('Log in', style: T.label.copyWith(color: C.indigo, fontSize: 15)),
             ),
           ),
       ]),
@@ -678,13 +678,13 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
         child: Pressable(
           onTap: Routes.openRules,
           scale: .99,
-          semanticLabel: 'Winner 10 points, exact margin 15 more, picks lock at kick-off. How scoring works',
+          semanticLabel: 'Winner 10 points, picks lock at kick-off. How scoring works',
           excludeSemantics: true,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: 'Winner +10 · Exact margin +15 · Picks lock at kick-off.  ', style: T.bodyS.copyWith(color: C.muted)),
+                TextSpan(text: 'Winner +10 · Picks lock at kick-off.  ', style: T.bodyS.copyWith(color: C.muted)),
                 TextSpan(text: 'How scoring works', style: T.bodyS.copyWith(color: C.indigo)),
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
@@ -727,7 +727,7 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
   }
   Offset? _downAt;
   /// The reveal waits for a pause in tapping: a scroll animation ignores pointers, so it must never run between a
-  /// team tap and the margin tap that quickly follows it.
+  /// two quick team taps.
   Timer? _revealTimer;
   /// The reveal glide: driven by jumpTo from this controller rather than animateTo, so the content never stops taking
   /// taps while it moves, and any touch stops it dead (the chip under the finger stays where it was aimed).
@@ -741,7 +741,7 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
     sc.jumpTo(_glideFrom + (_glideTo - _glideFrom) * t);
   }
 
-  /// After a tap on a card (a half or a margin), glide the page so the whole card, footer included ("Saved", "Undo"),
+  /// After a tap on a team, glide the page so the whole card, footer included ("Saved", "Undo"),
   /// sits clear of the dock: the confirmation never lands under it.
   Future<void> _revealPager() async {
     if (!mounted) return;
@@ -865,7 +865,7 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
       sub = 'Calls that come good put you on it';
     } else {
       title = 'Leaderboard';
-      sub = b == null || b.total == 0 ? 'See who is calling it best' : '${b.total} fans on the board · sign in to join';
+      sub = b == null || b.total == 0 ? 'See who is calling it best' : '${b.total} fans on the board · log in to join';
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Sp.gutter),

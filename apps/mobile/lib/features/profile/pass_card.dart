@@ -491,7 +491,7 @@ class PassCardState extends State<PassCard> with TickerProviderStateMixin {
 
   void _tap() {
     if (!store.signedIn) {
-      Routes.openPass(); // the gate: "Sign in to show your pass"
+      Routes.openPass(); // the gate: "Log in to show your pass"
       return;
     }
     Haptics.selection();
@@ -552,7 +552,7 @@ class PassCardState extends State<PassCard> with TickerProviderStateMixin {
         final stamps = me?.stamps ?? const <Era>[];
         final front = PassFront(
           name: signedIn ? (user?.name ?? '') : 'Your name',
-          college: signedIn ? user?.college : 'Sign in to get your pass',
+          college: signedIn ? user?.college : 'Log in to get your pass',
           stamps: stamps,
           player: player,
           blank: !signedIn,
@@ -562,7 +562,7 @@ class PassCardState extends State<PassCard> with TickerProviderStateMixin {
         final back = _PassBack(tokens: _tokens!);
         final sem = signedIn
             ? 'Your pass. ${stamps.length} of 4 stamps. '
-            : 'A blank pass. Sign in to get your pass.';
+            : 'A blank pass. Log in to get your pass.';
         final card = AnimatedBuilder(
           animation: Listenable.merge([_flip, _tiltX, _tiltY, _dip]),
           builder: (context, _) {

@@ -1,13 +1,9 @@
-// URJA 2027 · Events. The nine URJA '26 sports as a filterable card grid (FLIP reflow via the Web Animations API),
-// a detail dialog per sport (focus managed, Esc / backdrop / drag-down to close), "A day at URJA" as a scroll-filled
-// timeline, Mid Match Madness flip cards and a closing call to register. All timings are URJA '26 timings.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as RPointerEvent } from 'react'
-import { PageHero } from '../PageHero'
 import { useReveal } from '../useReveal'
-import { ALSO, SPORTS, photo, REGISTER } from '../data'
+import { SPORTS, photo } from '../data'
 import type { Sport } from '../data'
-import './events.css'
+import './sports.css'
 
 type Filter = 'All' | 'Team' | 'Individual'
 const FILTERS: Filter[] = ['All', 'Team', 'Individual']
@@ -109,8 +105,7 @@ function Media({ s, sizes, className = '' }: { s: Sport; sizes: string; classNam
   )
   return (
     <span className={`ev-media ev-art ev-art--${s.id} ${className}`}>
-      <Motif id={s.id} />
-      <span className="ev-art__word" aria-hidden="true">{s.name}</span>
+      {s.id === 'powerlifting' ? <span className="ev-art__barbell" aria-hidden="true" /> : <Motif id={s.id} />}
     </span>
   )
 }
@@ -182,29 +177,18 @@ function useFlip(gridRef: React.RefObject<HTMLUListElement | null>, items: React
   return capture
 }
 
-function SportCard({ s, i, gone, onOpen, setRef }: {
-  s: Sport; i: number; gone: boolean; onOpen: (s: Sport) => void; setRef: (el: HTMLLIElement | null) => void
+function SportCard({ s, gone, onOpen, setRef }: {
+  s: Sport; gone: boolean; onOpen: (s: Sport) => void; setRef: (el: HTMLLIElement | null) => void
 }) {
   return (
     <li ref={setRef} className="ev-card" data-gone={gone ? '' : undefined} aria-hidden={gone || undefined} inert={gone}>
       <button type="button" className="ev-card__btn" aria-haspopup="dialog" onClick={() => onOpen(s)}
-        aria-label={`${s.name}: ${s.kind}, ${s.venue}, URJA ’26 start ${s.time}. Open details`}>
-        <Media s={s} sizes="(max-width: 767px) 92vw, (max-width: 1100px) 46vw, 30vw" className="ev-card__media" />
-        <span className="ev-card__shade" aria-hidden="true" />
-        <span className="ev-card__top" aria-hidden="true">
-          <span className="ev-card__n">{pad(i + 1)}<i>/{pad(SPORTS.length)}</i></span>
-          <span className="tag ev-card__kind">{s.kind}</span>
-        </span>
-        <span className="ev-card__corner" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2.4" /></svg>
-        </span>
-        <span className="ev-card__body" aria-hidden="true">
+        aria-label={`${s.name}, ${s.kind}. Open details`}>
+        <Media s={s} sizes="(max-width: 1100px) 46vw, 30vw" className="ev-card__media" />
+        <span className="ev-card__body">
           <span className="ev-card__name">{s.name}</span>
-          <span className="ev-card__meta">
-            <span className="ev-card__time"><b>{s.time}</b><small>URJA ’26 timing</small></span>
-            <span className="ev-card__venue">{s.venue}</span>
-          </span>
-          {s.madness.length > 0 && <span className="ev-card__mm">+{s.madness.length} Mid Match Madness</span>}
+          <span className="ev-card__kind">{s.kind}</span>
+          <span className="ev-card__arrow" aria-hidden="true">→</span>
         </span>
       </button>
     </li>
@@ -300,7 +284,6 @@ function SportDialog({ sport, list, onNav, onClosed }: {
           <div className="ev-dlg__grab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <span className="ev-dlg__handle" aria-hidden="true" />
             <Media s={s} sizes="(max-width: 767px) 100vw, 50vw" className="ev-dlg__media" />
-            <span className="ev-dlg__count mono" aria-hidden="true">{pad(SPORTS.indexOf(s) + 1)} / {pad(SPORTS.length)}</span>
           </div>
           <div className="ev-dlg__body">
             <div className="ev-dlg__bar">
@@ -313,13 +296,13 @@ function SportDialog({ sport, list, onNav, onClosed }: {
             <h2 id="ev-dlg-title" className="ev-dlg__title">{s.name}</h2>
             <p className="ev-dlg__blurb">{s.blurb}</p>
             <dl className="ev-dlg__facts">
-              <div><dt>Start time</dt><dd>{s.time}<small>URJA ’26 timing · 2027 TBA</small></dd></div>
-              <div><dt>Venue</dt><dd>{s.venue}<small>Thapar Institute campus</small></dd></div>
-              <div><dt>Format</dt><dd>{s.kind}<small>Rules with registration</small></dd></div>
+              <div><dt>Start time</dt><dd>To be announced{s.time && <small>URJA ’26 · {s.time}</small>}</dd></div>
+              <div><dt>Venue</dt><dd>To be announced{s.time && <small>URJA ’26 · {s.venue}</small>}</dd></div>
+              <div><dt>Format</dt><dd>{s.kind}</dd></div>
             </dl>
             {s.madness.length > 0 && (
               <section className="ev-dlg__mm" aria-labelledby="ev-dlg-mm">
-                <h3 id="ev-dlg-mm" className="mono">Mid Match Madness</h3>
+                <h3 id="ev-dlg-mm" className="mono">URJA ’26 Mid Match Madness</h3>
                 <ul>
                   {s.madness.map(m => (
                     <li key={m.name}><b>{m.name}</b><em>{m.tagline}</em></li>
@@ -329,9 +312,6 @@ function SportDialog({ sport, list, onNav, onClosed }: {
               </section>
             )}
             <div className="ev-dlg__actions">
-              <a className="ev-btn ev-btn--accent" href={`${REGISTER.href}?sport=${encodeURIComponent(s.id)}`}>
-                Register for {s.name}<span aria-hidden="true">→</span>
-              </a>
               {list.length > 1 && (
                 <span className="ev-dlg__nav">
                   <button type="button" className="ev-round" onClick={() => go(-1)} aria-label={`Previous sport: ${list[(idx - 1 + list.length) % list.length]?.name}`}>
@@ -353,12 +333,13 @@ function SportDialog({ sport, list, onNav, onClosed }: {
 /* ------------------------------------------------------------------ timeline */
 function DayTimeline() {
   const slots = useMemo(() => {
-    const sorted = [...SPORTS].sort((a, b) => minutes(a.time) - minutes(b.time))
+    const sorted = SPORTS.flatMap(sport => sport.time ? [{ sport, time: sport.time }] : [])
+      .sort((a, b) => minutes(a.time) - minutes(b.time))
     const out: { time: string; m: number; sports: Sport[] }[] = []
-    sorted.forEach(s => {
+    sorted.forEach(({ sport, time }) => {
       const last = out[out.length - 1]
-      if (last && last.time === s.time) last.sports.push(s)
-      else out.push({ time: s.time, m: minutes(s.time), sports: [s] })
+      if (last && last.time === time) last.sports.push(sport)
+      else out.push({ time, m: minutes(time), sports: [sport] })
     })
     return out
   }, [])
@@ -393,11 +374,8 @@ function DayTimeline() {
     <section className="sect tl" id="day" aria-labelledby="tl-h">
       <div className="wrap tl__grid">
         <header className="tl__head">
-          <h2 id="tl-h" className="sect__h">A day at <span className="ev-serif">URJA</span></h2>
-          <p className="sect__p">First whistle at seven, last rally under the hall lights. This is how the day ran at URJA ’26.</p>
-          <p className="tl__note" role="note">
-                        These are <strong>URJA ’26 timings</strong>. The URJA 2027 schedule is to be announced with the dates.
-          </p>
+          <h2 id="tl-h" className="sect__h">URJA ’26 schedule</h2>
+          <p className="sect__p">The 2027 schedule will be published once fixtures are set.</p>
         </header>
         <div className="tl__body">
           <span className="tl__rail" aria-hidden="true"><span className="tl__fill" ref={fill} /></span>
@@ -443,7 +421,7 @@ function Madness() {
           <div>
             <h2 id="mm-h" className="sect__h">Mid Match <span className="ev-serif">Madness</span></h2>
           </div>
-          <p className="sect__p">{MADNESS.length} quick-fire skill challenges, run courtside while the teams catch their breath. No team, no registration: step up and have a go. Tap a card to flip it.</p>
+          <p className="sect__p">Between matches at URJA ’26, spectators could try {MADNESS.length} courtside skill challenges. Tap a card for its sport and venue.</p>
         </div>
         <ul className="mm__grid">
           {MADNESS.map((m, i) => {
@@ -454,7 +432,6 @@ function Madness() {
                 <button type="button" className={'mm__card' + (on ? ' is-flipped' : '')} aria-pressed={on} onClick={() => toggle(k)}>
                   <span className="mm__in">
                     <span className="mm__face mm__front">
-                      <span className="mm__n mono">{pad(i + 1)}</span>
                       <span className="mm__name">{m.name}</span>
                       <span className="mm__tag">{m.tagline}</span>
                       <span className="mm__foot mono">{m.sport.name}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" fill="none" stroke="currentColor" strokeWidth="2" /></svg></span>
@@ -477,10 +454,13 @@ function Madness() {
 }
 
 /* ------------------------------------------------------------------ page */
-export default function Events() {
+export default function Sports() {
   const [filter, setFilter] = useState<Filter>('All')
-  const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
-  const [active, setActive] = useState<Sport | null>(null)
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState<Sport | null>(() => {
+    const sportId = new URLSearchParams(location.search).get('sport')
+    return SPORTS.find(s => s.id === sportId) ?? null
+  })
   const gridRef = useRef<HTMLUListElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const items = useRef(new Map<string, HTMLLIElement>())
@@ -488,8 +468,12 @@ export default function Events() {
   const key = visible.map(s => s.id).join(',')
   const capture = useFlip(gridRef, items, key)
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(f => [f, SPORTS.filter(s => matchesKind(s, f)).length])) as Record<Filter, number>, [])
-  const opener = useRef<string | null>(null)
+  const opener = useRef(active?.id ?? null)
   useReveal([])
+  useEffect(() => {
+    const id = location.hash.slice(1) || (location.pathname.replace(/\/$/, '') === '/schedule' ? 'day' : '')
+    if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
+  }, [])
 
   // When the bar is stuck and the grid top has scrolled away, bring the grid back under the bar so the reflow is seen.
   const toTop = () => {
@@ -513,30 +497,20 @@ export default function Events() {
   const fi = FILTERS.indexOf(filter)
   return (
     <div className="ev">
-      <PageHero eyebrow="URJA 2027 · Events" title={['Nine sports.', 'One arena.']} photos={[10, 16, 22]}
-        lede={<>From the 7 AM track to floodlit football, every game URJA plays on the Thapar campus. Pick a sport, see when it ran at URJA ’26, and get your team ready for <em className="ev-serif">2027</em>.</>}>
-        <div className="ev-hero__row">
-          <dl className="ev-hero__stats">
-            <div><dt>Sports</dt><dd>{pad(SPORTS.length)}</dd></div>
-            <div><dt>Challenges</dt><dd>{pad(MADNESS.length)}</dd></div>
-            <div><dt>First whistle ’26</dt><dd>7:00<small>AM</small></dd></div>
-          </dl>
+      <header className="ev-intro">
+        <div className="wrap ev-intro__in">
+          <div>
+            <h1>Sports</h1>
+            <p>{SPORTS.length} sports at URJA 2027, Thapar Institute, Patiala.</p>
+          </div>
           <nav className="ev-hero__jump" aria-label="On this page">
-            <a href="#sports">Sports</a><a href="#day">Schedule</a><a href="#madness">Madness</a>
+            <a href="#day">URJA ’26 schedule <span aria-hidden="true">↓</span></a>
+            <a href="#madness">Mid Match Madness <span aria-hidden="true">↓</span></a>
           </nav>
         </div>
-      </PageHero>
+      </header>
 
-      <section className="ev-sports" id="sports" aria-labelledby="sports-h">
-        <div className="wrap">
-          <div className="sect__head ev-sports__head">
-            <div>
-              <h2 id="sports-h" className="sect__h">Pick your <span className="ev-serif">game</span></h2>
-            </div>
-            <p className="sect__p">The nine sports of URJA ’26. The URJA 2027 line-up is confirmed with the schedule; open any card for details and registration.</p>
-          </div>
-        </div>
-
+      <section className="ev-sports" id="sports" aria-label="Sports lineup">
         <div className="ev-bar" role="search" ref={barRef}>
           <div className="wrap ev-bar__in">
             <div className="ev-seg" role="group" aria-label="Filter by format" style={v({ '--i': fi })}>
@@ -566,8 +540,8 @@ export default function Events() {
 
         <div className="wrap">
           <ul className="ev-grid" ref={gridRef}>
-            {SPORTS.map((s, i) => (
-              <SportCard key={s.id} s={s} i={i} gone={!visible.includes(s)} onOpen={open}
+            {SPORTS.map(s => (
+              <SportCard key={s.id} s={s} gone={!visible.includes(s)} onOpen={open}
                 setRef={el => { if (el) items.current.set(s.id, el); else items.current.delete(s.id) }} />
             ))}
           </ul>
@@ -577,37 +551,11 @@ export default function Events() {
               <button type="button" className="ev-btn ev-btn--ghost" onClick={reset}>Show all sports</button>
             </div>
           )}
-
-          <div className="ev-also reveal">
-            <ul>
-              {ALSO.map(a => (
-                <li key={a.id} className="ev-also__item">
-                  <img src={photo(a.photo, 'sm')} width={112} height={112} alt="" loading="lazy" decoding="async" />
-                  <span><b>{a.name}</b><em>{a.blurb}</em></span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       </section>
 
       <DayTimeline />
       <Madness />
-
-      <section className="ev-cta" aria-labelledby="cta-h">
-        <div className="ev-cta__media" aria-hidden="true">
-          <img src={photo(1)} width={1600} height={1067} alt="" loading="lazy" decoding="async" />
-          <img src={photo(12)} width={1600} height={1067} alt="" loading="lazy" decoding="async" />
-        </div>
-        <div className="wrap ev-cta__in reveal">
-          <h2 id="cta-h" className="ev-cta__h">Your game.<br />Your <span className="ev-serif">arena.</span></h2>
-          <p className="sect__p">Registration opens when the 2027 dates are announced. Leave your details now and we will tell you the moment it does.</p>
-          <div className="ev-cta__actions">
-            <a className="ev-btn ev-btn--accent ev-btn--lg" href={REGISTER.href}>Register for URJA 2027<span aria-hidden="true">→</span></a>
-            <a className="ev-btn ev-btn--ghost" href="/faq">Read the FAQs</a>
-          </div>
-        </div>
-      </section>
 
       <SportDialog sport={active} list={visible.length ? visible : [...SPORTS]} onNav={nav} onClosed={closed} />
     </div>

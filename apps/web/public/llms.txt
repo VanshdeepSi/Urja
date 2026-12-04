@@ -4,13 +4,14 @@
 
 ## Canonical Routes
 - `/` — Interactive 3D lenticular stage (AADI, VIRASAT, UDAAN, VIJAY), Live Match Desk, Predictions, Fest Pass, On the Record, and Relive URJA '26
-- `/events` — Nine sports (Athletics, Cricket, Basketball, Football, Volleyball, Tennis, Shooting, Badminton, Table Tennis), Mid Match Madness challenges, and campus day schedule
-- `/schedule` — Campus schedule & day timeline
+- `/live` — Match streams, live scorecards, fixtures, and results
+- `/sports` — The 11 sports at URJA 2027 (Cricket, Badminton, Volleyball, Football, Athletics, Basketball, Shooting, Powerlifting, Table Tennis, Chess, Tennis)
+- `/schedule` — URJA ’26 schedule archive
 - `/map` — Campus map of the sports venues
 - `/gallery` — URJA '26 photo archive & interactive lightbox
 - `/faq` — Frequently asked questions
 - `/contact` — Thapar Institute campus venue & contact form
-- `/register` — Interest registration & digital pass
+- `/login` — Log in to URJA with Google
 - `/privacy` — Privacy notice
 
 ## Verified Notes

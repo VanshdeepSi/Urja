@@ -21,11 +21,8 @@ import '../features/predict/rules_sheet.dart';
 import '../features/profile/contact_sheet.dart';
 import '../features/profile/pass_page.dart';
 import '../features/profile/points_history_sheet.dart';
-import '../features/profile/register_sheet.dart';
-import '../features/profile/registration_sheet.dart';
 import '../features/profile/settings_sheet.dart';
 import '../features/profile/shop_page.dart';
-import '../features/profile/sport_picker_sheet.dart';
 import '../features/profile/sport_sheet.dart';
 import '../ui/handoff_scroll.dart';
 import '../ui/pressable.dart';
@@ -51,16 +48,7 @@ abstract final class Routes {
       push(MatchPage(fixtureId: fixtureId, channel: channel), name: 'match:$fixtureId', dismissible: true);
   static Future<void> openPick(String fixtureId) => sheet(PickSheet(fixtureId: fixtureId), detents: const [.6], name: 'pick:$fixtureId');
   static Future<void> openSport(String sportId) => sheet(SportSheet(sportId: sportId), name: 'sport:$sportId');
-  static Future<void> openSportPicker() => sheet(const SportPickerSheet(), name: 'sport-picker');
-
-  /// Register for a sport (signed out: the gate first, "Sign in to register for Chess").
-  static Future<void> openRegister(String sportId) async {
-    final name = store.sport(sportId)?.name ?? 'this sport';
-    await AuthGate.require(rootNavigatorKey.currentContext!, reason: 'Sign in to register for $name', action: () => sheet(RegisterSheet(sportId: sportId), name: 'register:$sportId'));
-  }
-
-  static Future<void> openRegistration(String registrationId) => sheet(RegistrationSheet(registrationId: registrationId), detents: const [.6], name: 'registration');
-  static Future<void> openLeaderboard([String? view]) => push(LeaderboardPage(initialView: view), name: 'leaderboard');
+  static Future<void> openLeaderboard() => push(const LeaderboardPage(), name: 'leaderboard');
   static Future<void> openShop() => push(const ShopPage(), name: 'shop');
   static Future<void> openRules() => sheet(const RulesSheet(), detents: const [.6], name: 'rules');
   static Future<void> openPointsHistory() => sheet(const PointsHistorySheet(), name: 'points');
@@ -68,9 +56,9 @@ abstract final class Routes {
   static Future<void> openContact() => sheet(const ContactSheet(), detents: const [.92], name: 'contact');
   static Future<void> openPhoto(int index) => push(PhotoViewer(index: index), name: 'photo:$index', dismissible: true);
 
-  /// The pass (signed out: the gate with "Sign in to show your pass").
+  /// The pass (signed out: the gate with "Log in to show your pass").
   static Future<void> openPass() async {
-    await AuthGate.require(rootNavigatorKey.currentContext!, reason: 'Sign in to show your pass', action: () => push(const PassPage(), name: 'pass', dismissible: true));
+    await AuthGate.require(rootNavigatorKey.currentContext!, reason: 'Log in to show your pass', action: () => push(const PassPage(), name: 'pass', dismissible: true));
   }
 
   /// The sign-in sheet. Resolves true when the user signed in.
@@ -105,12 +93,10 @@ abstract final class Routes {
         openPick(arg);
       case 'sport':
         openSport(arg);
-      case 'register':
-        openRegister(arg);
       case 'pass':
         openPass();
       case 'leaderboard':
-        openLeaderboard(arg.isEmpty ? null : arg);
+        openLeaderboard();
       case 'shop':
         openShop();
       case 'points':
@@ -118,6 +104,7 @@ abstract final class Routes {
       case 'settings':
         openSettings();
       case 'signin':
+      case 'login':
         openSignIn();
       case 'rules':
         openRules();

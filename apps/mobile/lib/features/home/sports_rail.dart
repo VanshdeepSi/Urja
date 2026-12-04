@@ -1,5 +1,5 @@
 // Sports, APP_DESIGN.md §6.2.5: one tile per sport (124×168): the photo or typographic cover, the name in displayS,
-// an era band cycling clay → indigo → blue → gold, and a quiet line ("3 fixtures", or "Registered" in gold).
+// an era band cycling clay → indigo → blue → gold, and a quiet line with the fixture count or venue.
 // The tiles tilt in Y with scroll velocity (at most 6°) and spring back flat on `snap`. Tap opens the SportSheet.
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
@@ -127,12 +127,10 @@ class _SportTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([store.me, store.fixtures]),
+      listenable: store.fixtures,
       builder: (context, _) {
-        final reg = store.me.value?.registrationFor(sport.id);
-        final registered = reg != null && reg.active;
         final count = store.fixtures.value.where((f) => f.sportId == sport.id && !f.isCancelled && !f.isFinal).length;
-        final line = registered ? 'Registered' : count > 0 ? (count == 1 ? '1 fixture' : '$count fixtures') : sport.venue;
+        final line = count > 0 ? (count == 1 ? '1 fixture' : '$count fixtures') : sport.venue;
         return Pressable(
           onTap: () => Routes.openSport(sport.id),
           semanticLabel: '${sport.name}. $line',
@@ -153,13 +151,7 @@ class _SportTile extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     FixedText(sport.name, style: TD.displayS, maxLines: 2, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 3),
-                    Row(children: [
-                      if (registered) ...[Icon(Icons.check_circle_rounded, size: 14, color: C.gold), const SizedBox(width: 4)],
-                      Flexible(
-                        child: Text(line, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: TD.caption.copyWith(color: registered ? D.gold : D.paper.withValues(alpha: .74))),
-                      ),
-                    ]),
+                    Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: TD.caption.copyWith(color: D.paper.withValues(alpha: .74))),
                   ]),
                 ),
               ]),

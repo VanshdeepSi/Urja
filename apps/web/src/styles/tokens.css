@@ -40,6 +40,7 @@
 
   /* Layout & Layering */
   --margin: 72px; --gutter: 24px; --cols: 12; --header: 72px; --u: 900px; --vhpx: 900px;
+  --header-logo-width: 132px;
   --z-gl: 0; --z-hit: 1; --z-copy: 20; --z-labels: 25; --z-header: 50; --z-overlay: 80; --z-preloader: 100;
   --ring: 2px solid var(--accent);
 
@@ -51,7 +52,7 @@
   --chapter-h: min(60svh, 47vw, calc(100svh - var(--header) - env(safe-area-inset-top, 0px) - 28px));
 }
 @media (min-width: 768px) and (max-width: 1023px) { :root { --margin: 36px; --gutter: 18px } }
-@media (max-width: 767px) { :root { --margin: 20px; --gutter: 12px; --cols: 4; --header: 56px } }
+@media (max-width: 767px) { :root { --margin: 20px; --gutter: 12px; --cols: 4; --header: 56px; --header-logo-width: 100px } }
 
 .stage__sticky, .hdr, .gl {
   --ink: rgb(var(--ink-rgb)); --paper: rgb(var(--paper-rgb)); --accent: rgb(var(--accent-rgb));

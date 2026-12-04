@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:urja/app/app.dart';
 import 'package:urja/app/boot.dart';
 import 'package:urja/app/qa.dart';
+import 'package:urja/app/routes.dart';
 import 'package:urja/core/keys.dart';
 import 'package:urja/core/tokens.dart';
 import 'package:urja/data/api.dart';
@@ -49,7 +50,7 @@ class ScoredApi extends FakeApi {
   @override
   Future<Me> me() async {
     final m = await super.me();
-    return Me(user: m.user, points: 25, stamps: const [], registrations: const [], predictions: serverPicks);
+    return Me(user: m.user, points: 25, stamps: const [], predictions: serverPicks);
   }
 }
 
@@ -118,14 +119,14 @@ void main() {
     expect(standingWords(Standing.awaiting).$1, 'Awaiting kick-off');
   });
 
-  testWidgets('signed out: a half tap goes pending and the gate reads "Sign in to lock in Falcons"; cancel clears it', (tester) async {
+  testWidgets('signed out: a half tap goes pending and the gate reads "Log in to lock in Falcons"; cancel clears it', (tester) async {
     final api = FakeApi();
     final store = await launch(tester, api);
     await pumpFor(tester, const Duration(seconds: 2));
     expect(inCard(find.text('Falcons')), findsWidgets);
     await tester.tap(inCard(find.text('Falcons')).first);
     await pumpFor(tester, const Duration(milliseconds: 800));
-    expect(find.text('Sign in to lock in Falcons'), findsOneWidget);
+    expect(find.text('Log in to lock in Falcons'), findsOneWidget);
     expect(store.picks.stateOf('open-1').pendingSide, Side.home);
     expect(api.calls.where((c) => c.startsWith('put:')), isEmpty, reason: 'nothing is sent before sign-in');
     rootNavigatorKey.currentState!.pop();
@@ -140,7 +141,7 @@ void main() {
     await pumpFor(tester, const Duration(seconds: 2));
     await tester.tap(inCard(find.text('Titans')).first);
     await pumpFor(tester, const Duration(milliseconds: 800));
-    expect(find.text('Sign in to lock in Titans'), findsOneWidget);
+    expect(find.text('Log in to lock in Titans'), findsOneWidget);
     final signing = store.signInDev('dev@thapar.edu');
     await pumpFor(tester, const Duration(milliseconds: 300));
     await signing;
@@ -151,7 +152,7 @@ void main() {
     await tearDownApp(tester, store);
   });
 
-  testWidgets('Undo after a first pick sends a DELETE; margins toggle; one request in flight', (tester) async {
+  testWidgets('winner-only picks can be changed and undone with one request in flight', (tester) async {
     final api = FakeApi();
     final store = await launch(tester, api);
     await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
@@ -167,32 +168,36 @@ void main() {
     expect(store.picks.stateOf('open-1').desired, isNull);
     expect(inCard(find.textContaining('Undone')), findsOneWidget);
 
-    // a margin needs a side first: nothing is sent, the slip says so
-    final before = api.calls.length;
-    await tester.tap(inCard(find.text('2')));
-    await pumpFor(tester, const Duration(milliseconds: 300));
-    expect(api.calls.length, before);
-    expect(inCard(find.text('Pick a winner first')), findsOneWidget);
+    expect(inCard(find.text('By how much?')), findsNothing);
+    expect(inCard(find.text('4+')), findsNothing);
 
-    // team, margin, re-tap margin (clears), held so only one request is ever in flight
+    // Switch winners while a save is pending.
     api.holdPicks = true;
     final start = api.calls.length;
     await tester.tap(inCard(find.text('Titans')).first);
     await tester.pump();
-    await tester.tap(inCard(find.text('3')));
-    await tester.pump();
-    await tester.tap(inCard(find.text('3')));
+    await tester.tap(inCard(find.text('Falcons')).first);
     await tester.pump();
     expect(api.calls.skip(start).where((c) => c.startsWith('put:')).length, 1, reason: 'one request in flight');
-    expect(store.picks.stateOf('open-1').desired, const Pick(Side.away));
+    expect(store.picks.stateOf('open-1').desired, const Pick(Side.home));
     while (api.held.isNotEmpty) {
       api.held.removeAt(0).complete();
       await tester.pump();
       await tester.pump();
     }
     await pumpFor(tester, const Duration(milliseconds: 400));
-    expect(store.picks.stateOf('open-1').confirmed, const Pick(Side.away), reason: 'the server ends on the last tap');
+    expect(store.picks.stateOf('open-1').confirmed, const Pick(Side.home), reason: 'the server ends on the last tap');
     expect(api.serverPicks.single.margin, isNull);
+
+    Routes.openMatch('open-1');
+    await pumpFor(tester, const Duration(seconds: 1));
+    expect(find.text('Margin'), findsNothing);
+    await tester.tap(find.text('Edit pick'));
+    await pumpFor(tester, const Duration(seconds: 1));
+    final beforeUndo = api.calls.length;
+    await tester.tap(inCard(find.text('Undo')).last);
+    await pumpFor(tester, const Duration(milliseconds: 400));
+    expect(api.calls.skip(beforeUndo), contains('delete:open-1'));
     await tearDownApp(tester, store);
   });
 
@@ -251,7 +256,7 @@ void main() {
     }
   });
 
-  testWidgets('a 360×780 phone: long names, the slip and the meta all fit with no overflow', (tester) async {
+  testWidgets('a 360×780 phone: long team names and the match details fit with no overflow', (tester) async {
     final now = DateTime.now();
     final api = FakeApi(fixtures: [
       Fixture(id: 'long-1', sportId: 'football', stage: 'Quarterfinal', home: 'Thunderbolts XI', away: 'Chandigarh Challengers', venue: 'Main ground',
@@ -261,25 +266,16 @@ void main() {
     await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
     await pumpFor(tester, const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
-    final card = tester.getRect(find.byType(FaceOffCard));
-    // the four margin chips sit inside the card with gaps
-    final chips = [for (final m in margins) tester.getRect(inCard(find.text(m)))];
-    for (final r in chips) {
-      expect(r.left, greaterThanOrEqualTo(card.left));
-      expect(r.right, lessThanOrEqualTo(card.right));
-    }
     // both names render at one size
     final names = [
       for (final n in ['Thunderbolts XI', 'Chandigarh Challengers']) tester.widget<Text>(inCard(find.text(n)).first).style!.fontSize,
     ];
     expect(names[0], names[1]);
-    // tap a team and a margin at this width: still no overflow
+    // tap a team at this width: still no overflow
     await tester.tap(inCard(find.text('Thunderbolts XI')).first);
     await pumpFor(tester, const Duration(milliseconds: 400));
-    await tester.tap(inCard(find.text('4+')));
-    await pumpFor(tester, const Duration(milliseconds: 600));
     expect(tester.takeException(), isNull);
-    expect(store.picks.stateOf('long-1').confirmed, const Pick(Side.home, '4+'));
+    expect(store.picks.stateOf('long-1').confirmed, const Pick(Side.home));
     await tearDownApp(tester, store);
   });
 
@@ -310,7 +306,7 @@ void main() {
     final before = tester.getRect(find.byType(FaceOffCard)).top;
     await tester.tap(inCard(find.text('Titans')).first);
     await pumpFor(tester, const Duration(milliseconds: 800));
-    expect(find.text('Sign in to lock in Titans'), findsOneWidget);
+    expect(find.text('Log in to lock in Titans'), findsOneWidget);
     await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
     rootNavigatorKey.currentState!.pop(true);
     await pumpFor(tester, const Duration(seconds: 1));

@@ -4,7 +4,7 @@ The sports festival of Thapar Institute of Engineering & Technology, Patiala: we
 
 | Path | What | Stack |
 |---|---|---|
-| `apps/web` | The website (urja.athrv.dev): 3D home, events, gallery, team, FAQs, contact, register | Vite, React, React Three Fiber, GSAP |
+| `apps/web` | The website (urja.athrv.dev): 3D home, Live Hub, sports, gallery, FAQs, contact, login | Vite, React, React Three Fiber, GSAP |
 | `apps/api` | The backend: accounts, registrations, fixtures and live scores, predictions and points, stamps, contact | Cloudflare Workers, D1, Hono, Zod/OpenAPI |
 | `apps/mobile` | The native app for Android and iOS | Flutter |
 | `packages/contract` | `openapi.json`, generated from the API; the web and Flutter clients follow it | OpenAPI 3.1 |

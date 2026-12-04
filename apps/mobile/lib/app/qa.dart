@@ -1,6 +1,6 @@
 // QA URL params (APP_DESIGN.md §6.7), read once from Uri.base and honoured only in dev builds (URJA_DEV_LOGIN):
 //   intro=full|quick|none   as=<email>   tab=home|live|predict|profile
-//   open=match:<id>|pick:<id>|sport:<id>|register:<id>|pass|leaderboard|points|settings|signin|rules
+//   open=match:<id>|pick:<id>|sport:<id>|pass|leaderboard|points|settings|login|rules
 //   net=offline|slow|hang|empty   motion=reduced   insets=0   hold=<ms> (loader starts after a dark hold)
 //   slowmo=<factor> (timeDilation, for motion bursts)   theme=light|dark
 // QaApi wraps the real Api: offline throws, slow adds 3 s, hang never completes, empty returns empty lists.
@@ -94,10 +94,6 @@ class QaApi extends Api {
   Future<Leaderboard> leaderboard({int limit = 50, String? college}) =>
       _go(() => inner.leaderboard(limit: limit, college: college), empty: () => Leaderboard(updatedAt: DateTime.now(), total: 0, entries: const []));
   @override
-  Future<CollegeBoard> collegeBoard({int limit = 50}) => _go(() => inner.collegeBoard(limit: limit), empty: () => const CollegeBoard(entries: []));
-  @override
-  Future<Standings> standings({String? sportId}) => _go(() => inner.standings(sportId: sportId), empty: () => Standings(sportId: sportId, entries: const []));
-  @override
   Future<Shop> shop() => _go(inner.shop, empty: () => const Shop(items: []));
   @override
   Future<void> sendMessage({required String name, required String email, required String topic, required String body}) =>
@@ -117,11 +113,6 @@ class QaApi extends Api {
   Future<Prediction> putPrediction(String fixtureId, Side winner, String? margin) => _go(() => inner.putPrediction(fixtureId, winner, margin));
   @override
   Future<void> deletePrediction(String fixtureId) => _go(() => inner.deletePrediction(fixtureId));
-  @override
-  Future<Registration> register(String sportId, {String? teamName, String? college, List<Member> members = const []}) =>
-      _go(() => inner.register(sportId, teamName: teamName, college: college, members: members));
-  @override
-  Future<Registration> withdraw(String registrationId) => _go(() => inner.withdraw(registrationId));
   @override
   Future<ShopResult> redeem(String itemId) => _go(() => inner.redeem(itemId));
   @override

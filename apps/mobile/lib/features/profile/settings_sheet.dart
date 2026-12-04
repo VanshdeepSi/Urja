@@ -122,22 +122,22 @@ class _SettingsSheetState extends State<SettingsSheet> {
                           padding: const EdgeInsets.all(16),
                           decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            Text('Sign out of URJA?', style: T.bodyStrong),
+                            Text('Log out of URJA?', style: T.bodyStrong),
                             const SizedBox(height: 4),
                             Text('Your picks, points and pass stay on your account.', style: T.bodyS.copyWith(color: C.muted)),
                             const SizedBox(height: 14),
                             Row(children: [
                               Expanded(child: UButton.secondary('Cancel', expand: true, onPressed: _busy ? null : () => setState(() => _confirmOut = false))),
                               const SizedBox(width: 8),
-                              Expanded(child: UButton.secondary('Sign out', expand: true, color: C.clay, busy: _busy, onPressed: _signOut)),
+                              Expanded(child: UButton.secondary('Log out', expand: true, color: C.clay, busy: _busy, onPressed: _signOut)),
                             ]),
                           ]),
                         )
                       : _Group(key: const ValueKey('account'), children: [
                           _Row(
                             icon: Icons.logout_rounded,
-                            label: 'Sign out',
-                            sub: user == null ? null : 'Signed in as ${Fmt.maskEmail(user.email)}',
+                            label: 'Log out',
+                            sub: user == null ? null : 'Logged in as ${Fmt.maskEmail(user.email)}',
                             chevron: false,
                             onTap: () {
                               Haptics.selection();

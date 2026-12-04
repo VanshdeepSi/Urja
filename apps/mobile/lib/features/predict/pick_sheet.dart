@@ -33,7 +33,7 @@ class PickSheet extends StatelessWidget {
                   : 'Your call';
           final Widget body;
           if (loading) {
-            body = const NoSignalSkeleton(semanticLabel: 'Loading the match', child: SkeletonBlock(height: 356, radius: R.card));
+            body = const NoSignalSkeleton(semanticLabel: 'Loading the match', child: SkeletonBlock(height: 264, radius: R.card));
           } else if (f == null || !f.hasTeams || !f.predictable) {
             body = Text("This match isn't open for predictions.", style: T.body.copyWith(color: C.muted));
           } else {

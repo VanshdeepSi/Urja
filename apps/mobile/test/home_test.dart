@@ -133,13 +133,14 @@ void main() {
     expect(api.calls.last, 'delete:open-1');
     expect(yourCall, findsOneWidget);
 
-    // pick again, add a margin, undo the margin (PUT back to the bare winner), then clear the pick
+    // pick again, switch to the other team, undo the switch, then clear the pick
     await tester.tap(find.text('Titans').first);
     await pumpFor(tester, const Duration(seconds: 1));
-    await tester.tap(find.bySemanticsLabel('Titans by 2'));
+    expect(find.text('4+'), findsNothing);
+    await tester.tap(find.text('Falcons').first);
     await pumpFor(tester, const Duration(seconds: 1));
-    expect(api.calls.last, 'put:open-1:away:2');
-    expect(find.text('Titans by 2'), findsOneWidget);
+    expect(api.calls.last, 'put:open-1:home:null');
+    expect(find.text('Falcons to win'), findsOneWidget);
     await tester.tap(find.text('Undo'));
     await pumpFor(tester, const Duration(seconds: 1));
     expect(api.calls.last, 'put:open-1:away:null');
@@ -157,7 +158,7 @@ void main() {
     final store = await launch(tester, api);
     await tester.tap(find.text('Falcons').first);
     await pumpFor(tester, const Duration(milliseconds: 800));
-    expect(find.text('Sign in to lock in Falcons'), findsOneWidget);
+    expect(find.text('Log in to lock in Falcons'), findsOneWidget);
     expect(store.picks.stateOf('open-1').pendingSide, Side.home);
     expect(api.calls.where((c) => c.startsWith('put:')), isEmpty);
     await tearDownApp(tester, store);

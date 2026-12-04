@@ -1,5 +1,5 @@
 // Profile (package M4) tests: email masking everywhere, the pass token (a cached token only while it is valid),
-// register validation, the pick record, the points history lines, and the signed-in/out Profile.
+// login, the pick record, the points history lines, and the signed-in/out Profile.
 import 'dart:async';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
@@ -19,8 +19,6 @@ import 'package:urja/features/profile/pass_page.dart';
 import 'package:urja/features/profile/pass_token.dart';
 import 'package:urja/features/profile/points_history_sheet.dart';
 import 'package:urja/features/profile/profile_page.dart';
-import 'package:urja/features/profile/register_sheet.dart';
-import 'package:urja/features/profile/sport_picker_sheet.dart';
 import 'package:urja/features/profile/sport_sheet.dart';
 import 'fake_api.dart';
 
@@ -83,26 +81,7 @@ class _PassApi extends FakeApi {
   Future<Me> me() async {
     calls.add('me');
     await Future<void>.delayed(const Duration(milliseconds: 10));
-    return Me(user: collegeUser, points: 60, stamps: const [Era.aadi, Era.udaan], registrations: const [], predictions: const []);
-  }
-}
-
-/// A FakeApi that remembers registrations (its me() returns them), like the server.
-class _RegApi extends FakeApi {
-  final regs = <Registration>[];
-  @override
-  Future<Registration> register(String sportId, {String? teamName, String? college, List<Member> members = const []}) async {
-    final r = await super.register(sportId, teamName: teamName, college: college, members: members);
-    regs
-      ..removeWhere((x) => x.sportId == sportId)
-      ..add(r);
-    return r;
-  }
-
-  @override
-  Future<Me> me() async {
-    final m = await super.me();
-    return m.copyWith(registrations: List.of(regs));
+    return Me(user: collegeUser, points: 60, stamps: const [Era.aadi, Era.udaan], predictions: const []);
   }
 }
 
@@ -145,6 +124,7 @@ void main() {
       Routes.switchTab(AppTab.profile);
       await _pumpFor(tester, const Duration(seconds: 2));
       expect(find.text('Show pass'), findsOneWidget);
+      expect(find.text('Registrations'), findsNothing);
       await tester.scrollUntilVisible(find.text('Contact organisers'), 300,
           scrollable: find.descendant(of: find.byType(ProfilePage), matching: find.byType(Scrollable)).first);
       await _pumpFor(tester, const Duration(milliseconds: 500));
@@ -213,106 +193,27 @@ void main() {
     });
   });
 
-  group('register validation', () {
-    test('team name is required and at most 60 characters', () {
-      expect(validateTeam('', const [Member('Aarav Mehta')]).team, isNotNull);
-      expect(validateTeam('   ', const [Member('Aarav Mehta')]).team, isNotNull);
-      expect(validateTeam('x' * 61, const [Member('Aarav Mehta')]).team, isNotNull);
-      expect(validateTeam('Hostel J XI', const [Member('Aarav Mehta')]).ok, isTrue);
-    });
+  test('emails are checked like the API (zod .email()): what it rejects is flagged on the field', () {
+    for (final bad in ['a@b.c', 'a..b@x.com', 'john@thapar.edu.', '.a@x.com', 'a.@x.com', 'a@-x.com', 'a@x_y.com', 'a b@x.com', 'kabir@']) {
+      expect(Fmt.isValidEmail(bad), isFalse, reason: bad);
+    }
+    for (final ok in ['a@b.co', 'r@thapar.edu', 'A.B+c@x-y.thapar.edu', "o'neil@x.com", ' kabir@thapar.edu ']) {
+      expect(Fmt.isValidEmail(ok), isTrue, reason: ok);
+    }
+  });
 
-    test('players: at least one, at most 20, names required, emails optional but valid', () {
-      expect(validateTeam('XI', const []).form, isNotNull);
-      expect(validateTeam('XI', List.generate(21, (i) => Member('P$i'))).form, isNotNull);
-      expect(validateTeam('XI', List.generate(20, (i) => Member('P$i'))).ok, isTrue);
-      final e = validateTeam('XI', const [Member('Aarav'), Member(''), Member('Kabir', 'kabir@'), Member('Reyansh', 'r@thapar.edu')]);
-      expect(e.members.keys, [1]);
-      expect(e.emails.keys, [2]);
-      expect(e.ok, isFalse);
-    });
-
-    test('emails are checked like the API (zod .email()): what it rejects is flagged on the field', () {
-      for (final bad in ['a@b.c', 'a..b@x.com', 'john@thapar.edu.', '.a@x.com', 'a.@x.com', 'a@-x.com', 'a@x_y.com', 'a b@x.com', 'kabir@']) {
-        expect(isValidEmail(bad), isFalse, reason: bad);
-      }
-      for (final ok in ['a@b.co', 'r@thapar.edu', 'A.B+c@x-y.thapar.edu', "o'neil@x.com", ' kabir@thapar.edu ']) {
-        expect(isValidEmail(ok), isTrue, reason: ok);
-      }
-      expect(validateTeam('XI', const [Member('Aarav'), Member('Kabir', 'a@b.c')]).emails.keys, [1]);
-    });
-
-    test("a server 400's issue paths land on the exact fields", () {
-      final e = serverTeamErrors(const ['members.2.email', 'members.0.name', 'teamName']);
-      expect(e.emails.keys, [2]);
-      expect(e.members.keys, [0]);
-      expect(e.team, isNotNull);
-      expect(e.form, isNull);
-      expect(serverTeamErrors(const []).form, isNotNull, reason: 'an unmapped 400 still says what to do');
-      expect(serverTeamErrors(const ['members']).form, isNotNull);
-    });
-
-    testWidgets('Confirm on an empty team form shows the error and sends nothing', (tester) async {
-      final api = FakeApi();
-      final store = await _launch(tester, api);
-      await _pumpFor(tester, const Duration(seconds: 1));
-      store.signInDev('dev@thapar.edu');
-      await _pumpFor(tester, const Duration(milliseconds: 500));
-      Routes.openRegister('football');
-      await _pumpFor(tester, const Duration(seconds: 1));
-      expect(find.text('Register a team for Football'), findsOneWidget);
-      await tester.tap(find.text('Confirm'));
-      await _pumpFor(tester, const Duration(milliseconds: 600));
-      expect(find.text('Give your team a name'), findsOneWidget);
-      expect(api.calls.contains('register'), isFalse);
-      await _tearDown(tester, store);
-    });
-
-    testWidgets('an individual sport registers in one tap and toasts', (tester) async {
-      final api = FakeApi();
-      final store = await _launch(tester, api);
-      await _pumpFor(tester, const Duration(seconds: 1));
-      store.signInDev('dev@thapar.edu');
-      await _pumpFor(tester, const Duration(milliseconds: 500));
-      Routes.openRegister('chess');
-      await _pumpFor(tester, const Duration(seconds: 1));
-      expect(find.text('Register for Chess as Aarav Mehta?'), findsOneWidget);
-      await tester.tap(find.text('Confirm'));
-      await _pumpFor(tester, const Duration(seconds: 1));
-      expect(api.calls.contains('register'), isTrue);
-      expect(find.text('Registered for Chess'), findsOneWidget);
-      await _pumpFor(tester, const Duration(seconds: 4));
-      await _tearDown(tester, store);
-    });
-    testWidgets('a fast second tap on Confirm does not open the registration under the thumb', (tester) async {
-      final api = _RegApi();
-      final store = await _launch(tester, api);
-      await _pumpFor(tester, const Duration(seconds: 1));
-      store.signInDev('dev@thapar.edu');
-      await _pumpFor(tester, const Duration(milliseconds: 500));
-      Routes.openSport('chess');
-      await _pumpFor(tester, const Duration(seconds: 1));
-      Routes.openRegister('chess'); // what the sheet's Register button does
-      await _pumpFor(tester, const Duration(seconds: 1));
-      final confirm = tester.getCenter(find.text('Confirm'));
-      await tester.tapAt(confirm);
-      await tester.pump(const Duration(milliseconds: 20)); // the request returns, the sheet pops
-      await tester.pump(const Duration(milliseconds: 120));
-      await tester.tapAt(confirm); // the second tap of a double tap lands on "Registered"
-      await _pumpFor(tester, const Duration(milliseconds: 600));
-      final registered = find.descendant(of: find.byType(SportSheet), matching: find.text('Registered'));
-      expect(registered, findsOneWidget);
-      expect((tester.getCenter(registered).dy - confirm.dy).abs(), lessThan(28), reason: 'the footer sits where Confirm was');
-      expect(find.text('Withdraw'), findsNothing, reason: 'the registration sheet did not open');
-      expect(api.calls.where((c) => c == 'register').length, 1);
-      expect(find.byType(RegisterSheet), findsNothing, reason: 'the outgoing Register button took no tap either');
-      // a deliberate tap a moment later opens it
-      await _pumpFor(tester, const Duration(seconds: 1));
-      await tester.tap(registered);
-      await _pumpFor(tester, const Duration(seconds: 1));
-      expect(find.text('Withdraw'), findsOneWidget);
-      await _pumpFor(tester, const Duration(seconds: 3));
-      await _tearDown(tester, store);
-    });
+  testWidgets('signed-out users can log in from a sport instead of creating an entry', (tester) async {
+    final store = await _launch(tester, FakeApi());
+    await _pumpFor(tester, const Duration(seconds: 1));
+    Routes.openSport('chess');
+    await _pumpFor(tester, const Duration(seconds: 1));
+    final sport = find.byType(SportSheet);
+    expect(find.descendant(of: sport, matching: find.text('Register')), findsNothing);
+    expect(find.descendant(of: sport, matching: find.text('Registered')), findsNothing);
+    await tester.tap(find.descendant(of: sport, matching: find.text('Log in')));
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(find.text('Your picks, points and pass are saved to your account.'), findsOneWidget);
+    await _tearDown(tester, store);
   });
 
   group('record and history', () {
@@ -427,15 +328,7 @@ void main() {
   });
 
   group('layout', () {
-    testWidgets('typographic covers lay out (SheetCover alone and in the sport picker)', (tester) async {
-      await tester.pumpWidget(const Directionality(
-        textDirection: TextDirection.ltr,
-        child: Center(child: SizedBox(width: 167, height: 128, child: SheetCover(name: 'Tennis'))),
-      ));
-      expect(tester.takeException(), isNull);
-      expect(find.text('Tennis'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-
+    testWidgets('typographic covers lay out in the sport sheet', (tester) async {
       final api = FakeApi(sports: const [
         Sport(id: 'tennis', name: 'Tennis', kind: 'individual', venue: 'Courts', blurb: ''),
         Sport(id: 'shooting', name: 'Shooting', kind: 'individual', venue: 'Range', blurb: ''),
@@ -444,12 +337,6 @@ void main() {
       final errors = _collectErrors();
       final store = await _launch(tester, api);
       await _pumpFor(tester, const Duration(seconds: 1));
-      Routes.openSportPicker();
-      await _pumpFor(tester, const Duration(seconds: 1));
-      expect(find.byType(SheetCover), findsNWidgets(3));
-      final box = tester.renderObject<RenderBox>(find.byType(SheetCover).first);
-      expect(box.size.isFinite, isTrue);
-
       // the SportSheet header: the name is the cover, drawn once (never a ghost word under a title), and it fits the
       // frame's width whole (a two-word name may take two lines)
       for (final s in api.sportList) {
@@ -523,7 +410,7 @@ void main() {
     });
   });
 
-  testWidgets('signed out: a blank pass, the three lines and the dev block (when enabled)', (tester) async {
+  testWidgets('signed out: a blank pass and account benefits', (tester) async {
     final store = await _launch(tester, FakeApi());
     await _pumpFor(tester, const Duration(seconds: 1));
     Routes.switchTab(AppTab.profile);
@@ -532,7 +419,7 @@ void main() {
     expect(find.text('Make this pass yours'), findsOneWidget);
     expect(find.text('Get it stamped at each era.'), findsOneWidget);
     expect(find.text('Make your calls and earn points.'), findsOneWidget);
-    expect(find.text('Register for your sports.'), findsOneWidget);
+    expect(find.text('Register for your sports.'), findsNothing);
     await _tearDown(tester, store);
   });
 }

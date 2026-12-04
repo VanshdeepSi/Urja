@@ -156,8 +156,8 @@ const SPORT_TO_VENUE: Record<string, VenueId> = {
   chess: 'oat',
 }
 
-export function venueForSport(sportId: string | null | undefined): VenueId {
-  return (sportId && SPORT_TO_VENUE[sportId]) || 'cricket'
+export function venueForSport(sportId: string | null | undefined): VenueId | null {
+  return (sportId && SPORT_TO_VENUE[sportId]) || null
 }
 
 export function CampusBlueprint({

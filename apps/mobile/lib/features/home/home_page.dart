@@ -217,7 +217,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// Signed in: the avatar (36, gold ring). Signed out: "Sign in". Either goes to Profile.
+/// The avatar opens Profile. The signed-out action opens the login sheet.
 class _Account extends StatelessWidget {
   const _Account();
   @override
@@ -228,7 +228,7 @@ class _Account extends StatelessWidget {
       builder: (context, s, _) {
         final user = s.user;
         final Widget child = !s.signedIn
-            ? UButton.text('Sign in', key: const ValueKey('signin'), onPressed: () => Routes.switchTab(AppTab.profile))
+            ? UButton.text('Log in', key: const ValueKey('signin'), onPressed: Routes.openSignIn)
             : Pressable(
                 key: const ValueKey('avatar'),
                 onTap: () => Routes.switchTab(AppTab.profile),

@@ -13,10 +13,9 @@ import '../../ui/buttons.dart';
 import '../../ui/pressable.dart';
 import '../../ui/shake.dart';
 import '../../ui/sheet_scaffold.dart';
-import 'register_sheet.dart' show isValidEmail;
 import 'sheet_footer.dart';
 
-const contactTopics = ['Registration', 'Your pass', 'Predictions', 'Something else'];
+const contactTopics = ['Participation', 'Your pass', 'Predictions', 'Something else'];
 
 class ContactSheet extends StatefulWidget {
   const ContactSheet({super.key});
@@ -55,7 +54,7 @@ class _ContactSheetState extends State<ContactSheet> {
 
   ({String? name, String? email, String? body}) get _errors => (
         name: _name.text.trim().isEmpty ? 'Add your name' : null,
-        email: !isValidEmail(_replyTo) ? 'Add an email the organisers can reply to' : null,
+        email: !Fmt.isValidEmail(_replyTo) ? 'Add an email the organisers can reply to' : null,
         body: _body.text.trim().length < 5 ? 'Write a few words (at least 5 characters)' : null,
       );
 

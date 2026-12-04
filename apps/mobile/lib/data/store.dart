@@ -365,13 +365,12 @@ class AppStore {
   }
 
   // ---- me ----
-  // A /v1/me response can be overtaken: by a newer refresh, or by a local mutation (a pick the server confirmed, a
-  // registration) that landed after the request went out. Each refresh takes a generation number and a mutation mark;
+  // A /v1/me response can be overtaken: by a newer refresh or by a confirmed pick that landed after the request went out.
+  // Each refresh takes a generation number and a mutation mark;
   // a response from an older generation is dropped, and mutations newer than its mark are re-applied on top of it.
   int _meGen = 0;
   int _mutations = 0;
   final _pickTouched = <String, int>{};
-  int _regsTouched = 0;
 
   /// A monotonic mark for "local mutations so far" (PickService stamps confirmations with it).
   int get mutationMark => _mutations;
@@ -404,20 +403,16 @@ class AppStore {
     }
   }
 
-  /// [server] was requested at mutation mark [mark]: keep our own newer picks and registrations over its older copy.
+  /// [server] was requested at mutation mark [mark]: keep our own newer picks over its older copy.
   Me _overlayLocal(Me server, int mark) {
     final local = me.value;
     if (local == null || _mutations == mark) return server;
     final touched = {for (final e in _pickTouched.entries) if (e.value > mark) e.key};
-    var m = server;
-    if (touched.isNotEmpty) {
-      m = m.copyWith(predictions: [
-        for (final p in server.predictions) if (!touched.contains(p.fixtureId)) p,
-        for (final p in local.predictions) if (touched.contains(p.fixtureId)) p,
-      ]);
-    }
-    if (_regsTouched > mark) m = m.copyWith(registrations: local.registrations);
-    return m;
+    if (touched.isEmpty) return server;
+    return server.copyWith(predictions: [
+      for (final p in server.predictions) if (!touched.contains(p.fixtureId)) p,
+      for (final p in local.predictions) if (touched.contains(p.fixtureId)) p,
+    ]);
   }
 
   /// Refreshes me when the data is older than [maxAge] (Predict and Profile call this when they open).
@@ -489,24 +484,6 @@ class AppStore {
     if (m == null) return;
     final list = [for (final x in m.predictions) if (x.fixtureId != fixtureId) x, ?p];
     me.value = m.copyWith(predictions: list);
-  }
-
-  // ---- registrations ----
-  Future<Registration> register(String sportId, {String? teamName, String? college, List<Member> members = const []}) async {
-    final r = await api.register(sportId, teamName: teamName, college: college, members: members);
-    _regsTouched = ++_mutations;
-    final m = me.value;
-    if (m != null) me.value = m.copyWith(registrations: [for (final x in m.registrations) if (x.sportId != sportId) x, r]);
-    unawaited(refreshMe());
-    return r;
-  }
-
-  Future<Registration> withdraw(String registrationId) async {
-    final r = await api.withdraw(registrationId);
-    _regsTouched = ++_mutations;
-    final m = me.value;
-    if (m != null) me.value = m.copyWith(registrations: [for (final x in m.registrations) x.id == r.id ? r : x]);
-    return r;
   }
 
   // ---- session ----

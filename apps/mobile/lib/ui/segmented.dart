@@ -1,5 +1,5 @@
-// USegmented: a 52-tall ink2 track with a sliding accent thumb (the registration sheet's Individual / Team control,
-// for any number of options). The thumb glides on the emphasized curve; reduced motion cross-fades it in place.
+// USegmented: a 52-tall ink2 track with a sliding accent thumb.
+// The thumb glides on the emphasized curve; reduced motion cross-fades it in place.
 import 'package:material_ui/material_ui.dart';
 import '../core/haptics.dart';
 import '../core/motion.dart';

@@ -1,9 +1,8 @@
 // Shared minimal footer for inner pages: crisp navigation, sports-photo clipped URJA centerpiece, and credits.
+import { handleRouteClick } from '../chrome/routeTransition'
 import { useRef, useState } from 'react'
 import { ERA_LETTERS } from '../sections/FooterSportsArt'
-import { UrjaLogo } from '../chrome/UrjaLogo'
-import { handleRouteClick } from '../chrome/routeTransition'
-import { FEST, NAV, REGISTER } from './data'
+import { FEST, NAV, LOGIN } from './data'
 
 const CREDITS = [
   ['AADI', 'Kushti.jpg', 'Artoffabhi', '4.0'], ['VIRASAT', 'Sadugudu sadugude.jpg', 'Arivazhagan89', '3.0'],
@@ -44,7 +43,7 @@ export function SiteFooter() {
         <div className="foot__row">
           <p className="foot__line">See you at the ground.<br /><em>{FEST.host}, {FEST.city}.</em></p>
           <nav className="foot__nav" aria-label="Footer">
-            {[...NAV.filter(p => p.id !== 'home'), REGISTER].map(p => <a key={p.id} href={p.href} onClick={handleRouteClick(p.href)}>{p.label}</a>)}
+            {[...NAV.filter(p => p.id !== 'home'), LOGIN].map(p => <a key={p.id} href={p.href} onClick={handleRouteClick(p.href)}>{p.label}</a>)}
             <a href="/privacy" onClick={handleRouteClick('/privacy')}>Privacy</a>
           </nav>
           <button type="button" className="foot__up" aria-label="Back to top"
@@ -54,7 +53,6 @@ export function SiteFooter() {
         </div>
 
         <div className="foot__brand">
-          <UrjaLogo mode="full" lazy className="foot__crest" />
           <div className="foot__arena">
             <h2
               id="foot-h"

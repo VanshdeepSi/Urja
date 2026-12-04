@@ -2,6 +2,7 @@
 // a stylised SVG campus graphic and an "Open in Google Maps" link (a plain link, no embed, no request), and a
 // message form with inline validation. There is no backend: submitting opens the visitor's email app with a
 // prefilled message to the fest address, and the copy says so.
+import { copyText } from '../clipboard'
 import { useEffect, useId, useRef, useState } from 'react'
 import { PageHero } from '../PageHero'
 import { FEST } from '../data'
@@ -12,23 +13,12 @@ const MAPS = 'https://www.google.com/maps/search/?api=1&query=' + encodeURICompo
 
 const TOPICS = [
   { id: 'general', label: 'General enquiry' },
-  { id: 'participation', label: 'Participation & registration' },
+  { id: 'participation', label: 'Participation' },
   { id: 'volunteer', label: 'Volunteer for URJA 2027' },
   { id: 'sponsorship', label: 'Sponsorship & partnerships' },
   { id: 'media', label: 'Media & press' },
   { id: 'other', label: 'Something else' },
 ] as const
-
-async function copyText(text: string) {
-  try { await navigator.clipboard.writeText(text); return true } catch {
-    const t = document.createElement('textarea')
-    t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0'
-    document.body.appendChild(t); t.select()
-    let ok = false
-    try { ok = document.execCommand('copy') } catch { ok = false }
-    t.remove(); return ok
-  }
-}
 
 export function CopyBtn({ value, what }: { value: string; what: string }) {
   const [state, setState] = useState<'idle' | 'ok' | 'fail'>('idle')

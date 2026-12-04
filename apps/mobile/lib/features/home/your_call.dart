@@ -1,19 +1,17 @@
-// Your call (y 363, 358×116, ink2), APP_DESIGN.md §6.2.3: the next open predictable fixture the user hasn't picked.
+// Your call, APP_DESIGN.md §6.2.3: the next open predictable fixture the user hasn't picked.
 //   Row 1: "Who wins?" (title) over "Football · Semifinal" (bodyS), with "Locks in 01:58:12" (mono, indigo) on the
 //   right. The question is the heading; the two team buttons are its answers.
 //   Row 2: two team buttons (163×56, ink3, displayS). Text and controls share one 12 px inset, and the buttons and
 //   chips are concentric with the card (radius 20 − 12).
 //   Tap a team: it saves at once. The half floods indigo from the halfway line (a clip on `dockLead`), its name turns
-//   ink and the other muted. The strip grows to 176 on `sheet` for the margin chips 1 2 3 4+ (76×48), and row 1 reads
-//   "Falcons to win · Saved" with Undo (5 s), then "Clear pick".
-//   Signed out: the team shows pending (indigo 30%) and the gate opens ("Sign in to lock in Falcons").
+//   ink and the other muted. The status shows "Falcons to win · Saved" with Undo (5 s), then "Clear pick".
+//   Signed out: the team shows pending (indigo 30%) and the gate opens ("Log in to lock in Falcons").
 //   Hidden when nothing is open. The fixture featured as "Next on URJA" is skipped (it has its own call button).
 //   Kick-off: the fixture on show never swaps silently. It holds for 2 s as "Picks closed at kick-off" with the halves
 //   disabled, then crossfades (220 ms) to the next one, and taps within 300 ms of any swap are ignored.
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../core/haptics.dart';
 import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../core/type.dart';
@@ -30,7 +28,7 @@ import 'home_page.dart';
 /// One inner inset for the text and the controls; the controls' radius stays concentric with the card's.
 const double _inset = 12, _innerR = R.card - _inset;
 const double _row1H = 56, _teamH = 56;
-const double _closedH = _row1H + _teamH + _inset, _openH = _closedH + 48 + _inset;
+const double _stripH = _row1H + _teamH + _inset;
 /// How long a fixture that just closed stays on show before the strip moves on.
 const _holdClosed = Duration(seconds: 2);
 /// Taps this soon after the strip swaps fixtures are ignored (they were aimed at the previous one).
@@ -142,7 +140,7 @@ class _YourCallState extends State<YourCall> {
           child = const Padding(
             key: ValueKey('loading'),
             padding: EdgeInsets.fromLTRB(Sp.gutter, Sp.x4, Sp.gutter, 0),
-            child: NoSignalSkeleton(semanticLabel: 'Loading', child: SkeletonBlock(height: _closedH, radius: R.card)),
+            child: NoSignalSkeleton(semanticLabel: 'Loading', child: SkeletonBlock(height: _stripH, radius: R.card)),
           );
         } else if (f == null) {
           child = const SizedBox(key: ValueKey('none'), width: double.infinity);
@@ -187,13 +185,11 @@ class _CallStrip extends StatefulWidget {
   State<_CallStrip> createState() => _CallStripState();
 }
 
-class _CallStripState extends State<_CallStrip> with SingleTickerProviderStateMixin {
+class _CallStripState extends State<_CallStrip> {
   late final AppStore store = AppScope.of(context);
-  late final _open = AnimationController.unbounded(vsync: this);
   late ValueListenable<PickState> _state;
   bool _init = false;
   Timer? _retire;
-  double _openTarget = 0;
 
   @override
   void didChangeDependencies() {
@@ -201,7 +197,6 @@ class _CallStripState extends State<_CallStrip> with SingleTickerProviderStateMi
     if (_init) return;
     _init = true;
     _state = store.picks.state(widget.fixtureId);
-    _open.value = _openTarget = _state.value.desired != null && !_state.value.locked ? 1 : 0;
     _state.addListener(_onPick);
     if (_state.value.locked) _scheduleRetire();
   }
@@ -212,17 +207,11 @@ class _CallStripState extends State<_CallStrip> with SingleTickerProviderStateMi
   void dispose() {
     _retire?.cancel();
     _state.removeListener(_onPick);
-    _open.dispose();
     super.dispose();
   }
 
   void _onPick() {
     final s = _state.value;
-    final target = s.desired != null && !s.locked ? 1.0 : 0.0;
-    if (target != _openTarget) {
-      _openTarget = target;
-      _open.springTo(target, Spring.sheet, reduced: Motion.reducedOf(context));
-    }
     if (s.locked) _scheduleRetire();
   }
 
@@ -232,13 +221,13 @@ class _CallStripState extends State<_CallStrip> with SingleTickerProviderStateMi
     final s = picks.stateOf(f.id);
     if (s.locked) return;
     if (store.signedIn) {
-      // re-tapping the chosen team keeps it (Clear pick removes it); a new team switches and keeps the margin
+      // re-tapping the chosen team keeps it (Clear pick removes it); a new team switches the pick
       if (s.desired?.side != side) picks.pick(f.id, side);
       return;
     }
     picks.setPending(f.id, side);
     final team = f.team(side) ?? 'your team';
-    final ran = await AuthGate.require(context, reason: 'Sign in to lock in $team', action: () async => picks.pick(f.id, side));
+    final ran = await AuthGate.require(context, reason: 'Log in to lock in $team', action: () async => picks.pick(f.id, side));
     if (!ran) picks.clearPending(f.id);
   }
 
@@ -255,86 +244,65 @@ class _CallStripState extends State<_CallStrip> with SingleTickerProviderStateMi
     return ValueListenableBuilder<PickState>(
       valueListenable: _state,
       builder: (context, s, _) {
-        // the chosen side stays filled when the pick locks; the margins fold away and the strip moves on
+        // the chosen side stays filled when the pick locks; the strip moves on
         final side = s.desired?.side;
         // the strip has no visible heading (the buttons speak for it); a screen reader hears what it is first
         return Semantics(
           container: true,
           label: s.locked ? 'Picks closed: ${f.title}' : 'Your call: ${f.title}',
           child: Shake(
-          trigger: s.shakes,
-          child: AnimatedBuilder(
-            animation: _open,
-            builder: (context, child) {
-              final t = _open.value;
-              final h = _closedH + (_openH - _closedH) * t.clamp(0.0, 1.08);
-              return Container(
-                height: h,
-                decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
-                clipBehavior: Clip.antiAlias,
-                child: OverflowBox(
-                  alignment: Alignment.topCenter,
-                  minHeight: _openH,
-                  maxHeight: _openH,
-                  child: Column(children: [
-                    SizedBox(
-                      height: _row1H,
-                      child: Padding(
-                        // the trailing actions carry 10 px of their own padding: their text lines up at 12 too
-                        padding: const EdgeInsets.only(left: _inset, right: _inset - 10),
-                        child: Row(children: [
-                          Expanded(child: _StatusLine(fixture: f, state: s, meta: meta)),
-                          // at the largest text sizes the countdown shrinks rather than push the row over
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 176),
-                            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
-                                child: _Trailing(fixture: f, state: s, onZero: _onZero)),
-                          ),
-                        ]),
+            trigger: s.shakes,
+            child: Container(
+              height: _stripH,
+              decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
+                SizedBox(
+                  height: _row1H,
+                  child: Padding(
+                    // the trailing actions carry 10 px of their own padding: their text lines up at 12 too
+                    padding: const EdgeInsets.only(left: _inset, right: _inset - 10),
+                    child: Row(children: [
+                      Expanded(child: _StatusLine(fixture: f, state: s, meta: meta)),
+                      // at the largest text sizes the countdown shrinks rather than push the row over
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 176),
+                        child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                            child: _Trailing(fixture: f, state: s, onZero: _onZero)),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: _inset),
-                      child: Row(children: [
-                        for (final sd in Side.values) ...[
-                          if (sd == Side.away) const SizedBox(width: 8),
-                          Expanded(
-                            child: _TeamButton(
-                              name: f.team(sd) ?? '',
-                              side: sd,
-                              selected: side == sd,
-                              pending: s.pendingSide == sd && side == null,
-                              dim: side != null && side != sd,
-                              locked: s.locked,
-                              onTap: () => _tapTeam(f, sd),
-                            ),
-                          ),
-                        ],
-                      ]),
-                    ),
-                    const SizedBox(height: _inset),
-                    IgnorePointer(
-                      ignoring: t < .5,
-                      child: Opacity(
-                        opacity: ((t - .35) / .65).clamp(0.0, 1.0),
-                        child: Transform.translate(
-                          offset: Offset(0, (1 - t.clamp(0.0, 1.0)) * -10),
-                          child: _Margins(fixtureId: f.id, team: f.team(side ?? Side.home) ?? '', selected: s.desired?.margin, enabled: side != null),
+                    ]),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: _inset),
+                  child: Row(children: [
+                    for (final sd in Side.values) ...[
+                      if (sd == Side.away) const SizedBox(width: 8),
+                      Expanded(
+                        child: _TeamButton(
+                          name: f.team(sd) ?? '',
+                          side: sd,
+                          selected: side == sd,
+                          pending: s.pendingSide == sd && side == null,
+                          dim: side != null && side != sd,
+                          locked: s.locked,
+                          onTap: () => _tapTeam(f, sd),
                         ),
                       ),
-                    ),
+                    ],
                   ]),
                 ),
-              );
-            },
+                const SizedBox(height: _inset),
+              ]),
+            ),
           ),
-        ));
+        );
       },
     );
   }
 }
 
-/// Row 1, left. Before a pick: "Football · Semifinal". After: "Falcons to win" (or "Falcons by 2") over "Saved" /
+/// Row 1, left. Before a pick: "Football · Semifinal". After: "Falcons to win" over "Saved" /
 /// "Sending…". Closed at kick-off: "Picks closed at kick-off" over "Football · Semifinal".
 class _StatusLine extends StatelessWidget {
   const _StatusLine({required this.fixture, required this.state, required this.meta});
@@ -379,20 +347,18 @@ class _StatusLine extends StatelessWidget {
       l2 = Text(meta, style: detail, maxLines: 1, overflow: TextOverflow.ellipsis);
     } else {
       final team = fixture.team(d.side) ?? '';
-      k1 = 'pick:${d.side.name}:${d.margin}';
-      l1 = FixedText(d.margin == null ? '$team to win' : '$team by ${d.margin}', style: T.title, maxLines: 1, overflow: TextOverflow.ellipsis);
+      k1 = 'pick:${d.side.name}';
+      l1 = FixedText('$team to win', style: T.title, maxLines: 1, overflow: TextOverflow.ellipsis);
       switch (s.phase) {
         case PickPhase.sending:
           k2 = 'sending';
           l2 = Text('Sending…', style: detail, maxLines: 1);
         case PickPhase.saved:
-          // with no margin yet, the line also says what the chips are for
-          k2 = d.margin == null ? 'saved' : 'saved-margin';
+          k2 = 'saved';
           l2 = Row(mainAxisSize: MainAxisSize.min, children: [
             Text('Saved', style: detail, maxLines: 1),
             const SizedBox(width: 4),
             Icon(Icons.check_rounded, size: 16, color: C.indigo),
-            if (d.margin == null) Flexible(child: Text('  ·  Exact margin +15', style: detail, maxLines: 1, overflow: TextOverflow.ellipsis)),
           ]);
         default:
           k2 = 'meta';
@@ -631,60 +597,4 @@ class _HalfwayClip extends CustomClipper<Rect> {
   Rect getClip(Size size) => fromRight ? Rect.fromLTRB(size.width * (1 - t), 0, size.width, size.height) : Rect.fromLTRB(0, 0, size.width * t, size.height);
   @override
   bool shouldReclip(_HalfwayClip old) => old.t != t || old.fromRight != fromRight;
-}
-
-/// Margin chips 1 2 3 4+ (76×48), on the strip's 12 px inset. Re-tapping the selected margin clears it.
-class _Margins extends StatelessWidget {
-  const _Margins({required this.fixtureId, required this.team, required this.selected, required this.enabled});
-  final String fixtureId, team;
-  final String? selected;
-  final bool enabled;
-  @override
-  Widget build(BuildContext context) {
-    final store = AppScope.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: _inset),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        for (final m in margins)
-          _Chip(
-            label: m,
-            selected: selected == m,
-            semantics: '$team by $m',
-            onTap: enabled
-                ? () {
-                    Haptics.selection();
-                    store.picks.toggleMargin(fixtureId, m);
-                  }
-                : null,
-          ),
-      ]),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.selected, required this.semantics, required this.onTap});
-  final String label, semantics;
-  final bool selected;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) => Pressable(
-        onTap: onTap,
-        selected: selected,
-        semanticLabel: semantics,
-        excludeSemantics: true,
-        scale: .94,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(end: selected ? 1 : 0),
-          duration: Dur.base,
-          curve: Ease.emphasized,
-          builder: (context, v, _) => Container(
-            width: 76,
-            height: 48,
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(color: Color.lerp(C.ink3, C.indigo, v), shape: R.shape(_innerR)),
-            child: FixedText(label, style: T.scoreS.copyWith(fontSize: 18, color: Color.lerp(C.paper, C.ink, v))),
-          ),
-        ),
-      );
 }

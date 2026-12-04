@@ -24,9 +24,6 @@ enum FxStatus {
   String get wire => this == finished ? 'final' : name;
 }
 
-/// Pick margins, in chip order.
-const margins = ['1', '2', '3', '4+'];
-
 class Sport {
   const Sport({required this.id, required this.name, required this.kind, required this.venue, required this.blurb});
   final String id, name, venue, blurb;
@@ -162,44 +159,6 @@ class User {
       {'id': id, 'email': email, 'name': name, 'avatarUrl': avatarUrl, 'college': college, 'isThapar': isThapar, 'role': role};
 }
 
-class Member {
-  const Member(this.name, [this.email]);
-  final String name;
-  final String? email;
-  factory Member.fromJson(Map<String, dynamic> j) => Member(j['name'], j['email']);
-  Map<String, dynamic> toJson() => {'name': name, if (email != null && email!.isNotEmpty) 'email': email};
-}
-
-enum RegStatus {
-  interested('Interested'),
-  pendingPayment('Being confirmed'),
-  confirmed('Confirmed'),
-  withdrawn('Withdrawn');
-
-  const RegStatus(this.label);
-  final String label;
-  static RegStatus fromWire(Object? s) =>
-      switch (s) { 'pending_payment' => pendingPayment, 'confirmed' => confirmed, 'withdrawn' => withdrawn, _ => interested };
-  String get wire => switch (this) { pendingPayment => 'pending_payment', _ => name };
-}
-
-class Registration {
-  const Registration({required this.id, required this.sportId, this.teamName, this.college, required this.members, required this.status, required this.createdAt});
-  final String id, sportId;
-  final String? teamName, college;
-  final List<Member> members;
-  final RegStatus status;
-  final DateTime createdAt;
-  bool get active => status != RegStatus.withdrawn;
-  factory Registration.fromJson(Map<String, dynamic> j) => Registration(
-      id: j['id'], sportId: j['sportId'], teamName: j['teamName'], college: j['college'], members: [for (final m in (j['members'] as List? ?? const [])) Member.fromJson(m)],
-      status: RegStatus.fromWire(j['status']), createdAt: _t(j['createdAt']));
-  Map<String, dynamic> toJson() => {
-        'id': id, 'sportId': sportId, 'teamName': teamName, 'college': college, 'members': [for (final m in members) m.toJson()], 'status': status.wire,
-        'createdAt': _iso(createdAt),
-      };
-}
-
 enum Outcome {
   pending,
   won,
@@ -236,7 +195,7 @@ class Prediction {
 }
 
 class Me {
-  const Me({required this.user, required this.points, this.pointsEarned, required this.stamps, required this.registrations, required this.predictions});
+  const Me({required this.user, required this.points, this.pointsEarned, required this.stamps, required this.predictions});
   final User user;
   /// The spendable balance (earned minus redeemed in the shop).
   final int points;
@@ -244,7 +203,6 @@ class Me {
   final int? pointsEarned;
   int get earned => pointsEarned ?? points;
   final List<Era> stamps;
-  final List<Registration> registrations;
   final List<Prediction> predictions;
   Prediction? predictionFor(String fixtureId) {
     for (final p in predictions) {
@@ -253,25 +211,17 @@ class Me {
     return null;
   }
 
-  Registration? registrationFor(String sportId) {
-    for (final r in registrations) {
-      if (r.sportId == sportId) return r;
-    }
-    return null;
-  }
-
   factory Me.fromJson(Map<String, dynamic> j) => Me(
       user: User.fromJson(j['user']), points: j['points'] ?? 0, pointsEarned: j['pointsEarned'],
       stamps: [for (final s in (j['stamps'] as List? ?? const [])) ?Era.fromWire(s)],
-      registrations: [for (final r in (j['registrations'] as List? ?? const [])) Registration.fromJson(r)],
       predictions: [for (final p in (j['predictions'] as List? ?? const [])) Prediction.fromJson(p)]);
   Map<String, dynamic> toJson() => {
         'user': user.toJson(), 'points': points, 'pointsEarned': pointsEarned, 'stamps': [for (final s in stamps) s.name],
-        'registrations': [for (final r in registrations) r.toJson()], 'predictions': [for (final p in predictions) p.toJson()],
+        'predictions': [for (final p in predictions) p.toJson()],
       };
 
-  Me copyWith({List<Prediction>? predictions, List<Registration>? registrations, int? points, int? pointsEarned, List<Era>? stamps}) => Me(
-      user: user, points: points ?? this.points, pointsEarned: pointsEarned ?? this.pointsEarned, stamps: stamps ?? this.stamps, registrations: registrations ?? this.registrations,
+  Me copyWith({List<Prediction>? predictions, int? points, int? pointsEarned, List<Era>? stamps}) => Me(
+      user: user, points: points ?? this.points, pointsEarned: pointsEarned ?? this.pointsEarned, stamps: stamps ?? this.stamps,
       predictions: predictions ?? this.predictions);
 }
 
@@ -343,46 +293,6 @@ class Leaderboard {
     return Leaderboard(
         updatedAt: _t(j['updatedAt']), total: j['total'] ?? 0, entries: [for (final e in (j['entries'] as List? ?? const [])) LeaderEntry.fromJson(e)],
         myRank: me?['rank'], myPoints: me?['points']);
-  }
-}
-
-
-/// GET /v1/leaderboard/colleges: colleges ranked by the points their fans have earned.
-class CollegeEntry {
-  const CollegeEntry({required this.rank, required this.college, required this.fans, required this.points, required this.isMine});
-  final int rank, fans, points;
-  final String college;
-  final bool isMine;
-  factory CollegeEntry.fromJson(Map<String, dynamic> j) =>
-      CollegeEntry(rank: j['rank'], college: j['college'], fans: j['fans'] ?? 0, points: j['points'] ?? 0, isMine: j['isMine'] == true);
-}
-
-class CollegeBoard {
-  const CollegeBoard({required this.entries, this.myCollege});
-  final List<CollegeEntry> entries;
-  final String? myCollege;
-  factory CollegeBoard.fromJson(Map<String, dynamic> j) =>
-      CollegeBoard(entries: [for (final e in (j['entries'] as List? ?? const [])) CollegeEntry.fromJson(e)], myCollege: j['myCollege']);
-}
-
-/// GET /v1/standings: colleges ranked by final results between college teams (win 3, draw 1, loss 0).
-class CollegeStanding {
-  const CollegeStanding({required this.rank, required this.college, required this.teams, required this.played, required this.won, required this.drawn, required this.lost, required this.points});
-  final int rank, teams, played, won, drawn, lost, points;
-  final String college;
-  factory CollegeStanding.fromJson(Map<String, dynamic> j) => CollegeStanding(
-      rank: j['rank'], college: j['college'], teams: j['teams'] ?? 0, played: j['played'] ?? 0, won: j['won'] ?? 0, drawn: j['drawn'] ?? 0,
-      lost: j['lost'] ?? 0, points: j['points'] ?? 0);
-}
-
-class Standings {
-  const Standings({this.sportId, required this.entries, this.win = 3, this.draw = 1});
-  final String? sportId;
-  final List<CollegeStanding> entries;
-  final int win, draw;
-  factory Standings.fromJson(Map<String, dynamic> j) {
-    final r = (j['rules'] as Map?) ?? const {};
-    return Standings(sportId: j['sportId'], entries: [for (final e in (j['entries'] as List? ?? const [])) CollegeStanding.fromJson(e)], win: r['win'] ?? 3, draw: r['draw'] ?? 1);
   }
 }
 
