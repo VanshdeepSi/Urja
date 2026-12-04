@@ -7,7 +7,7 @@
    windows): the copy runs to 16 px above the bottom (journey.css drops the chips and records from view there). */
 .stage { position: relative; height: calc(4 * var(--u) + var(--vhpx)) }
 .stage__sticky { position: sticky; top: 0; height: 100svh; overflow: clip }
-.gl { position: fixed; inset: 0 0 auto 0; height: 100lvh; z-index: var(--z-gl); pointer-events: none; background: #0B0908 }
+.gl { position: fixed; inset: 0 0 auto 0; height: 100dvh; height: 100lvh; min-height: 100svh; z-index: var(--z-gl); pointer-events: none; background: #0B0908 }
 .gl-off .gl { visibility: hidden } /* past the stage (sRaw ≥ 5.02) and no throw in flight */
 
 .stage-backdrops {
@@ -49,15 +49,18 @@
   }
 }
 @media (max-width: 767px) and (orientation: portrait) {
-  /* Phone · wallHero: 62% wide, centred at (50%, 52svh) */
-  .slot--hero { height: auto; width: 62%; left: 50%; top: 52svh }
-  /* Phone · wallChapter: 80% wide → x 39–351, y 78–445 at 390×844 */
-  .slot--chapter { height: auto; width: 80%; left: 50%; top: calc(var(--header) + 22px + env(safe-area-inset-top, 0px)); translate: -50% 0 }
-  /* Phone · copy: y 452–820 */
+  .stage-backdrop__img { object-position: 64% 64% }
+  .stage-backdrops__scrim {
+    background: linear-gradient(to bottom, rgb(11 9 8 / 0.88) 0%, rgb(11 9 8 / 0.52) 38%, transparent 62%);
+  }
+  /* Phone inverted layout: athletes stand grounded on the pitch in the lower ~50% while text sits in upper sky */
+  .slot--hero { height: 44svh; width: auto; aspect-ratio: .85; left: 50%; top: 72svh }
+  .slot--chapter { height: 44svh; width: auto; aspect-ratio: .85; left: 50%; top: auto; bottom: calc(4svh + env(safe-area-inset-bottom, 0px)); translate: -50% 0 }
+  /* Phone · copy: upper 46% right below header + horizontal rail */
   .slot--copy {
     left: var(--margin); right: var(--margin); width: auto;
-    top: calc(var(--header) + 29px + env(safe-area-inset-top, 0px) + 80vw / .85);
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    top: calc(var(--header) + env(safe-area-inset-top, 0px) + 54px);
+    bottom: calc(46svh + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -88,8 +91,9 @@
   .scrim::before { display: none }
   .scrim::after {
     opacity: var(--out);
-    background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0) 50svh, rgb(var(--ink-rgb) / .2) 54svh,
-      rgb(var(--ink-rgb) / .55) 59svh, rgb(var(--ink-rgb) / .82) 63svh, rgb(var(--ink-rgb) / .92) 66svh);
+    background:
+      linear-gradient(to bottom, rgb(11 9 8 / 0.88) 0%, rgb(11 9 8 / 0.52) 38%, transparent 62%),
+      linear-gradient(to top, rgb(11 9 8 / 0.48) 0%, transparent 12%);
   }
 }
 

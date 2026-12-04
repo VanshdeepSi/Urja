@@ -32,7 +32,7 @@ import { requestThrow, travelTo, rescueFocus } from './input'
 // overshoots the slot, the column may use the slot's bottom margin down to that floor; only a column that would still
 // cross the floor (a landscape phone, 200% zoom or text) becomes 'is-scroll': it scrolls inside its own box (height =
 // floor − top), so every CTA stays reachable and focus scrolls it into view instead of leaving it clipped by the stage.
-const FIT_REC = 0.54, FIT_MIN = 0.46, FLOOR_PX = 16, FLOOR_SLACK = 8
+const FIT_REC = 0.54, FIT_MIN = 0.42, FLOOR_PX = 20, FLOOR_SLACK = 8
 function fit(col: HTMLElement) {
   const sticky = col.closest('.stage__sticky'), slot = sticky?.querySelector<HTMLElement>('.slot--copy')
   const arts = col.querySelectorAll<HTMLElement>('.jr-ch')

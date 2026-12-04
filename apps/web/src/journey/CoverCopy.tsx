@@ -1,4 +1,4 @@
-// M1 · CoverCopy: Official URJA'27 crest slot, left-middle tagline + CTAs, track-aligned outline <h1>,
+// M1 · CoverCopy: Official DAASTAN-E URJA'27 crest lockup, editorial hairline divider, mono kicker, CTA pills,
 // sequential power3.out entrance choreography, and scrub: 1 focus-pull exit (y + blur(10px) across 0.15 -> 0.60).
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
@@ -15,14 +15,12 @@ import { RUBBER_PX } from './flip'
 
 export function CoverCopy() {
   const root = useRef<HTMLDivElement>(null)
-  const hlRef = useRef<HTMLHeadingElement>(null)
   const hintRef = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
     const el = root.current
-    const hl = hlRef.current
     const hint = hintRef.current
-    if (!el || !hl || !hint) return
+    if (!el || !hint) return
 
     gsap.registerPlugin(ScrollTrigger)
 
@@ -30,11 +28,11 @@ export function CoverCopy() {
     let lastOver = 0
     let lastActive = true
 
+    const rule = el.querySelector<HTMLElement>('.jr-cover__rule')
     const mid = el.querySelector<HTMLElement>('.jr-cover__mid')
     const eyebrow = el.querySelector<HTMLElement>('.jr-cover__eyebrow')
     const acts = el.querySelector<HTMLElement>('.jr-cover__acts')
     const hintInner = hint.querySelectorAll<HTMLElement>('.jr-hint__rule, .jr-hint__fine, .jr-hint__coarse')
-    const hlLines = hl.querySelectorAll<HTMLElement>('.hero-hl__over, .hero-hl__main')
 
     let introTl: gsap.core.Timeline | null = null
     let exitTl: gsap.core.Timeline | null = null
@@ -48,7 +46,7 @@ export function CoverCopy() {
       const stage = document.querySelector<HTMLElement>('.stage')
       if (!stage) return
 
-      const targets = [mid, hl, hint].filter(Boolean) as HTMLElement[]
+      const targets = [rule, mid, hint].filter(Boolean) as HTMLElement[]
       const lowPower = store.flags.reduced || !store.flags.webgl || store.quality.tier === 0
       gsap.set(targets, { y: 0, opacity: 1, filter: 'blur(0px)' })
 
@@ -88,7 +86,6 @@ export function CoverCopy() {
         lastOver = ov
         const tx = ov === 0 ? '' : `translate3d(${(-ov * RUBBER_PX).toFixed(2)}px,0,0)`
         el.style.transform = tx
-        hl.style.transform = tx
         hint.style.transform = tx
       }
     }
@@ -96,35 +93,26 @@ export function CoverCopy() {
     const playEntrance = () => {
       if (!alive) return
       if (store.flags.reduced) {
-        gsap.set([hlLines, eyebrow, acts, hintInner], { opacity: 1, y: 0, yPercent: 0 })
+        gsap.set([rule, eyebrow, acts, hintInner], { opacity: 1, y: 0, yPercent: 0 })
         return
       }
       introTl?.kill()
-      gsap.set(hlLines, { yPercent: 112, opacity: 0 })
-      gsap.set([eyebrow, acts, hintInner], { y: 18, opacity: 0 })
+      gsap.set([rule, eyebrow, acts, hintInner], { y: 18, opacity: 0 })
 
       // Sequential entrance on inner children (zero conflict with outer ScrollTrigger exit wrappers)
       introTl = gsap.timeline()
-      introTl.to(hlLines, {
-        yPercent: 0,
-        opacity: 1,
-        duration: 0.9,
-        ease: 'power3.out',
-        stagger: 0.03,
-      }, 0.32)
-      introTl.to([eyebrow, acts, hintInner], {
+      introTl.to([rule, eyebrow, acts, hintInner], {
         y: 0,
         opacity: 1,
-        duration: 0.9,
+        duration: 0.85,
         ease: 'power3.out',
         stagger: 0.06,
-      }, 0.68)
+      }, 0.35)
     }
 
     void assets.ready.then(() => document.fonts.ready).then(() => {
       if (!alive) return
       el.style.visibility = ''
-      hl.style.visibility = ''
       hint.style.visibility = ''
       buildExit()
       if (store.flags.preloaderDone) playEntrance()
@@ -147,10 +135,12 @@ export function CoverCopy() {
   }, [])
 
   return (<>
+    <h1 className="sr-only">URJA ’27 — Thapar Institute Annual Sports Festival</h1>
     <div ref={root} className="jr-cover" style={{ visibility: 'hidden' }}>
       <div className="jr-cover__logo">
         <div className="jr-cover__logo-slot" aria-hidden="true" />
       </div>
+      <span className="jr-cover__rule" aria-hidden="true" />
       <div className="jr-cover__mid">
         <p className="jr-cover__eyebrow">THAPAR INSTITUTE, PATIALA · ANNUAL SPORTS FESTIVAL</p>
         <div className="jr-cover__acts">
@@ -166,15 +156,6 @@ export function CoverCopy() {
         </div>
       </div>
     </div>
-
-    <h1 ref={hlRef} className="hero-hl" style={{ visibility: 'hidden' }}>
-      <span className="hero-hl__mask">
-        <span className="hero-hl__over">THE EVOLUTION OF</span>
-      </span>
-      <span className="hero-hl__mask">
-        <span className="hero-hl__main">INDIAN SPORTS</span>
-      </span>
-    </h1>
 
     <p ref={hintRef} className="jr-hint jr-hint--hero" style={{ visibility: 'hidden' }}>
       <span className="jr-hint__rule" aria-hidden="true"><i /></span>

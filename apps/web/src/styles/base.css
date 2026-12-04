@@ -56,7 +56,7 @@ html.lenis, html.lenis body { height: auto }
   display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
 }
 .ulogo__crest {
-  filter: drop-shadow(0 16px 36px rgb(0 0 0 / .68));
+  filter: drop-shadow(0 10px 28px rgb(217 138 78 / .24)) drop-shadow(0 16px 36px rgb(0 0 0 / .68));
   transition: transform 360ms var(--ease-tactile);
 }
 .ulogo.is-anim .ulogo__crest {

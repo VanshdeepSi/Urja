@@ -1,6 +1,7 @@
 // Shared minimal footer for inner pages: crisp navigation, sports-photo clipped URJA centerpiece, and credits.
 import { useRef, useState } from 'react'
 import { ERA_LETTERS } from '../sections/FooterSportsArt'
+import { UrjaLogo } from '../chrome/UrjaLogo'
 import { handleRouteClick } from '../chrome/routeTransition'
 import { FEST, NAV, REGISTER } from './data'
 
@@ -53,6 +54,7 @@ export function SiteFooter() {
         </div>
 
         <div className="foot__brand">
+          <UrjaLogo mode="full" lazy className="foot__crest" />
           <div className="foot__arena">
             <h2
               id="foot-h"

@@ -297,8 +297,8 @@ export const VIGNETTE_FRAG = /* glsl */ `
     vec3 obsidian = vec3(8.0 / 255.0, 9.0 / 255.0, 8.0 / 255.0);
     float alpha = 0.0;
     if (uPhone > 0.5) {
-      // Portrait mobile: keep lower copy zone dark & legible while keeping upper architectural sky vivid
-      alpha = smoothstep(0.62, 0.36, vUv.y) * 0.72;
+      // Portrait mobile: softly shade ONLY upper text sky (vUv.y near 1) so lower grounded pitch stays vivid
+      alpha = smoothstep(0.46, 0.94, vUv.y) * 0.44;
     } else {
       // Desktop: protect left 42% copy column smoothly while keeping 3D worlds open behind right 60%
       alpha = smoothstep(0.50, 0.22, vUv.x) * 0.72;

@@ -45,27 +45,32 @@ function lockHorizonLookY(pos: Vector3, look: Vector3, fovDeg: number, ndcHorizo
   look.y = pos.y + horizDist * (-ndcHorizon) * Math.tan(fovDeg * deg * 0.5)
 }
 
+function phoneGroundHorizon(pos: Vector3, fovDeg: number, groundNdcY = -0.76) {
+  const halfH = Math.max(0.5, pos.z) * Math.tan(fovDeg * deg * 0.5)
+  return groundNdcY + pos.y / halfH
+}
+
 function evalCameraPose(s: number, phone: boolean, out: CamSample) {
   const sC = clamp(s, 0, 5)
   const k = Math.min(4, Math.floor(sC))
   const f = sC - k
   const t = smoothstep(0, 1, f)
 
-  // Per-era cinematic camera framing & horizon lock (y=0 far horizon sits at screen y=74% / bottom 26%)
+  // Per-era cinematic camera framing & horizon lock (y=0 far horizon sits at screen y=74% desktop, 87-88% phone)
   if (k === 0) {
-    // 00 HERO: Low ground-level horizontal tracking dolly (FOV 36->33 desktop, wider portrait slot on phone)
+    // 00 HERO: Low ground-level horizontal tracking dolly (FOV 36->33 desktop, grounded portrait on phone)
     const yaw = MathUtils.lerp(-6, 6, t) * deg
-    const dist = MathUtils.lerp(5.55, 5.20, t) + (phone ? 0.45 : 0)
+    const dist = MathUtils.lerp(5.55, 5.20, t) + (phone ? 0.35 : 0)
     out.pos.set(Math.sin(yaw) * dist + (phone ? 0.04 : 0.16), phone ? 0.86 : 0.72, Math.cos(yaw) * dist)
     out.look.set(phone ? 0.04 : 0.16, phone ? 0.86 : 0.72, 0)
     out.fov = MathUtils.lerp(36, 33, t) + (phone ? 17 : 0)
     out.rollDeg = 0
   } else if (k === 1) {
-    // 01 AADI: Low temple courtyard shot locking archer right -> carved stone pillar target
+    // 01 AADI: Temple courtyard framing archer right -> glowing stone pillar target inside portrait & desktop widths
     if (phone) {
-      out.pos.set(MathUtils.lerp(0.45, 0.30, t), 0.95, MathUtils.lerp(5.15, 4.95, t))
-      out.look.set(-0.08, 0.95, -0.45)
-      out.fov = MathUtils.lerp(51, 49, t)
+      out.pos.set(MathUtils.lerp(0.10, 0.04, t), 0.86, MathUtils.lerp(5.60, 5.45, t))
+      out.look.set(0.0, 0.86, -0.45)
+      out.fov = MathUtils.lerp(54, 52, t)
     } else {
       out.pos.set(MathUtils.lerp(1.42, 1.24, t), MathUtils.lerp(0.84, 0.78, t), MathUtils.lerp(5.25, 4.90, t))
       out.look.set(MathUtils.lerp(-0.10, -0.16, t), 0.82, MathUtils.lerp(-0.55, -0.72, t))
@@ -75,9 +80,9 @@ function evalCameraPose(s: number, phone: boolean, out: CamSample) {
   } else if (k === 2) {
     // 02 VIRASAT: Low turf-level camera locking 3D particle goal frame squarely onto 02-virasat-bg goal
     if (phone) {
-      out.pos.set(0.04, 0.80, 5.10)
-      out.look.set(-0.06, 0.80, -0.55)
-      out.fov = 50
+      out.pos.set(0.02, 0.84, 5.25)
+      out.look.set(-0.04, 0.84, -0.55)
+      out.fov = 52
     } else {
       out.pos.set(MathUtils.lerp(0.06, -0.06, t), MathUtils.lerp(0.46, 0.50, t), MathUtils.lerp(5.38, 5.18, t))
       out.look.set(MathUtils.lerp(-0.14, -0.18, t), 0.48, -0.60)
@@ -87,9 +92,9 @@ function evalCameraPose(s: number, phone: boolean, out: CamSample) {
   } else if (k === 3) {
     // 03 UDAAN: Low pitch-level push-in framing cover-drive batsman anchored cleanly to perpendicular pitch crease
     if (phone) {
-      out.pos.set(0, 0.88, 5.20)
-      out.look.set(0, 0.88, -0.45)
-      out.fov = 50
+      out.pos.set(0, 0.86, 5.30)
+      out.look.set(0, 0.86, -0.45)
+      out.fov = 52
     } else {
       out.pos.set(MathUtils.lerp(-0.04, 0.08, t), MathUtils.lerp(0.68, 0.74, t), MathUtils.lerp(5.55, 4.95, t))
       out.look.set(0.02, 0.72, -0.50)
@@ -99,9 +104,9 @@ function evalCameraPose(s: number, phone: boolean, out: CamSample) {
   } else {
     // 04 VIJAY: Wide track-level pull-back framing thrower anchored on perpendicular Tokyo terracotta runway
     if (phone) {
-      out.pos.set(0, 0.92, 5.45)
-      out.look.set(0, 0.92, -0.50)
-      out.fov = 52
+      out.pos.set(0, 0.88, 5.55)
+      out.look.set(0, 0.88, -0.50)
+      out.fov = 54
     } else {
       out.pos.set(MathUtils.lerp(0.04, -0.18, t), MathUtils.lerp(0.76, 0.92, t), MathUtils.lerp(5.80, 6.75, t))
       out.look.set(-0.06, 0.86, -0.75)
@@ -110,8 +115,9 @@ function evalCameraPose(s: number, phone: boolean, out: CamSample) {
     out.rollDeg = 0
   }
 
-  const phoneHero = phone && sC < 1 ? 1 - smoothstep(0.56, 0.92, sC) : 0
-  lockHorizonLookY(out.pos, out.look, out.fov, phone ? MathUtils.lerp(0.38, 0.25, phoneHero) : -0.48)
+  // On mobile portrait, anchor y=0 ground plane to ~87% down viewport (-0.74 NDC) in bottom half below upper copy
+  const horizonNdc = phone ? phoneGroundHorizon(out.pos, out.fov, k === 0 ? -0.72 : -0.76) : -0.48
+  lockHorizonLookY(out.pos, out.look, out.fov, horizonNdc)
 }
 
 export function StageWorlds() {
@@ -172,8 +178,9 @@ export function StageWorlds() {
     const udaanCenterOffset = smoothstep(2.56, 2.92, sHeld) * (1 - smoothstep(3.56, 3.92, sHeld)) * -0.14
     stageAnchor.phone = phone
     if (phone) {
-      stageAnchor.cloudScale = MathUtils.lerp(0.86, 0.80, heroBlend)
-      stageAnchor.cloudCenter.set(0.14 * heroBlend, -blendedMinY * stageAnchor.cloudScale, 0.0)
+      const aadiPhoneBlend = smoothstep(0.56, 0.92, sHeld) * (1 - smoothstep(1.56, 1.92, sHeld))
+      stageAnchor.cloudScale = MathUtils.lerp(0.90, 0.95, heroBlend) - 0.04 * aadiPhoneBlend
+      stageAnchor.cloudCenter.set(0.10 * heroBlend + 0.36 * aadiPhoneBlend, -blendedMinY * stageAnchor.cloudScale, 0.0)
     } else {
       const heroScale = aspect >= 1.35 ? 1.42 : 1.34
       stageAnchor.cloudScale = MathUtils.lerp(1.24, heroScale, heroBlend) + 0.08 * virBlend
@@ -184,8 +191,8 @@ export function StageWorlds() {
       )
     }
 
-    // Horizontal Y-yaw only (orbX = 0 so planted feet never tip off y=0); AADI yaw -0.22 rad aims bow toward stone pillar
-    const aadiYaw = -0.22 * smoothstep(0.76, 1.0, s) * (1 - smoothstep(1.78, 1.98, s))
+    // Horizontal Y-yaw only (orbX = 0 so planted feet never tip off y=0); AADI yaw aims bow toward stone pillar
+    const aadiYaw = (phone ? -0.10 : -0.22) * smoothstep(0.76, 1.0, s) * (1 - smoothstep(1.78, 1.98, s))
     const orbY = Math.sin(sMorph * 1.4) * 3.5 * deg * (reduced ? 0 : 1) + aadiYaw
     stageAnchor.orbit.set(orbY, 0)
 

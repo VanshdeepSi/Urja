@@ -308,8 +308,9 @@ export function buildAadiWorld(): EraWorldHandle {
 
       // Compute exact 3D arrow vector & anchor concentric particle target onto the 01-aadi-bg carved stone pillar
       aimDir.subVectors(bowRestW, arrowNockW).normalize()
-      bullseyeWorld.copy(bowRestW).addScaledVector(aimDir, stageAnchor.phone ? 0.92 : 0.72)
+      bullseyeWorld.copy(bowRestW).addScaledVector(aimDir, stageAnchor.phone ? 0.40 : 0.72)
       targetGroup.position.copy(bullseyeWorld)
+      targetGroup.scale.setScalar(stageAnchor.phone ? 0.68 : 1.0)
       targetGroup.lookAt(bowRestW)
 
       const pull = smoothstep(1.02, 1.38, s) * (1 - smoothstep(1.42, 1.50, s))

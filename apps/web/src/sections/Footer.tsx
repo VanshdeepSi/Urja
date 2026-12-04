@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { store } from '../core/store'
 import { CREDITS } from '../core/content'
 import { toChapter, travelToId } from '../chrome/Header'
+import { UrjaLogo } from '../chrome/UrjaLogo'
 import { handleRouteClick } from '../chrome/routeTransition'
 import { useReveal, reveal, waveAt } from './Record'
 import { ERA_LETTERS } from './FooterSportsArt'
@@ -77,6 +78,7 @@ export function Footer() {
         </div>
 
         <div className="foot__brand" ref={brand}>
+          <UrjaLogo mode="full" lazy className="foot__crest" />
           <div className="foot__arena">
             <h2
               id="foot-h"

@@ -746,11 +746,17 @@
 }
 .foot__up:hover { transform: translateY(-6px); background: var(--paper) }
 .foot__up:focus-visible { outline: var(--ring); outline-offset: 4px }
-.foot__brand { display: grid; justify-items: center; border-top: 1px solid rgb(var(--paper-rgb) / .1); padding-top: 28px }
+.foot__brand { display: grid; justify-items: center; gap: 20px; border-top: 1px solid rgb(var(--paper-rgb) / .1); padding-top: 32px }
+.foot__crest {
+  display: block; width: clamp(220px, 28vw, 380px); height: auto; aspect-ratio: 1024 / 576;
+  object-fit: contain; pointer-events: none;
+  filter: drop-shadow(0 12px 32px rgb(217 138 78 / .22)) drop-shadow(0 14px 32px rgb(0 0 0 / .65));
+}
 .foot__arena { position: relative; width: 100%; display: grid; place-items: center; overflow: clip }
 .foot__mask { position: relative; z-index: 1; display: block; overflow: hidden; padding-block: 10px 6px }
 .foot__word {
-  position: relative; z-index: 1; margin: 0; font-family: var(--f-mark); font-weight: 400; line-height: .82; letter-spacing: -.03em; font-size: 27cqi;
+  position: relative; z-index: 1; margin: 0; width: 100%; font-family: var(--f-mark); font-weight: 400;
+  line-height: .82; letter-spacing: -.03em; font-size: 31cqi;
   text-align: center; cursor: pointer; user-select: none;
 }
 .foot__letters { display: inline-flex; align-items: baseline; justify-content: center; gap: .015em }
@@ -798,6 +804,7 @@
 @media (max-width: 767px) {
   .foot__row { grid-template-columns: 1fr auto }
   .foot__nav { grid-column: 1 / -1; order: 3 }
+  .foot__crest { width: clamp(180px, 56vw, 240px) }
 }
 
 /* ---- phone (4 columns, 20 px margins) ----------------------------------------------------------------------------- */
