@@ -68,7 +68,10 @@ export function CampusArena() {
   const active: Sport = filteredSports[activeIndex] ?? filteredSports[0] ?? SPORTS[0]
 
   useEffect(() => {
-    if (!menuOpen) return
+    if (!menuOpen) {
+      setHoveredId(null)
+      return
+    }
     const onDown = (e: PointerEvent) => {
       if (!cmdRef.current?.contains(e.target as Node)) setMenuOpen(false)
     }
@@ -86,6 +89,8 @@ export function CampusArena() {
   const pickFilter = (next: ArenaFilter) => {
     setFilter(next)
     setMenuOpen(false)
+    setHoveredId(null)
+    setHoveredVenue(null)
     const list =
       next === 'outdoor'
         ? SPORTS.filter(s => OUTDOOR_IDS.has(s.id))
@@ -101,6 +106,8 @@ export function CampusArena() {
     if (!filteredSports.length) return
     const nextIdx = (activeIndex + dir + filteredSports.length) % filteredSports.length
     setSelectedId(filteredSports[nextIdx].id)
+    setHoveredId(null)
+    setHoveredVenue(null)
     setMenuOpen(false)
   }
 
@@ -210,6 +217,8 @@ export function CampusArena() {
                         onMouseLeave={() => setHoveredId(prev => (prev === s.id ? null : prev))}
                         onClick={() => {
                           setSelectedId(s.id)
+                          setHoveredId(null)
+                          setHoveredVenue(null)
                           setMenuOpen(false)
                         }}
                       >
@@ -227,14 +236,14 @@ export function CampusArena() {
 
             <div className="arena__mapmini">
               <div className="arena__maphead">
-                <span className="arena__mapk">{hoveredId ? SPORTS.find(s => s.id === hoveredId)?.venue : active.venue}</span>
+                <span className="arena__mapk">{(menuOpen && hoveredId ? SPORTS.find(s => s.id === hoveredId)?.venue : null) ?? active.venue}</span>
                 <a className="arena__maplink" href="/map" onClick={handleRouteClick('/map')}>Open the full campus map →</a>
               </div>
               <CampusBlueprint
                 compact
                 categoryFilter={filter === 'outdoor' ? 'outdoor' : filter === 'indoor' ? 'indoor' : 'all'}
                 activeVenue={venueForSport(active.id)}
-                hoveredVenue={hoveredVenue ?? (hoveredId ? venueForSport(hoveredId) : null)}
+                hoveredVenue={hoveredVenue ?? (menuOpen && hoveredId ? venueForSport(hoveredId) : null)}
                 onHoverVenue={setHoveredVenue}
                 onSelectVenue={vId => {
                   const v = CAMPUS_VENUES.find(item => item.id === vId)
@@ -244,6 +253,7 @@ export function CampusArena() {
                   const next = curIdx >= 0 ? matching[(curIdx + 1) % matching.length] : (matching.find(id => filteredSports.some(s => s.id === id)) ?? matching[0])
                   if (!filteredSports.some(s => s.id === next)) setFilter('all')
                   setSelectedId(next)
+                  setHoveredId(null)
                   setMenuOpen(false)
                 }}
               />
