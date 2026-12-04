@@ -2,7 +2,7 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
-  AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, Color, CustomBlending, Mesh, NormalBlending, OneFactor,
+  AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, Color, CustomBlending, Mesh, OneFactor,
   OneMinusSrcAlphaFactor, Plane, PlaneGeometry, Points, Raycaster, ShaderMaterial, Vector2, Vector3,
 } from 'three'
 import { store } from '../../core/store'
@@ -21,11 +21,16 @@ const MID_COLORS = ['#FF8533', '#FFB067', '#7DD3FC', '#38BDF8', '#F59E0B'].map((
 const RIM_COLORS = ['#C94A12', '#E85D22', '#38BDF8', '#0EA5E9', '#B45309'].map((hex) => new Color(hex))
 const HOT_CORE = HOT_CORES[0]
 
+function detectTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia('(pointer: coarse)').matches || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)
+}
+
 function isMobileOrCoarse(): boolean {
   const narrow = typeof window !== 'undefined' && window.innerWidth <= 767
   const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { deviceMemory?: number }) : null
   const weak = nav ? (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2) || (nav.hardwareConcurrency || 8) <= 2 : false
-  return narrow || store.view.layout === 'phone' || store.view.coarse || store.quality.tier <= 0 || weak
+  return narrow || store.view.layout === 'phone' || store.view.coarse || detectTouchDevice() || store.quality.tier <= 0 || weak
 }
 
 export function EmberCloud() {
@@ -33,6 +38,7 @@ export function EmberCloud() {
   const dpr = useThree((s) => s.viewport.dpr)
   const camera = useThree((s) => s.camera)
 
+  const isTouchDevice = useMemo(() => detectTouchDevice(), [])
   const mobileBudget = useMemo(() => isMobileOrCoarse(), [])
   const pointCount = mobileBudget ? MOBILE_POINTS_BUDGET : DESKTOP_POINTS
   const dustCount = mobileBudget ? MOBILE_DUST : DESKTOP_DUST
@@ -81,7 +87,8 @@ export function EmberCloud() {
       uOrbit: { value: new Vector2(0, 0) },
       uMouseWorld: { value: new Vector3(999, 999, 0) },
       uMouseVelocity: { value: new Vector3(0, 0, 0) },
-      uMouseActive: { value: 0 },
+      uMouseStrength: { value: 0 },
+      uSizeScale: { value: mobileBudget ? 0.68 : 0.72 },
       uPixelRatio: { value: 1 },
       uViewH: { value: 900 },
       uRimColor: { value: new Color(RIM_COLORS[0]) },
@@ -97,7 +104,7 @@ export function EmberCloud() {
       transparent: true,
       depthWrite: false,
       depthTest: true,
-      blending: NormalBlending,
+      blending: AdditiveBlending,
     })
 
     const cloudPoints = new Points(cloudGeo, cloudMat)
@@ -233,13 +240,17 @@ export function EmberCloud() {
       sys.pointerOn = false
     }
 
-    window.addEventListener('pointermove', onMove, { passive: true })
-    window.addEventListener('pointerleave', onLeave)
+    if (!isTouchDevice) {
+      window.addEventListener('pointermove', onMove, { passive: true })
+      window.addEventListener('pointerleave', onLeave)
+    }
 
     return () => {
       alive = false
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerleave', onLeave)
+      if (!isTouchDevice) {
+        window.removeEventListener('pointermove', onMove)
+        window.removeEventListener('pointerleave', onLeave)
+      }
       sys.cloudGeo.dispose()
       sys.cloudMat.dispose()
       sys.dustGeo.dispose()
@@ -247,7 +258,7 @@ export function EmberCloud() {
       sys.vigGeo.dispose()
       sys.vigMat.dispose()
     }
-  }, [sys])
+  }, [sys, isTouchDevice])
 
   useFrame((_, delta) => {
     const dt = Math.min(0.05, Math.max(0.001, delta))
@@ -257,42 +268,48 @@ export function EmberCloud() {
     const sMorph = clamp(sHeld, 0, 4)
 
     const h = Math.max(1, size.height)
-    const isMob = store.view.layout === 'phone' || store.view.coarse || size.width <= 767
-    const capDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : dpr || 1, isMob ? 1.0 : 1.35)
+    const isMob = store.view.layout === 'phone' || store.view.coarse || isTouchDevice || size.width <= 767
+    const capDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : dpr || 1, 1.5)
     sys.dustGeo.setDrawRange(0, isMob ? MOBILE_DUST : DESKTOP_DUST)
+    sys.cloudUniforms.uSizeScale.value = isMob ? 0.68 : 0.72
 
     sys.cloudUniforms.uCloudCenter.value.copy(stageAnchor.cloudCenter)
     sys.cloudUniforms.uCloudScale.value = stageAnchor.cloudScale
     sys.dustUniforms.uCloudCenter.value.copy(stageAnchor.cloudCenter)
 
-    // World-Space Cursor Raycast onto camera-facing plane at cloudCenter
-    const allowWake = !reduced && sys.pointerOn && !store.view.coarse
-    sys.mouseAct = reduced ? 0 : damp(sys.mouseAct, allowWake ? 1 : 0, 0.16, dt)
+    // World-Space Cursor Raycast (completely disabled on touch/mobile devices for zero CPU/GPU wake overhead)
+    if (isTouchDevice) {
+      sys.mouseAct = 0
+      sys.cloudUniforms.uMouseStrength.value = 0.0
+    } else {
+      const allowWake = !reduced && sys.pointerOn && !store.view.coarse
+      sys.mouseAct = reduced ? 0 : damp(sys.mouseAct, allowWake ? 1 : 0, 0.16, dt)
 
-    if (allowWake) {
-      camera.getWorldDirection(sys.camDir)
-      sys.hitPlane.setFromNormalAndCoplanarPoint(sys.camDir, stageAnchor.cloudCenter)
-      sys.raycaster.setFromCamera(sys.mouseNdc, camera)
-      if (sys.raycaster.ray.intersectPlane(sys.hitPlane, sys.targetWorld)) {
-        if (!sys.hasRayInit) {
-          sys.mouseWorld.copy(sys.targetWorld)
-          sys.prevMouseWorld.copy(sys.targetWorld)
-          sys.hasRayInit = true
+      if (allowWake) {
+        camera.getWorldDirection(sys.camDir)
+        sys.hitPlane.setFromNormalAndCoplanarPoint(sys.camDir, stageAnchor.cloudCenter)
+        sys.raycaster.setFromCamera(sys.mouseNdc, camera)
+        if (sys.raycaster.ray.intersectPlane(sys.hitPlane, sys.targetWorld)) {
+          if (!sys.hasRayInit) {
+            sys.mouseWorld.copy(sys.targetWorld)
+            sys.prevMouseWorld.copy(sys.targetWorld)
+            sys.hasRayInit = true
+          }
         }
+      } else if (!sys.hasRayInit) {
+        sys.mouseWorld.copy(stageAnchor.cloudCenter)
+        sys.prevMouseWorld.copy(stageAnchor.cloudCenter)
       }
-    } else if (!sys.hasRayInit) {
-      sys.mouseWorld.copy(stageAnchor.cloudCenter)
-      sys.prevMouseWorld.copy(stageAnchor.cloudCenter)
+
+      const lerpK = 1 - Math.exp(-14 * dt)
+      sys.mouseWorld.lerp(sys.targetWorld, lerpK)
+      sys.mouseVel.subVectors(sys.mouseWorld, sys.prevMouseWorld).divideScalar(dt)
+      sys.prevMouseWorld.copy(sys.mouseWorld)
+
+      sys.cloudUniforms.uMouseWorld.value.copy(sys.mouseWorld)
+      sys.cloudUniforms.uMouseVelocity.value.lerp(allowWake ? sys.mouseVel : sys.mouseVel.set(0, 0, 0), 1 - Math.exp(-10 * dt))
+      sys.cloudUniforms.uMouseStrength.value = sys.mouseAct
     }
-
-    const lerpK = 1 - Math.exp(-14 * dt)
-    sys.mouseWorld.lerp(sys.targetWorld, lerpK)
-    sys.mouseVel.subVectors(sys.mouseWorld, sys.prevMouseWorld).divideScalar(dt)
-    sys.prevMouseWorld.copy(sys.mouseWorld)
-
-    sys.cloudUniforms.uMouseWorld.value.copy(sys.mouseWorld)
-    sys.cloudUniforms.uMouseVelocity.value.lerp(allowWake ? sys.mouseVel : sys.mouseVel.set(0, 0, 0), 1 - Math.exp(-10 * dt))
-    sys.cloudUniforms.uMouseActive.value = sys.mouseAct
 
     // Synchronize sculptural orbital sway from shared StageWorlds stageAnchor
     sys.cloudUniforms.uOrbit.value.copy(stageAnchor.orbit)

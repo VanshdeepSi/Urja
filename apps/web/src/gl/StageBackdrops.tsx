@@ -24,6 +24,7 @@ export function StageBackdrops() {
     const root = rootRef.current
     if (!root) return
 
+    const isTouchDevice = typeof window !== 'undefined' && (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)
     let px = 0
     let py = 0
     let lastVis = true
@@ -53,7 +54,7 @@ export function StageBackdrops() {
       if (!vis) return
 
       const ptr = store.pointer
-      const activePtr = !reduced && !coarse && ptr.kind === 'mouse' && ptr.inStage
+      const activePtr = !reduced && !isTouchDevice && !coarse && ptr.kind === 'mouse' && ptr.inStage
       const goalX = activePtr ? -clamp(ptr.nx, -1, 1) * 10 : 0
       const goalY = activePtr ? -clamp(ptr.ny, -1, 1) * 10 : 0
       px = reduced ? 0 : damp(px, goalX, 0.25, dt)
