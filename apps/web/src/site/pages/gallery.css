@@ -8,7 +8,7 @@
 .gl-reel { position: relative; overflow: hidden; padding-block: 18px 6px;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
           mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent) }
-.gl-reel__track { display: flex; width: max-content; animation: gl-reel 110s linear infinite }
+.gl-reel__track { display: flex; width: max-content; animation: gl-reel 1800s linear infinite }
 .gl-reel:hover .gl-reel__track { animation-play-state: paused }
 .gl-reel__set { display: flex; gap: 10px; padding-right: 10px }
 .gl-reel__f { position: relative; flex: none; height: clamp(110px, 14vw, 190px); aspect-ratio: 3 / 2; border-radius: 4px; overflow: hidden;

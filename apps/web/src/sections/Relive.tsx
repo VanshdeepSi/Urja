@@ -59,8 +59,8 @@ export function Relive() {
     const off = addSystem('dom', (_t, dt) => {
       if (!inView || store.flags.reduced || openIdx !== null) return
       const v = Math.abs(getLenis()?.velocity ?? 0)
-      boost += (Math.min(v, 60) * 2.4 - boost) * Math.min(1, dt * 6)
-      const step = (24 + boost) * dt
+      boost += (Math.min(v, 36) * 0.9 - boost) * Math.min(1, dt * 6)
+      const step = (18 + boost) * dt
       if (!pausedA.current && trackA) {
         xa += step
         trackA.style.transform = `translate3d(${(-(xa % wa)).toFixed(2)}px,0,0)`

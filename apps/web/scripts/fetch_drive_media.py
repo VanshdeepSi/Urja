@@ -505,27 +505,32 @@ def save_webp_sized(img: Image.Image, out_path: Path, max_w: int, quality: int, 
     return work.width, work.height, len(best_bytes)
 
 
-def nice_caption(category: str, folder_path: str, name: str) -> str:
-    leaf = folder_path.split("/")[-1].strip()
-    if leaf.lower() == "tiet":
+def nice_caption(category: str, folder_path: str, _name: str) -> str:
+    """Return a clean editorial caption without exposing raw Drive/photographer folder names."""
+    fp = folder_path.lower()
+    if "tiet" in fp:
         return f"{category} · TIET Campus Grounds"
-    if leaf.lower() == "untitled folder":
-        return "Basketball · Thapar Outdoor Courts"
-    if "day 1/sports" in folder_path.lower():
-        return "Basketball · Court Action"
-    if "neon" in folder_path.lower():
-        return "Fest Nights · Neon Sports Nite"
-    if "fufu" in folder_path.lower():
-        return "Fest Nights · Fufu Fest Arena"
-    if "esports" in folder_path.lower():
+    if "untitled folder" in fp or "day 1/sports" in fp:
+        return "Basketball · Outdoor Court Drive"
+    if "neon" in fp:
+        return "Fest Nights · UV & Neon Light Zone"
+    if "fufu" in fp:
+        return "Mid Match Madness · Festival Lawn & Games"
+    if "esports" in fp:
         return "Esports · Campus LAN & Squads"
-    if "screening" in folder_path.lower():
-        return "Fest Nights · OAT Night Screening"
-    if "tt coverage" in folder_path.lower():
-        return "Table Tennis · Day 1 Arena"
-    if "walkathon" in folder_path.lower():
-        return "Athletics · Campus Walkathon"
-    return f"{category} · {leaf}" if leaf and leaf.lower() != category.lower() else f"{category} at URJA ’26"
+    if "screening" in fp:
+        return "Fest Nights · Open Air Theatre Screening"
+    if "opening" in fp:
+        return "Opening & Closing · Inaugural Ceremony"
+    if "closing" in fp:
+        return "Opening & Closing · Awards & Trophy Presentation"
+    if "carnival" in fp:
+        return "Mid Match Madness · Carnival Arena Stalls"
+    if "tt coverage" in fp:
+        return "Table Tennis · Fast Exchange at the Table"
+    if "walkathon" in fp:
+        return "Campus Life · Morning Walkathon Contingent"
+    return f"{category} · URJA ’26 Highlights"
 
 
 def process_highlight_videos(

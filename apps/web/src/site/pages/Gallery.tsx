@@ -280,9 +280,11 @@ function Thumb({ s, w }: { s: Shot; w: number }) {
 /* ------------------------------------------------------------------ reel (filmstrip marquee) */
 function Reel() {
   const shots = GALLERY
+  // Keep steady ~23 px/s regardless of gallery count (prevents 246+ frames from rushing across in 110s)
+  const durS = Math.max(120, Math.round(shots.length * 8.5))
   return (
     <section className="gl-reel" aria-label="Filmstrip of URJA ’26 photos">
-      <div className="gl-reel__track" aria-hidden="true">
+      <div className="gl-reel__track" style={{ animationDuration: `${durS}s` }} aria-hidden="true">
         {[0, 1].map(k => (
           <div className="gl-reel__set" key={k}>
             {shots.map(s => (
