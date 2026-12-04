@@ -3,6 +3,7 @@ import { LIVE } from '../../core/content'
 import { API_BASE } from '../apiBase'
 import { copyText } from '../clipboard'
 import { photo, SPORTS } from '../data'
+import { ScorecardBoard } from '../../sections/ScorecardBoard'
 import { MatchStream, streamSource, type StreamSource } from './MatchStream'
 import './live-hub.css'
 
@@ -317,9 +318,7 @@ export default function LiveHub() {
                 <Scorecard match={match} sport={sportName(match.sportId)} />
                 <CopyMatchLink key={match.id} id={match.id} />
               </>
-            : <div className="lh-scorecard lh-scorecard--empty">
-                <p>{fixtures ? (selected ? 'This match is unavailable.' : CATEGORIES[0].empty) : stale ? 'Scores are unavailable.' : 'Loading fixtures…'}</p>
-              </div>}
+            : <ScorecardBoard />}
         </section>
 
         <section className="lh-matches" aria-labelledby="matches-heading">

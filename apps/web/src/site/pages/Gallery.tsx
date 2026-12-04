@@ -5,11 +5,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { PageHero } from '../PageHero'
-import { GALLERY, photo, type Shot } from '../data'
+import { GALLERY, photo, photoMeta, type Shot } from '../data'
 import './gallery.css'
 
 const EASE = 'cubic-bezier(.16, 1, .3, 1)'
-const ratio = (s: Shot) => (s.tall ? 2 / 3 : 3 / 2) // public/gallery/gallery.json: 400×600 or 600×400
+const ratio = (s: Shot) => s.width / Math.max(1, s.height)
 const pad2 = (n: number) => String(n).padStart(2, '0')
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -158,7 +158,7 @@ export default function Gallery() {
 
   return (
     <>
-      <PageHero eyebrow="Gallery · URJA ’26" title={['Relive', 'URJA ’26']} photos={[25, 30]}
+      <PageHero eyebrow="Gallery · URJA ’26" title={['Relive', 'URJA ’26']} photos={[5, 24]}
         lede="Floodlit nights, quiet chess rooms and everything between the first whistle and the last. The best of last year, while we build the next one.">
         <p className="gl-meta mono"><span>{GALLERY.length} frames</span><span>{sports.length} categories</span><span>Thapar Institute, Patiala</span></p>
       </PageHero>
@@ -232,10 +232,10 @@ function Thumb({ s, w }: { s: Shot; w: number }) {
   return (
     <span className={'gl-img' + (lo ? ' lo' : '') + (hi ? ' hi' : '')}>
       <img className="gl-img__lo" src={photo(s.n, 'sm')} alt="" loading="lazy" decoding="async"
-        width={s.tall ? 400 : 600} height={s.tall ? 600 : 400} onLoad={() => setLo(true)} />
-      <img className="gl-img__hi" src={photo(s.n, 'sm')} srcSet={`${photo(s.n, 'sm')} 600w, ${photo(s.n, 'lg')} 1600w`}
+        width={s.smWidth} height={s.smHeight} onLoad={() => setLo(true)} />
+      <img className="gl-img__hi" src={photo(s.n, 'sm')} srcSet={`${photo(s.n, 'sm')} ${s.smWidth}w, ${photo(s.n, 'lg')} ${s.width}w`}
         sizes={`${Math.ceil(w)}px`} alt="" loading="lazy" decoding="async"
-        width={s.tall ? 400 : 600} height={s.tall ? 600 : 400} onLoad={() => setHi(true)} />
+        width={s.width} height={s.height} onLoad={() => setHi(true)} />
     </span>
   )
 }
@@ -250,7 +250,7 @@ function Reel() {
           <div className="gl-reel__set" key={k}>
             {shots.map(s => (
               <span className={'gl-reel__f' + (s.tall ? ' is-tall' : '')} key={s.n}>
-                <img src={photo(s.n, 'sm')} width={s.tall ? 400 : 600} height={s.tall ? 600 : 400} alt="" loading="lazy" decoding="async" />
+                <img src={photo(s.n, 'sm')} width={s.smWidth} height={s.smHeight} alt="" loading="lazy" decoding="async" />
                 <span className="gl-reel__n mono">{pad2(s.n)}</span>
               </span>
             ))}
@@ -451,7 +451,7 @@ function Lightbox({ list, start, thumbOf, onClose }: {
                 <figure key={key} className={'lb__slide' + (k === 0 ? ' is-cur' : '')} aria-hidden={k !== 0 || undefined}
                   style={{ '--k': k, '--ar': ratio(s) } as React.CSSProperties}>
                   <div className="lb__frame">
-                    <img className="lb__lo" src={photo(s.n, 'sm')} width={s.tall ? 400 : 600} height={s.tall ? 600 : 400} alt="" draggable={false} />
+                    <img className="lb__lo" src={photo(s.n, 'sm')} width={s.smWidth} height={s.smHeight} alt="" draggable={false} />
                     <LbImg n={s.n} tall={!!s.tall} alt={k === 0 ? `${s.sport}: ${s.caption}` : ''} />
                   </div>
                 </figure>
@@ -488,8 +488,9 @@ function Lightbox({ list, start, thumbOf, onClose }: {
 
 const gapPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) * 2.5 // matches --lb-gap: 2.5rem
 
-function LbImg({ n, tall, alt }: { n: number; tall: boolean; alt: string }) {
+function LbImg({ n, tall: _tall, alt }: { n: number; tall: boolean; alt: string }) {
   const [ok, setOk] = useState(false)
-  return <img className={'lb__hi' + (ok ? ' is-ok' : '')} src={photo(n, 'lg')} width={tall ? 1067 : 1600} height={tall ? 1600 : 1067} alt={alt} draggable={false}
+  const m = photoMeta(n)
+  return <img className={'lb__hi' + (ok ? ' is-ok' : '')} src={m.lg} width={m.width} height={m.height} alt={alt} draggable={false}
     decoding="async" onLoad={() => setOk(true)} />
 }

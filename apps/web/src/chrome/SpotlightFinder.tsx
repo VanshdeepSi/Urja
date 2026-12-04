@@ -1,6 +1,7 @@
 // Shared ⌘K Fest Spotlight (works on both Home and inner pages) + Expandable Live Campus Scorebug & Torch Roar Dock.
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ERAS, LIVE } from '../core/content'
+import { ERAS } from '../core/content'
+import { PRIMARY_LIVE_SCORECARD } from '../data/scorecards'
 import { SPORTS, ALSO, LIVE_HUB, LOGIN, SPORTS_PAGE, sportHref } from '../site/data'
 import './chrome-widgets.css'
 
@@ -25,7 +26,7 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
     { id: 'hub-pass', group: 'Hubs', title: 'Fest Pass & Stamp Goodies', meta: 'Collect all 4 era stamps · Download pass PNG', ...jump('pass', '/goodies') },
     { id: 'hub-campus', group: 'Hubs', title: 'TIET Patiala Campus Arena', meta: 'Interactive campus grounds, courts & venues', ...jump('campus', '/campus') },
     { id: 'hub-record', group: 'Hubs', title: 'On the Record · Indian Olympic History', meta: '1928–2024 verified milestones', ...jump('record', '/#record') },
-    { id: 'hub-relive', group: 'Hubs', title: 'Memories of URJA ’26 Gallery', meta: '23 campus frames · Lightbox viewer', ...jump('relive', '/#relive') },
+    { id: 'hub-relive', group: 'Hubs', title: 'Memories of URJA ’26 Gallery', meta: '40 campus frames · Lightbox viewer', ...jump('relive', '/#relive') },
   ]
 
   const eras: SpotlightItem[] = ERAS.map(e => ({
@@ -233,17 +234,17 @@ export function ScorebugDock({
       {expanded && (
         <div className="dock__panel" id="dock-panel">
           <div className="dock__top">
-            <span className="dock__tag"><span className="dock__live">Live</span> Kabaddi · sample</span>
+            <span className="dock__tag"><span className="dock__live">Live</span> {PRIMARY_LIVE_SCORECARD.sport} · sample</span>
             <button type="button" className="dock__min" onClick={() => setExpanded(false)} aria-label="Close live scores">
               <span aria-hidden="true">×</span>
             </button>
           </div>
-          <div className="dock__score" aria-label={`${LIVE.home} ${LIVE.score[0]}, ${LIVE.away} ${LIVE.score[1]}`}>
-            <span className="dock__team">{LIVE.home}</span>
-            <span className="dock__nums" aria-hidden="true">{LIVE.score[0]}<i>–</i>{LIVE.score[1]}</span>
-            <span className="dock__team dock__team--away">{LIVE.away}</span>
+          <div className="dock__score" aria-label={`${PRIMARY_LIVE_SCORECARD.home.name} ${PRIMARY_LIVE_SCORECARD.home.score}, ${PRIMARY_LIVE_SCORECARD.away.name} ${PRIMARY_LIVE_SCORECARD.away.score}`}>
+            <span className="dock__team">{PRIMARY_LIVE_SCORECARD.home.name}</span>
+            <span className="dock__nums" aria-hidden="true">{PRIMARY_LIVE_SCORECARD.home.score}<i>–</i>{PRIMARY_LIVE_SCORECARD.away.score}</span>
+            <span className="dock__team dock__team--away">{PRIMARY_LIVE_SCORECARD.away.name}</span>
           </div>
-          <p className="dock__venue">{LIVE.venue} · Thapar Institute</p>
+          <p className="dock__venue">{PRIMARY_LIVE_SCORECARD.venue} · Thapar Institute</p>
           <div className="dock__links">
             {links.map(l => (
               <button key={l.id} type="button" className={'dock__act dock__act--' + l.c}
@@ -270,7 +271,7 @@ export function ScorebugDock({
       >
         <span className="dock__live">Live</span>
         <span className="dock__pill-txt">
-          <span className="dock__pill-team">{LIVE.home}</span> <b>{LIVE.score[0]}<i>–</i>{LIVE.score[1]}</b> <span className="dock__pill-team">{LIVE.away}</span>
+          <span className="dock__pill-team">{PRIMARY_LIVE_SCORECARD.home.name}</span> <b>{PRIMARY_LIVE_SCORECARD.home.score}<i>–</i>{PRIMARY_LIVE_SCORECARD.away.score}</b> <span className="dock__pill-team">{PRIMARY_LIVE_SCORECARD.away.name}</span>
         </span>
         <span className="dock__pill-act" aria-hidden="true">{expanded ? '×' : '↑'}</span>
       </button>

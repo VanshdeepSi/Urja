@@ -1,7 +1,7 @@
 // Home-page campus section: the sports, where they are played, and their Mid Match Madness challenges (data in site/data.ts).
 import { handleRouteClick } from '../chrome/routeTransition'
 import { useMemo, useState } from 'react'
-import { SPORTS, photo, SPORTS_PAGE, sportHref, type Sport } from '../site/data'
+import { SPORTS, photoMeta, SPORTS_PAGE, sportHref, type Sport } from '../site/data'
 import { SectionHead } from './Record'
 import { CampusBlueprint, CAMPUS_VENUES, venueForSport, type VenueId } from './CampusBlueprint'
 
@@ -164,18 +164,21 @@ export function CampusArena() {
 
           <article className="arena__card" role="tabpanel" aria-label={`${active.name} venue card`}>
             <div className="arena__media">
-              {active.photo !== null ? (
-                <img
-                  src={photo(active.photo, 'sm')}
-                  srcSet={`${photo(active.photo, 'sm')} 400w, ${photo(active.photo, 'lg')} 1600w`}
-                  sizes="(max-width: 767px) 92vw, 640px"
-                  width={1600}
-                  height={1067}
-                  alt={`${active.name} at Thapar Institute`}
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
+              {active.photo !== null ? (() => {
+                const m = photoMeta(active.photo)
+                return (
+                  <img
+                    src={m.sm}
+                    srcSet={`${m.sm} ${m.smWidth}w, ${m.lg} ${m.width}w`}
+                    sizes="(max-width: 767px) 92vw, 640px"
+                    width={m.width}
+                    height={m.height}
+                    alt={`${active.name} at Thapar Institute`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )
+              })() : (
                 <div className="arena__blueprint">
                   {active.id !== 'powerlifting' && <CourtBlueprint id={active.id} />}
                   <span className="arena__bp-tag">{active.venue}</span>

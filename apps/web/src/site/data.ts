@@ -2,6 +2,8 @@
 // Madness, team, contact) and its gallery photos (public/gallery, resized). Nothing about URJA 2027 that is not
 // known yet is stated as fact: dates, fees and the 2027 team are "to be announced".
 
+import { DRIVE_GALLERY, type GalleryPhoto } from '../data/galleryMedia'
+
 export const FEST = {
   name: 'URJA',
   year: 2027,
@@ -33,8 +35,11 @@ export const NAV: readonly Page[] = [
 export const LOGIN: Page = { id: 'login', href: '/login', label: 'Log in' }
 export const sportHref = (id: string) => `${SPORTS_PAGE.href}?sport=${encodeURIComponent(id)}`
 
-const g = (n: number, size: 'sm' | 'lg' = 'lg') => `/gallery/urja26-${String(n).padStart(2, '0')}-${size}.webp`
-export const photo = g
+export const photoMeta = (n: number): GalleryPhoto => DRIVE_GALLERY.find(item => item.id === n) ?? DRIVE_GALLERY[0]
+export const photo = (n: number, size: 'sm' | 'lg' = 'lg') => {
+  const m = photoMeta(n)
+  return size === 'sm' ? m.sm : m.lg
+}
 
 export type Kind = 'Team' | 'Individual' | 'Team & individual'
 export interface Sport {
@@ -43,21 +48,21 @@ export interface Sport {
 }
 /** The URJA 2027 lineup. Where present, times and venue details come from the URJA ’26 archive. */
 export const SPORTS: readonly Sport[] = [
-  { id: 'cricket', name: 'Cricket', time: '8:00 AM', venue: 'Cricket Field & Fete Area', kind: 'Team', photo: 3,
+  { id: 'cricket', name: 'Cricket', time: '8:00 AM', venue: 'Cricket Field & Fete Area', kind: 'Team', photo: 26,
     blurb: 'Eleven a side on the 22 yards.',
     madness: [{ name: 'Bowl Out', tagline: 'Hit. Or miss out.' }] },
-  { id: 'badminton', name: 'Badminton', time: '2:00 PM', venue: 'Indoor hall', kind: 'Team & individual', photo: 8,
+  { id: 'badminton', name: 'Badminton', time: '2:00 PM', venue: 'Indoor hall', kind: 'Team & individual', photo: 6,
     blurb: 'Singles and doubles in the indoor hall.',
     madness: [{ name: 'Target Rush', tagline: 'Precision matters.' }] },
-  { id: 'volleyball', name: 'Volleyball', time: '10:00 AM', venue: 'Volleyball courts', kind: 'Team', photo: 16,
+  { id: 'volleyball', name: 'Volleyball', time: '10:00 AM', venue: 'Volleyball courts', kind: 'Team', photo: 15,
     blurb: 'Six a side across the net. Serve, dig, set, spike.',
     madness: [{ name: 'Service Challenge', tagline: 'Serve with intent.' }, { name: 'Spike Showdown', tagline: 'Power proves everything.' }] },
-  { id: 'football', name: 'Football', time: '9:00 AM', venue: 'Synthetic Track + Football Ground', kind: 'Team', photo: 11,
+  { id: 'football', name: 'Football', time: '9:00 AM', venue: 'Synthetic Track + Football Ground', kind: 'Team', photo: 29,
     blurb: 'Day matches and floodlit nights.',
     madness: [{ name: 'Dizzy Kick', tagline: 'Balance decides.' }, { name: 'Hit the Target', tagline: 'Control > power.' }] },
-  { id: 'athletics', name: 'Athletics', time: '7:00 AM', venue: 'Synthetic Track', kind: 'Individual', photo: 23,
+  { id: 'athletics', name: 'Athletics', time: '7:00 AM', venue: 'Synthetic Track', kind: 'Individual', photo: 24,
     blurb: 'Track and field: sprints, relays, jumps and throws.', madness: [] },
-  { id: 'basketball', name: 'Basketball', time: '9:00 AM', venue: 'Basketball courts', kind: 'Team', photo: 25,
+  { id: 'basketball', name: 'Basketball', time: '9:00 AM', venue: 'Basketball courts', kind: 'Team', photo: 5,
     blurb: 'Five a side on the outdoor courts.',
     madness: [{ name: '3-Point Contest', tagline: 'Shoot to rule.' }, { name: 'King of the Court', tagline: 'Stay king. Or step aside.' }] },
   { id: 'shooting', name: 'Shooting', time: '11:30 AM', venue: 'OAT / COS', kind: 'Individual', photo: null,
@@ -65,10 +70,10 @@ export const SPORTS: readonly Sport[] = [
     madness: [{ name: 'Target Practice', tagline: 'Precision under pressure.' }] },
   { id: 'powerlifting', name: 'Powerlifting', venue: 'Venue to be announced', kind: 'Individual', photo: null,
     blurb: 'A strength competition across the squat, bench press and deadlift.', madness: [] },
-  { id: 'table-tennis', name: 'Table Tennis', time: '3:00 PM', venue: 'OAT / COS', kind: 'Team & individual', photo: 27,
+  { id: 'table-tennis', name: 'Table Tennis', time: '3:00 PM', venue: 'OAT / COS', kind: 'Team & individual', photo: 1,
     blurb: 'Singles and doubles.',
     madness: [{ name: 'Four Shot Cup', tagline: 'Four shots. No mercy.' }] },
-  { id: 'chess', name: 'Chess', venue: 'Venue to be announced', kind: 'Individual', photo: 18,
+  { id: 'chess', name: 'Chess', venue: 'Venue to be announced', kind: 'Individual', photo: 27,
     blurb: 'Head-to-head games played on the chessboard.', madness: [] },
   { id: 'tennis', name: 'Tennis', time: '11:00 AM', venue: 'Tennis courts', kind: 'Team & individual', photo: null,
     blurb: 'Singles and doubles.',
@@ -79,41 +84,20 @@ export const ALSO = [
   { id: 'nights', name: 'Fest nights', photo: 13, blurb: 'Music under the lights after the last whistle.' },
 ]
 
-export interface Shot { n: number; sport: string; caption: string; tall: boolean }
-export const GALLERY: readonly Shot[] = [
-  { n: 24, sport: 'Basketball', caption: 'On the outdoor court', tall: false },
-  { n: 25, sport: 'Basketball', caption: 'Driving toward the basket', tall: false },
-  { n: 26, sport: 'Table Tennis', caption: 'Serving at the table', tall: false },
-  { n: 27, sport: 'Table Tennis', caption: 'Returning the ball', tall: false },
-  { n: 28, sport: 'Table Tennis', caption: 'Ready for the return', tall: false },
-  { n: 29, sport: 'Opening Ceremony', caption: 'Guests at the opening ceremony', tall: false },
-  { n: 30, sport: 'Opening Ceremony', caption: 'Balloons at the opening ceremony', tall: false },
-  { n: 31, sport: 'Opening Ceremony', caption: 'Gathered for the opening ceremony', tall: false },
-  { n: 32, sport: 'Closing Ceremony', caption: 'The crowd at the closing ceremony', tall: false },
-  { n: 33, sport: 'Closing Ceremony', caption: 'Teams at the awards ceremony', tall: false },
-  { n: 34, sport: 'Closing Ceremony', caption: 'A team celebrates with its trophy', tall: false },
-  { n: 1, sport: 'Cricket', caption: 'The team walks out', tall: false },
-  { n: 3, sport: 'Cricket', caption: 'Stumps in the morning sun', tall: false },
-  { n: 2, sport: 'Cricket', caption: 'At the crease', tall: true },
-  { n: 9, sport: 'Cricket', caption: 'Waiting on the delivery', tall: false },
-  { n: 8, sport: 'Badminton', caption: 'Doubles in the hall', tall: false },
-  { n: 4, sport: 'Badminton', caption: 'Ready position', tall: true },
-  { n: 6, sport: 'Badminton', caption: 'The follow-through', tall: true },
-  { n: 10, sport: 'Football', caption: 'Floodlit counter-attack', tall: false },
-  { n: 11, sport: 'Football', caption: 'Corner kick, night match', tall: false },
-  { n: 12, sport: 'Football', caption: 'The huddle', tall: false },
-  { n: 15, sport: 'Volleyball', caption: 'Block at the net', tall: false },
-  { n: 16, sport: 'Volleyball', caption: 'Spike', tall: true },
-  { n: 17, sport: 'Chess', caption: 'Opening moves', tall: false },
-  { n: 18, sport: 'Chess', caption: 'Deep in thought', tall: false },
-  { n: 19, sport: 'Chess', caption: 'Endgame', tall: false },
-  { n: 20, sport: 'Basketball', caption: 'Free throw', tall: true },
-  { n: 21, sport: 'Basketball', caption: 'On the court', tall: true },
-  { n: 22, sport: 'Athletics', caption: 'On the track', tall: true },
-  { n: 23, sport: 'Athletics', caption: 'Long jump', tall: true },
-  { n: 13, sport: 'Fest nights', caption: 'Concert night', tall: true },
-  { n: 14, sport: 'Fest nights', caption: 'Under the lights', tall: true },
-]
+export interface Shot {
+  n: number; sport: string; caption: string; tall: boolean
+  width: number; height: number; smWidth: number; smHeight: number
+}
+export const GALLERY: readonly Shot[] = DRIVE_GALLERY.map(p => ({
+  n: p.id,
+  sport: p.category,
+  caption: p.caption,
+  tall: p.tall,
+  width: p.width,
+  height: p.height,
+  smWidth: p.smWidth,
+  smHeight: p.smHeight,
+}))
 
 export const FAQS: { q: string; a: string }[] = [
   { q: 'What is URJA?', a: 'URJA is the annual sports festival of Thapar Institute of Engineering & Technology, Patiala. The 2027 edition is themed The Evolution of Indian Sports.' },

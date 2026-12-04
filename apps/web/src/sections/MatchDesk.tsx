@@ -11,6 +11,7 @@ import gsap from 'gsap'
 import { store } from '../core/store'
 import { on } from '../core/events'
 import { LIVE, FIXTURES } from '../core/content'
+import { PRIMARY_LIVE_SCORECARD } from '../data/scorecards'
 import { SPRING } from '../core/motion'
 import { SPREAD } from '../core/wave'
 import { clamp01, smootherstep } from '../core/math'
@@ -18,6 +19,7 @@ import { SectionHead, useReveal, reveal } from './Record'
 import { Segmented } from './Segmented'
 import { DomSpring } from './Odometer'
 import { predictFixture } from './Predictions'
+import { ScorecardBoard } from './ScorecardBoard'
 
 const SLATS = 12
 
@@ -120,13 +122,13 @@ function Clip() {
           <span className="clip__toggle-t" aria-hidden="true">{playing ? 'Pause' : 'Play'}</span>
         </button>
         <article className="live" ref={card} aria-label="Live match, sample data">
-          <p className="live__head"><span className="live__dot" aria-hidden="true" />Live · Sample<span className="live__sport">Kabaddi</span></p>
+          <p className="live__head"><span className="live__dot" aria-hidden="true" />Live · Sample<span className="live__sport">{PRIMARY_LIVE_SCORECARD.sport}</span></p>
           <p className="live__score">
-            <span className="live__team">{LIVE.home}</span>
-            <span className="live__nums"><span className="live__num">{LIVE.score[0]}</span><span className="live__dash">–</span><span className="live__num">{LIVE.score[1]}</span></span>
-            <span className="live__team">{LIVE.away}</span>
+            <span className="live__team">{PRIMARY_LIVE_SCORECARD.home.name}</span>
+            <span className="live__nums"><span className="live__num">{PRIMARY_LIVE_SCORECARD.home.score}</span><span className="live__dash">–</span><span className="live__num">{PRIMARY_LIVE_SCORECARD.away.score}</span></span>
+            <span className="live__team">{PRIMARY_LIVE_SCORECARD.away.name}</span>
           </p>
-          <p className="live__venue">{LIVE.venue}</p>
+          <p className="live__venue">{PRIMARY_LIVE_SCORECARD.venue}</p>
         </article>
       </div>
       <figcaption className="clip__cap">Silent sample clip · “Kabaddi-japan-2015-10-4” by Nesnad · CC BY-SA 4.0</figcaption>
@@ -220,6 +222,7 @@ export function MatchDesk() {
           <Clip />
           <Fixtures />
         </div>
+        <ScorecardBoard />
       </div>
     </section>
   )
