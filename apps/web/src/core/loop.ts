@@ -1,5 +1,5 @@
 // The frame-loop bridge (DESIGN.md §6.5): ONE gsap.ticker rAF drives Lenis → phased systems → ScrollTrigger.update
-// (before 'physics') → R3F advance (<Canvas frameloop="never">). Settled 30 fps throttle; visibility pause.
+// (before 'physics') → R3F advance (<Canvas frameloop="never">). Native refresh rate on-stage; paused off-stage / hidden.
 //
 // addSystem(phase, fn, name?) — fn(t, dt) runs every tick in its phase (dt ≤ 1/20 s). Returns an unregister fn.
 // Canonical names give a fixed order inside a phase (lower first; unnamed / unknown = 50, then registration order):
@@ -60,27 +60,6 @@ function kill(p: Phase, e: Entry) {
 /** True while at least one system with this name is registered. */
 export const hasSystem = (name: string) => (named.get(name) ?? 0) > 0
 
-const IDLE_SETTLE_S = 0.12 // 120ms epsilon settle -> throttle idle cadence (~15 fps), deep-sleep past 0.85s
-const IDLE_GL_INTERVAL_S = 0.066 // ~15 fps when recently settled
-const DEEP_IDLE_DELAY_S = 0.85
-const DEEP_IDLE_INTERVAL_S = 1.0 // 1 fps resting heartbeat (essentially 0% idle CPU); instant 0ms wakeup on input
-
-let lastMotionAt = 0
-let lastIdleGlAt = -1
-let wakeWallMs = 0
-const isSettledIdle = (t: number) => {
-  const st = store.stage
-  return performance.now() >= wakeWallMs &&
-    st.mode === 'idle' &&
-    Math.abs(st.s - st.sDamped) < 0.0005 &&
-    Math.abs(st.s - st.sPal) < 0.0005 &&
-    Math.abs(st.velocity) < 0.0005 &&
-    Math.abs(st.overshoot) < 0.0005 &&
-    !store.throw.active &&
-    t - store.pointer.lastMove > IDLE_SETTLE_S &&
-    t >= redrawUntil
-}
-
 let glTime = 0, pendingGl = 0, inTick = false
 const reaped: { p: Phase; e: Entry }[] = []
 
@@ -140,18 +119,10 @@ function deskRest(): boolean {
 function tick(time: number, deltaMs: number) {
   if (!store.flags.visible) return
   const t0 = performance.now()
-  const dt = Math.min(deltaMs / 1000, 1 / 20)
+  const dt = Math.min(Math.max(deltaMs / 1000, 0), 0.05)
   store.time.t = time; store.time.dt = dt; store.time.frame++
 
   const f = store.flags
-  const settled = isSettledIdle(time)
-  if (!settled) {
-    lastMotionAt = time
-  } else if (time - lastMotionAt >= IDLE_SETTLE_S) {
-    const interval = (time - lastMotionAt >= DEEP_IDLE_DELAY_S) ? DEEP_IDLE_INTERVAL_S : IDLE_GL_INTERVAL_S
-    if (lastIdleGlAt >= 0 && time - lastIdleGlAt < interval) return
-    lastIdleGlAt = time
-  }
 
   inTick = true
   try { lenisRef!.raf(time * 1000) } catch (err) { if (libErrors++ < 3) console.error('[lenis crashed]', err) }
@@ -171,10 +142,10 @@ function tick(time: number, deltaMs: number) {
   deskRested = false
   if (!f.webgl || !f.renderActive || !f.visible) return
   if ((deskRested = deskRest())) return
-  glTime += Math.min(pendingGl, 1 / 12) // R3F useFrame delta = time since last rendered frame
+  glTime += Math.min(pendingGl, 0.05) // clamped dt prevents jumps after a background tab wakes
   pendingGl = 0
   renderGL()
-  if (!settled && f.preloaderDone) sampleFrame(time, deltaMs, performance.now() - t0)
+  if (f.preloaderDone) sampleFrame(time, deltaMs, performance.now() - t0)
 }
 
 let lenisRef: Lenis | null = null
@@ -197,14 +168,10 @@ export function startLoop(lenis: Lenis) {
   addSystem('dom', cssVarsSystem, 'css')
   gsap.ticker.lagSmoothing(0) // the page's only rAF
   gsap.ticker.add(tick)
-  const vis = () => { store.flags.visible = !document.hidden; if (!document.hidden) { wakeWallMs = performance.now() + 250; requestRedraw() } }
+  const vis = () => { store.flags.visible = !document.hidden; if (!document.hidden) requestRedraw() }
   document.addEventListener('visibilitychange', vis)
   vis()
-  const wake = () => { wakeWallMs = performance.now() + 250; lastIdleGlAt = -1 }
-  for (const ev of ['wheel', 'scroll', 'pointermove', 'pointerdown', 'touchstart', 'keydown'] as const) {
-    window.addEventListener(ev, wake, { passive: true })
-  }
-  const redraw = () => { wake(); requestRedraw() }
+  const redraw = () => requestRedraw()
   on('resize', redraw); on('tier', redraw); on('ready', redraw)
 }
 

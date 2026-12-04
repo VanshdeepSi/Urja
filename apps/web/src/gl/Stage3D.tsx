@@ -110,7 +110,8 @@ export function Stage3D() {
   }, [])
   useLayoutEffect(() => { refreshLiveLayers() }, []) // the palette's live layers include this .gl wrapper
   const isMobile = store.view.layout === 'phone' || store.view.coarse || (typeof window !== 'undefined' && window.innerWidth <= 767)
-  const cappedDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : q.dpr || 1, isMobile ? 1.0 : 1.35)
+  const cappedDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : q.dpr || 1, 1.5)
+  void isMobile
   return (
     <div className="gl" aria-hidden="true">
       <StageBackdrops />

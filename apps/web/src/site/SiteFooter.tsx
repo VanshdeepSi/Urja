@@ -2,6 +2,7 @@
 import { handleRouteClick } from '../chrome/routeTransition'
 import { useRef, useState } from 'react'
 import { ERA_LETTERS } from '../sections/FooterSportsArt'
+import { UrjaLogo } from '../chrome/UrjaLogo'
 import { FEST, NAV, LOGIN } from './data'
 
 const CREDITS = [
@@ -37,11 +38,23 @@ export function SiteFooter() {
     setActiveEra(null)
   }
 
+  const tickerText = '01 AADI \u00B7 02 VIRASAT \u00B7 03 UDAAN \u00B7 04 VIJAY \u00B7 THAPAR INSTITUTE, PATIALA \u00B7 URJA \u201927 \u00B7 '
+  const active = activeEra !== null ? ERA_LETTERS[activeEra] : null
+
   return (
     <footer className="foot" aria-labelledby="foot-h">
+      <div className="foot__ticker" aria-hidden="true">
+        <div className="foot__ticker-track">
+          <span>{tickerText.repeat(3)}</span>
+          <span>{tickerText.repeat(3)}</span>
+        </div>
+      </div>
       <div className="foot__in">
         <div className="foot__row">
-          <p className="foot__line">See you at the ground.<br /><em>{FEST.host}, {FEST.city}.</em></p>
+          <div className="foot__intro">
+            <UrjaLogo mode="full" lazy className="foot__crest" />
+            <p className="foot__line">See you at the ground.<br /><em>{FEST.host}, {FEST.city}.</em></p>
+          </div>
           <nav className="foot__nav" aria-label="Footer">
             {[...NAV.filter(p => p.id !== 'home'), LOGIN].map(p => <a key={p.id} href={p.href} onClick={handleRouteClick(p.href)}>{p.label}</a>)}
             <a href="/privacy" onClick={handleRouteClick('/privacy')}>Privacy</a>
@@ -53,7 +66,10 @@ export function SiteFooter() {
         </div>
 
         <div className="foot__brand">
-          <div className="foot__arena">
+          <div
+            className={'foot__arena' + (active ? ' is-lit' : '')}
+            style={active ? ({ '--era-rgb': active.rgb } as React.CSSProperties) : undefined}
+          >
             <h2
               id="foot-h"
               className="foot__word"
@@ -74,9 +90,11 @@ export function SiteFooter() {
                         backgroundPosition: era.pos,
                       }}
                       onMouseEnter={() => setActiveEra(idx)}
+                      onFocus={() => setActiveEra(idx)}
+                      onBlur={() => setActiveEra(null)}
                       onClick={handleRouteClick(`/#${era.id}`)}
-                      title={`${era.era} · ${era.sport}`}
-                      aria-label={`Jump to ${era.era} chapter: ${era.sport}`}
+                      title={`${era.era} · ${era.sub}`}
+                      aria-label={`Jump to 0${era.n} ${era.era} — ${era.sub}`}
                     >
                       {era.ch}
                     </a>
@@ -85,6 +103,15 @@ export function SiteFooter() {
               </span>
             </h2>
           </div>
+          <p
+            className={'foot__caption' + (active ? ' is-on' : '')}
+            style={active ? { color: active.accent } : undefined}
+            aria-live="polite"
+          >
+            {active
+              ? `0${active.n} // ${active.era} — ${active.sub} · JUMP TO CHAPTER \u2192`
+              : 'HOVER OR TAP ANY LETTER TO ENTER AN ERA \u00B7 01\u201404'}
+          </p>
         </div>
 
         <div className="foot__base">

@@ -7,9 +7,8 @@
   --ink-rgb: 14 12 11; --ink: rgb(var(--ink-rgb)); --muted: color-mix(in oklab, var(--paper) 64%, var(--ink));
 }
 .sec--desk::before {
-  content: ''; position: absolute; inset: -120px 0 auto; height: 120px; pointer-events: none;
-  background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0), rgb(var(--ink-rgb) / .86) 47%, var(--ink));
-  opacity: calc(1 - var(--out, 0));
+  content: ''; position: absolute; inset: -120px 0 auto; height: 120px; pointer-events: none; z-index: 2;
+  background: linear-gradient(to bottom, transparent 0%, rgb(11 9 8 / .84) 50%, #0B0908 100%);
 }
 .sec:focus { outline: none }
 .sec__in {
@@ -100,7 +99,7 @@
 .odo__cell { display: block; height: 1.06em; line-height: 1.06em; text-align: center; width: .72em }
 
 /* ---- match desk ------------------------------------------------------------------------------------------------- */
-.sec--desk { min-height: 0 }
+.sec--desk { position: relative; z-index: 2; min-height: 0; background: #0B0908 }
 .desk__head { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto auto; column-gap: var(--gutter); row-gap: 10px }
 .desk__head .eyebrow { grid-column: 9 / span 4; grid-row: 1; align-self: start; padding-top: .4em }
 .desk__head .shead__h { grid-column: 1 / span 8; grid-row: 1 / span 2 }
@@ -712,11 +711,37 @@
 .rec__text { font-size: clamp(.98rem, .92rem + .2vw, 1.08rem); line-height: 1.5; max-width: 46ch }
 .rec__era { color: var(--accent) }
 
-/* ---- footer: Clean editorial colophon & sports-photo clipped URJA wordmark ------------------------------------- */
-.foot { position: relative; background: #0B0908; color: var(--paper); border-top: 1px solid rgb(var(--paper-rgb) / .1); overflow: clip }
-.foot__in { max-width: 1600px; margin: 0 auto; padding: 56px var(--margin) 76px; display: grid; gap: 30px; container-type: inline-size }
+/* ---- footer: Interactive Era-Portal sign-off, dark-backdrop URJA portal & colophon ------------------------------- */
+.foot { position: relative; padding-top: calc(var(--header, 64px) + 4px); background: #0B0908; color: var(--paper); border-top: 1px solid rgb(var(--paper-rgb) / .1); overflow: clip }
+.foot__ticker {
+  width: 100%; overflow: hidden; border-top: 1px solid rgb(var(--paper-rgb) / .1); border-bottom: 1px solid rgb(var(--paper-rgb) / .12);
+  background: rgb(var(--paper-rgb) / .02); padding-block: 10px; user-select: none;
+}
+.foot__ticker-track {
+  display: flex; width: max-content; will-change: transform;
+  animation: foot-marquee 28s linear infinite;
+}
+.foot__ticker-track span {
+  flex: none; white-space: nowrap; padding-right: 1.5ch;
+  font-family: var(--f-mono); font-size: .75rem; font-weight: 500; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--paper); opacity: .55;
+}
+@keyframes foot-marquee {
+  from { transform: translate3d(0, 0, 0) }
+  to { transform: translate3d(-50%, 0, 0) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foot__ticker-track { animation: none }
+}
+.foot__in { max-width: 1600px; margin: 0 auto; padding: 28px var(--margin) 64px; display: grid; gap: 24px; container-type: inline-size }
 
 .foot__row { display: grid; grid-template-columns: 1fr auto auto; align-items: end; gap: 40px }
+.foot__intro { display: flex; flex-direction: column; align-items: flex-start; gap: 14px }
+.foot__crest {
+  display: block; width: clamp(160px, 16vw, 220px); height: auto; aspect-ratio: 1024 / 576;
+  object-fit: contain; pointer-events: none;
+  filter: drop-shadow(0 8px 24px rgb(217 138 78 / .22)) drop-shadow(0 12px 28px rgb(0 0 0 / .65));
+}
 .foot__line { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: clamp(1.8rem, 3.2vw, 3rem); line-height: .95; letter-spacing: .01em }
 .foot__line em { font-family: var(--f-serif); font-weight: 400; text-transform: none; font-size: .9em; color: rgb(var(--paper-rgb) / .76) }
 .foot__nav { display: flex; flex-wrap: wrap; gap: 8px 28px; font-family: var(--f-display); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: var(--fs-btn) }
@@ -728,28 +753,50 @@
 }
 .foot__up:hover { transform: translateY(-6px); background: var(--paper) }
 .foot__up:focus-visible { outline: var(--ring); outline-offset: 4px }
-.foot__brand { display: grid; justify-items: center; border-top: 1px solid rgb(var(--paper-rgb) / .1); padding-top: 26px }
-.foot__arena { position: relative; width: 100%; display: grid; place-items: center; overflow: clip }
-.foot__mask { position: relative; z-index: 1; display: block; overflow: hidden; padding-block: 10px 6px }
+.foot__brand { display: grid; justify-items: center; gap: 10px; border-top: 1px solid rgb(var(--paper-rgb) / .1); padding-top: 26px }
+.foot__arena {
+  position: relative; width: 100%; display: grid; place-items: center; overflow: clip;
+  --era-rgb: 217 138 78;
+}
+.foot__arena::before {
+  content: ''; position: absolute; inset: -10% 8%; pointer-events: none; z-index: 0;
+  opacity: .26;
+  background: radial-gradient(ellipse 60% 68% at 50% 54%, rgb(var(--era-rgb) / .24) 0%, rgb(var(--era-rgb) / .08) 46%, transparent 74%);
+  transition: opacity 400ms ease, background 400ms ease;
+}
+.foot__arena.is-lit::before { opacity: .92 }
+.foot__mask { position: relative; z-index: 1; display: block; overflow: hidden; padding-block: 18px 8px }
 .foot__word {
   position: relative; z-index: 1; margin: 0; width: 100%; font-family: var(--f-mark); font-weight: 400;
-  line-height: .82; letter-spacing: -.03em; font-size: 27cqi;
+  line-height: .82; letter-spacing: -.03em; font-size: 29cqi;
   text-align: center; cursor: pointer; user-select: none;
 }
 .foot__letters { display: inline-flex; align-items: baseline; justify-content: center; gap: .015em }
 .foot__ch {
   display: inline-block; will-change: transform; text-decoration: none !important;
-  background-color: var(--paper);
+  background-color: #151210;
   background-size: cover; background-repeat: no-repeat;
   -webkit-background-clip: text; background-clip: text; color: transparent !important;
-  -webkit-text-stroke: 1.5px rgb(var(--paper-rgb) / .24);
-  transition: transform .45s var(--m5-spring), -webkit-text-stroke-color .22s, filter .25s, background-position .25s ease-out;
+  -webkit-text-stroke: 1.5px rgb(var(--paper-rgb) / .26);
+  filter: contrast(1.15) saturate(1.2);
+  transition: transform 320ms var(--m5-spring), -webkit-text-stroke-color .22s, filter .25s, background-position .25s ease-out;
 }
-.foot__ch:hover, .foot__ch.is-lit { filter: brightness(1.14) saturate(1.1); transform: translateY(-6px) }
-.foot__ch--0:hover, .foot__ch--0.is-lit { -webkit-text-stroke: 2px rgb(var(--c-clay)) }
-.foot__ch--1:hover, .foot__ch--1.is-lit { -webkit-text-stroke: 2px rgb(var(--c-indigo)) }
-.foot__ch--2:hover, .foot__ch--2.is-lit { -webkit-text-stroke: 2px rgb(var(--c-blue)) }
-.foot__ch--3:hover, .foot__ch--3.is-lit { -webkit-text-stroke: 2px rgb(var(--c-gold)) }
+.foot__ch:hover, .foot__ch:focus-visible, .foot__ch.is-lit {
+  filter: contrast(1.22) saturate(1.32) brightness(1.18);
+  transform: translateY(-10px) scale(1.03);
+}
+.foot__ch--0:hover, .foot__ch--0:focus-visible, .foot__ch--0.is-lit { -webkit-text-stroke: 2px rgb(var(--c-clay)) }
+.foot__ch--1:hover, .foot__ch--1:focus-visible, .foot__ch--1.is-lit { -webkit-text-stroke: 2px rgb(var(--c-indigo)) }
+.foot__ch--2:hover, .foot__ch--2:focus-visible, .foot__ch--2.is-lit { -webkit-text-stroke: 2px rgb(var(--c-blue)) }
+.foot__ch--3:hover, .foot__ch--3:focus-visible, .foot__ch--3.is-lit { -webkit-text-stroke: 2px rgb(var(--c-gold)) }
+.foot__caption {
+  margin: 0; min-height: 1.5em; text-align: center;
+  font-family: var(--f-mono); font-size: clamp(.68rem, .78vw, .78rem); font-weight: 500;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: rgb(var(--paper-rgb) / .48); opacity: .72;
+  transition: color 300ms ease, opacity 300ms ease;
+}
+.foot__caption.is-on { opacity: 1 }
 .foot a { color: var(--paper); text-decoration: underline; text-decoration-color: rgb(var(--paper-rgb) / .35); text-underline-offset: .2em }
 .foot a:hover { text-decoration-color: var(--accent) }
 .foot__base {
@@ -780,6 +827,7 @@
 .foot__fine { font-size: .84rem; color: rgb(var(--paper-rgb) / .58); line-height: 1.5 }
 @media (max-width: 767px) {
   .foot__row { grid-template-columns: 1fr auto }
+  .foot__crest { width: 150px }
   .foot__nav { grid-column: 1 / -1; order: 3 }
 }
 
