@@ -14,6 +14,8 @@ export const BACKDROP_URLS = [
   '/backdrops/04-vijay-bg.webp',
 ] as const
 
+const VELVET_DIM = [0.42, 0.28, 0.28, 0.62, 0.70] as const
+
 export function StageBackdrops() {
   const rootRef = useRef<HTMLDivElement>(null)
   const imgRefs = useRef<(HTMLImageElement | null)[]>([])
@@ -27,6 +29,7 @@ export function StageBackdrops() {
     let lastVis = true
     let lastOpStr = ''
     let lastTf = ''
+    let lastDimStr = ''
     const imgOps = new Float32Array(BACKDROP_URLS.length).fill(-1)
 
     const tick = () => {
@@ -58,6 +61,14 @@ export function StageBackdrops() {
 
       const base = Math.min(3, Math.floor(s))
       const frac = s >= 4 ? 1 : smoothstep(0.56, 0.92, clamp(s - base, 0, 1))
+      const nextIdx = s >= 4 ? 4 : Math.min(4, base + 1)
+      const dimVal = VELVET_DIM[base] + (VELVET_DIM[nextIdx] - VELVET_DIM[base]) * frac
+      const dimStr = dimVal.toFixed(3)
+      if (dimStr !== lastDimStr) {
+        lastDimStr = dimStr
+        root.style.setProperty('--ath-dim', dimStr)
+      }
+
       const transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) scale(1.04)`
       const tfChanged = transform !== lastTf
       if (tfChanged) lastTf = transform
@@ -97,6 +108,7 @@ export function StageBackdrops() {
         />
       ))}
       <div className="stage-backdrops__scrim" />
+      <div className="stage-backdrops__velvet" />
     </div>
   )
 }

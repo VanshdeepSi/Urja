@@ -11,6 +11,7 @@
 .gl-off .gl { visibility: hidden } /* past the stage (sRaw ≥ 5.02) and no throw in flight */
 
 .stage-backdrops {
+  --ath-x: 60%; --ath-y: 54%; --ath-dim: 0.42;
   position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
 }
 .stage-backdrop__img {
@@ -22,6 +23,15 @@
   background:
     linear-gradient(90deg, #0B0908 0%, rgb(11 9 8 / .96) 28%, rgb(11 9 8 / .72) 41%, rgb(11 9 8 / .28) 53%, transparent 70%),
     linear-gradient(to top, rgb(11 9 8 / .72) 0%, transparent 28%);
+}
+.stage-backdrops__velvet {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(
+    ellipse 36% 44% at var(--ath-x) var(--ath-y),
+    rgba(11, 9, 8, var(--ath-dim)) 0%,
+    rgba(11, 9, 8, calc(var(--ath-dim) * 0.45)) 48%,
+    transparent 78%
+  );
 }
 
 .slot { position: absolute; pointer-events: none; visibility: hidden }
@@ -49,6 +59,7 @@
   }
 }
 @media (max-width: 767px) and (orientation: portrait) {
+  .stage-backdrops { --ath-x: 50%; --ath-y: 72% }
   .stage-backdrop__img { object-position: 64% 64% }
   .stage-backdrops__scrim {
     background: linear-gradient(to bottom, rgb(11 9 8 / 0.88) 0%, rgb(11 9 8 / 0.52) 38%, transparent 62%);

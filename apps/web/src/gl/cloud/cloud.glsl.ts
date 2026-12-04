@@ -174,13 +174,14 @@ export const CLOUD_VERT = /* glsl */ `
     vec4 mvPos = modelViewMatrix * vec4(worldPos, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    // Depth-based bokeh softening & tightened size attenuation (~25% crisper points)
+    // +18% thicker base point size with slightly larger contour/silhouette points than interior points
     float camDist = max(1.6, -mvPos.z);
     float nearBoost = smoothstep(5.8, 3.8, camDist);
     float transitionGlow = swirlEnv * 0.50;
-    float basePx = aSize * (0.72 + 0.44 * bright + 0.30 * transitionGlow + 0.52 * nearBoost);
+    float contourBoost = smoothstep(0.55, 0.96, bright) * 0.22;
+    float basePx = aSize * 1.18 * (0.72 + 0.46 * bright + contourBoost + 0.28 * transitionGlow + 0.48 * nearBoost);
     float perspPx = basePx * (uViewH / 900.0) * (5.6 / camDist) * uPixelRatio;
-    gl_PointSize = clamp(perspPx, 1.15, 14.5);
+    gl_PointSize = clamp(perspPx, 1.35, 16.5);
 
     vBright = bright;
     vBokeh = clamp(nearBoost * 0.72 + transitionGlow * 0.45 + (1.0 - aRandom.z) * 0.10, 0.0, 1.0);
@@ -193,6 +194,7 @@ export const CLOUD_VERT = /* glsl */ `
 `
 
 export const CLOUD_FRAG = /* glsl */ `
+  uniform vec3 uRimColor;
   uniform vec3 uAccent;
   uniform vec3 uCoreHot;
 
@@ -207,18 +209,20 @@ export const CLOUD_FRAG = /* glsl */ `
     float d2 = dot(p, p);
     if (d2 > 1.0) discard;
 
-    // Optical Ember Shader: opaque 1.0 bright core with razor-sharp radial falloff (zero blurry blobbing)
-    float haloExp = mix(6.8, 3.2, vBokeh);
-    float halo = exp(-d2 * haloExp) * (1.0 - d2);
-    float core = smoothstep(0.46, 0.08, sqrt(d2));
+    // Dense high-contrast NormalBlending particle core: inner 45% near-opaque (0.92-1.0) + tight crisp outer glow
+    float r = sqrt(d2);
+    float innerCore = 1.0 - smoothstep(0.32, 0.62, r);
+    float tightGlow = exp(-d2 * mix(5.8, 3.4, vBokeh)) * (1.0 - d2);
 
-    float temp = clamp(vBright * 0.92 + vTurbulence * 0.30 + core * 0.36, 0.0, 1.30);
-    vec3 col = mix(uAccent, uCoreHot, smoothstep(0.42, 1.05, temp));
-    float intensity = mix(1.08, 1.62, pow(clamp(vBright, 0.0, 1.0), 1.15)) + vTurbulence * 0.30;
-    float coreAlpha = clamp(core + halo * 0.42, 0.0, 1.0);
-    float alpha = coreAlpha * mix(0.72, 1.0, vBright) * mix(1.0, 0.88, vBokeh * 0.35) * vFade;
+    float temp = clamp(vBright * 0.96 + vTurbulence * 0.28 + innerCore * 0.34, 0.0, 1.35);
+    vec3 bodyCol = mix(uRimColor, uAccent, smoothstep(0.10, 0.52, temp));
+    vec3 col = mix(bodyCol, uCoreHot, smoothstep(0.52, 1.04, temp));
+    float intensity = mix(1.0, 1.24, pow(clamp(vBright, 0.0, 1.0), 1.10)) + vTurbulence * 0.22;
 
-    gl_FragColor = vec4(col * intensity * alpha, alpha);
+    float coreAlpha = clamp(mix(tightGlow * 0.78, 1.0, innerCore), 0.0, 1.0);
+    float alpha = coreAlpha * mix(0.84, 1.0, smoothstep(0.15, 0.90, vBright)) * mix(1.0, 0.92, vBokeh * 0.28) * vFade;
+
+    gl_FragColor = vec4(col * intensity, alpha);
   }
 `
 

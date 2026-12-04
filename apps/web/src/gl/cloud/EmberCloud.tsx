@@ -2,21 +2,23 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
-  AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, Color, CustomBlending, Mesh, OneFactor,
+  AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, Color, CustomBlending, Mesh, NormalBlending, OneFactor,
   OneMinusSrcAlphaFactor, Plane, PlaneGeometry, Points, Raycaster, ShaderMaterial, Vector2, Vector3,
 } from 'three'
 import { store } from '../../core/store'
 import { clamp, damp, smoothstep } from '../../core/math'
 import { stageAnchor } from '../worlds/stageAnchor'
 import { CLOUD_VERT, CLOUD_FRAG, DUST_VERT, DUST_FRAG, VIGNETTE_VERT, VIGNETTE_FRAG } from './cloud.glsl'
-import { ERA_ACCENTS, FLOATS_PER_POINT, loadClouds } from './cloudLoader'
+import { FLOATS_PER_POINT, loadClouds } from './cloudLoader'
 
 const DESKTOP_DUST = 260
 const MOBILE_DUST = 120
 const DESKTOP_POINTS = 16_000
 const MOBILE_POINTS_BUDGET = 7_000
-const ERA_COLORS = ERA_ACCENTS.map((hex) => new Color(hex))
-const HOT_CORES = ['#FFF4D8', '#FFF6DC', '#E6FCFF', '#FFFFFF', '#FFF8D2'].map((hex) => new Color(hex))
+// High-contrast 3-stop palette per era (hot core -> vibrant mid-body -> saturated rim)
+const HOT_CORES = ['#FFE0A3', '#FFF2C8', '#E0F2FE', '#FFFFFF', '#FFF4B8'].map((hex) => new Color(hex))
+const MID_COLORS = ['#FF8533', '#FFB067', '#7DD3FC', '#38BDF8', '#F59E0B'].map((hex) => new Color(hex))
+const RIM_COLORS = ['#C94A12', '#E85D22', '#38BDF8', '#0EA5E9', '#B45309'].map((hex) => new Color(hex))
 const HOT_CORE = HOT_CORES[0]
 
 function isMobileOrCoarse(): boolean {
@@ -82,7 +84,8 @@ export function EmberCloud() {
       uMouseActive: { value: 0 },
       uPixelRatio: { value: 1 },
       uViewH: { value: 900 },
-      uAccent: { value: new Color(ERA_COLORS[0]) },
+      uRimColor: { value: new Color(RIM_COLORS[0]) },
+      uAccent: { value: new Color(MID_COLORS[0]) },
       uCoreHot: { value: new Color(HOT_CORE) },
     }
 
@@ -94,7 +97,7 @@ export function EmberCloud() {
       transparent: true,
       depthWrite: false,
       depthTest: true,
-      blending: AdditiveBlending,
+      blending: NormalBlending,
     })
 
     const cloudPoints = new Points(cloudGeo, cloudMat)
@@ -127,7 +130,7 @@ export function EmberCloud() {
       uCloudCenter: { value: new Vector3(0.95, 1.38, 0) },
       uPixelRatio: { value: 1 },
       uViewH: { value: 900 },
-      uAccent: { value: new Color(ERA_COLORS[0]) },
+      uAccent: { value: new Color(MID_COLORS[0]) },
     }
 
     const dustMat = new ShaderMaterial({
@@ -308,12 +311,15 @@ export function EmberCloud() {
       sys.aPosNext.needsUpdate = true
     }
 
-    const colA = ERA_COLORS[seg]
-    const colB = ERA_COLORS[seg + 1]
+    const rimA = RIM_COLORS[seg]
+    const rimB = RIM_COLORS[seg + 1]
+    const midA = MID_COLORS[seg]
+    const midB = MID_COLORS[seg + 1]
     const hotA = HOT_CORES[seg]
     const hotB = HOT_CORES[seg + 1]
     const colMix = smoothstep(0.52, 0.92, localRaw)
-    sys.cloudUniforms.uAccent.value.copy(colA).lerp(colB, colMix)
+    sys.cloudUniforms.uRimColor.value.copy(rimA).lerp(rimB, colMix)
+    sys.cloudUniforms.uAccent.value.copy(midA).lerp(midB, colMix)
     sys.cloudUniforms.uCoreHot.value.copy(hotA).lerp(hotB, colMix)
 
     sys.dustUniforms.uAccent.value.copy(sys.cloudUniforms.uAccent.value)
