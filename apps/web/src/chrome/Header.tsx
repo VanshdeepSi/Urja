@@ -182,7 +182,7 @@ export function Header() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger)
     const tops = new Float64Array(NAV.length)
-    let okTops = false, lastK = -1, lastDock = false
+    let okTops = false, lastK = -1, lastDock = false, lastPastStage = false
     const measure = () => {
       okTops = false
       lastK = -1
@@ -203,6 +203,7 @@ export function Header() {
       const lenis = getLenis()
       const y = lenis ? lenis.scroll : window.scrollY, h = store.view.h || window.innerHeight
       const k = Math.round((1 - smoothstep(-h * .02, h * .1, tops[1] - y)) * 200) / 200
+      const pastStage = store.stage.sRaw >= 5.0
       if (k !== lastK) {
         const r = root.current
         if (r) {
@@ -211,6 +212,10 @@ export function Header() {
           r.classList.toggle('is-solid', k > .85)
         }
         lastK = k
+      }
+      if (pastStage !== lastPastStage) {
+        lastPastStage = pastStage
+        root.current?.classList.toggle('is-past-stage', pastStage)
       }
       const wantDock = k > 0.45
       if (wantDock !== lastDock) {

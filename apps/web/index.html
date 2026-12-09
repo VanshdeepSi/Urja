@@ -9,7 +9,7 @@
       try {
         if (localStorage.getItem('urja27.theme') === 'light') {
           document.documentElement.dataset.theme = 'light'
-          document.querySelector('meta[name="theme-color"]').content = '#F8F0E3'
+          document.querySelector('meta[name="theme-color"]').content = '#F4EFE6'
         }
       } catch {}
     </script>
@@ -28,7 +28,7 @@
     <link rel="preload" href="/images/urja27-official-logo.png" as="image" />
     <link rel="preload" href="/clouds/00-hero.bin" as="fetch" crossorigin />
     <link rel="preload" href="/backdrops/00-hero-bg.webp" as="image" fetchpriority="high" />
-    <style>.has-slat-veil body::after{content:'';position:fixed;inset:0;z-index:9998;background:#0B0908;pointer-events:none}</style>
+    <style>.has-slat-veil body::after{content:'';position:fixed;inset:0;z-index:9998;background:#0B0908;pointer-events:none}:root[data-theme='light'].has-slat-veil body::after{background:#F4EFE6}</style>
     <script>try{if(sessionStorage.getItem('urja27.slatWipe')){document.documentElement.classList.add('has-slat-veil');setTimeout(function(){document.documentElement.classList.remove('has-slat-veil')},3000)}}catch(e){}</script>
     <title>URJA 2027 · The Evolution of Indian Sports · Thapar Institute</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

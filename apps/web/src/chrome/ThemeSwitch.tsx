@@ -8,7 +8,7 @@ function applyTheme(light: boolean) {
   if (light) root.dataset.theme = 'light'
   else delete root.dataset.theme
   document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-    ?.setAttribute('content', light ? '#F8F0E3' : '#0B0908')
+    ?.setAttribute('content', light ? '#F4EFE6' : '#0B0908')
 }
 
 export function ThemeSwitch() {
