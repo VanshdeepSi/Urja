@@ -209,10 +209,8 @@ class TvPainter extends CustomPainter {
     final paint = Paint()..filterQuality = FilterQuality.medium;
     canvas.drawImageRect(logo, src, dst, paint);
     canvas.saveLayer(null, Paint()..blendMode = BlendMode.screen);
-    canvas.drawImageRect(logo, src, dst.shift(Offset(-f.identSplit, 0)),
-        Paint()..filterQuality = FilterQuality.medium..colorFilter = ColorFilter.mode(_red.withValues(alpha: .55), BlendMode.srcIn));
-    canvas.drawImageRect(logo, src, dst.shift(Offset(f.identSplit, 0)),
-        Paint()..filterQuality = FilterQuality.medium..colorFilter = ColorFilter.mode(_blue.withValues(alpha: .55), BlendMode.srcIn));
+    Brand.paintInk(canvas, Offset(-f.identSplit, 0), w, _red.withValues(alpha: .55));
+    Brand.paintInk(canvas, Offset(f.identSplit, 0), w, _blue.withValues(alpha: .55));
     canvas.restore();
     canvas.restore();
     canvas.restore();

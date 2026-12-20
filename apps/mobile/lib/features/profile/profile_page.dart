@@ -1,18 +1,14 @@
 // Profile (gold; APP_DESIGN.md §6.6).
-// Signed in: "Profile" with settings; the PassCard (flip, tilt); "Show pass"; points with the record;
+// "Profile" with settings; the PassCard (flip, tilt); "Show pass"; points with the record;
 // the account (masked email), settings and contact.
-// Signed out: a blank pass, account benefits, "Log in with Google", and the dev block.
-// When the tab opens: me refreshes if older than 30 s, and unseen stamps play on the card one at a time (700 ms apart),
-// then they are marked seen (the dock's ring stops glowing).
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
+import '../../app/site_links.dart';
 import '../../core/format.dart';
 import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../core/type.dart';
-import '../../data/auth.dart';
 import '../../data/models.dart';
 import '../../data/store.dart';
 import '../../ui/buttons.dart';
@@ -23,7 +19,6 @@ import '../../ui/section_title.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/tab_scroll.dart';
 import '../../ui/tune_refresh.dart';
-import '../auth/sign_in_sheet.dart';
 import 'pass_card.dart';
 
 /// "7 of 11 picks right · best streak 3": scored picks in the order they were scored.
@@ -61,13 +56,12 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   late final AppStore store = AppScope.of(context);
-  final _card = GlobalKey<PassCardState>();
-  bool _init = false, _visible = false, _playing = false;
+  bool _init = false, _visible = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    ModalRoute.of(context); // re-check stamps when a sheet or page above closes
+    ModalRoute.of(context); // re-check venue visits when a sheet or page above closes
     if (!_init) {
       _init = true;
       _visible = store.dock.tab.value == AppTab.profile;
@@ -95,28 +89,9 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  /// Holds unseen stamps blank on the card, and plays them once Profile is on screen.
   void _onUnseen() {
-    if (!mounted || _playing) return;
-    final unseen = store.unseenStamps.value;
-    final card = _card.currentState;
-    if (card == null) return;
-    card.holdStamps(unseen); // also releases eras seen elsewhere (the pass page)
-    if (unseen.isEmpty) return;
-    if (!_visible || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
-    _playing = true;
-    // let the tab transition settle first
-    Future.delayed(const Duration(milliseconds: 420), () async {
-      final c = _card.currentState;
-      if (!mounted || c == null || !_visible) {
-        _playing = false;
-        return;
-      }
-      final eras = store.unseenStamps.value;
-      await c.playStamps(eras);
-      _playing = false;
-      if (mounted) store.markStampsSeen();
-    });
+    if (!mounted || !_visible || store.unseenStamps.value.isEmpty) return;
+    if (ModalRoute.of(context)?.isCurrent ?? true) store.markStampsSeen();
   }
 
   @override
@@ -128,15 +103,14 @@ class _ProfilePageState extends State<ProfilePage> {
         child: ListenableBuilder(
           listenable: Listenable.merge([store.session, store.me, store.meLoad]),
           builder: (context, _) {
-            final signedIn = store.signedIn;
             var i = 0;
             Widget enter(Widget child) => Entrance(group: 'profile', index: i++, play: _visible, child: child);
             return CustomScrollView(controller: controller, slivers: [
               SliverToBoxAdapter(child: SizedBox(height: top + 4)),
-              SliverToBoxAdapter(child: enter(_Header(signedIn: signedIn))),
+              SliverToBoxAdapter(child: enter(const _Header())),
               const SliverToBoxAdapter(child: SizedBox(height: 16)),
-              SliverToBoxAdapter(child: enter(Center(child: _PassGround(child: PassCard(key: _card))))),
-              if (signedIn) ..._signedIn(enter) else ..._signedOut(enter),
+              SliverToBoxAdapter(child: enter(const Center(child: _PassGround(child: PassCard())))),
+              ..._accountSections(enter),
               const TabBottomSpace(),
             ]);
           },
@@ -145,7 +119,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  List<Widget> _signedIn(Widget Function(Widget) enter) {
+  List<Widget> _accountSections(Widget Function(Widget) enter) {
     final me = store.me.value;
     final load = store.meLoad.value;
     final waiting = me == null && load == Load.loading;
@@ -173,15 +147,6 @@ class _ProfilePageState extends State<ProfilePage> {
     ];
   }
 
-  List<Widget> _signedOut(Widget Function(Widget) enter) => [
-        SliverToBoxAdapter(child: SizedBox(height: 24)),
-        SliverToBoxAdapter(child: enter(_Promise())),
-        SliverToBoxAdapter(child: SizedBox(height: 24)),
-        SliverToBoxAdapter(child: enter(_SignInBlock())),
-        SliverToBoxAdapter(child: SizedBox(height: _sectionTop)),
-        SliverToBoxAdapter(child: enter(SectionTitle('More'))),
-        SliverToBoxAdapter(child: enter(_AccountCard(user: null))),
-      ];
 }
 
 /// The space above a section title. The title's 48 px box carries ~14 px of air above its caps, so 26 here reads as
@@ -209,8 +174,7 @@ class _PassGround extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.signedIn});
-  final bool signedIn;
+  const _Header();
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(Sp.gutter, 8, 4, 0),
@@ -335,7 +299,7 @@ class _PointsCard extends StatelessWidget {
         Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Divider(height: 1, thickness: 1, color: C.line)),
         Pressable(
           onTap: Routes.openShop,
-          semanticLabel: 'Merch shop. Redeem your points',
+          semanticLabel: 'Goodies. Redeem your points',
           excludeSemantics: true,
           scale: .985,
           child: SizedBox(
@@ -344,7 +308,7 @@ class _PointsCard extends StatelessWidget {
               const SizedBox(width: 20),
               Icon(Icons.redeem_rounded, size: 22, color: C.muted),
               SizedBox(width: 12),
-              Expanded(child: Text('Merch shop', style: T.bodyStrong)),
+              Expanded(child: Text('Goodies', style: T.bodyStrong)),
               Icon(Icons.chevron_right_rounded, size: 22, color: C.muted),
               SizedBox(width: 14),
             ]),
@@ -357,7 +321,7 @@ class _PointsCard extends StatelessWidget {
 
 /// The last few results, oldest left: gold for a correct call, a quiet block for a miss.
 class _FormStrip extends StatelessWidget {
-  _FormStrip({required this.form});
+  const _FormStrip({required this.form});
   final List<bool> form;
   @override
   Widget build(BuildContext context) {
@@ -378,7 +342,7 @@ class _FormStrip extends StatelessWidget {
 }
 
 class _AccountCard extends StatelessWidget {
-  _AccountCard({required this.user});
+  const _AccountCard({required this.user});
   final User? user;
 
   @override
@@ -436,72 +400,12 @@ class _AccountCard extends StatelessWidget {
           divider,
         ],
         // Settings lives on the gear beside the title: one way in, not two
-        row(Icons.mail_outline_rounded, 'Contact organisers', Routes.openContact),
+        if (u?.role == 'admin' || u?.role == 'organiser') ...[
+          row(Icons.admin_panel_settings_outlined, 'Admin dashboard', SiteLinks.admin),
+          divider,
+        ],
+        row(Icons.mail_outline_rounded, 'Contact & FAQs', Routes.openContact),
       ]),
     );
   }
-}
-
-/// Signed out: what the pass and an account give you, set as a short stanza under the blank pass (no icon tiles).
-class _Promise extends StatelessWidget {
-  const _Promise();
-  static const lines = ['Get it stamped at each era.', 'Make your calls and earn points.'];
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Sp.gutter),
-        child: Semantics(
-          container: true,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Semantics(header: true, child: FixedText('Make this pass yours', style: T.displayM)),
-            const SizedBox(height: Sp.titleGap),
-            for (final l in lines) Text(l, style: T.body.copyWith(color: C.paper.withValues(alpha: .86))),
-          ]),
-        ),
-      );
-}
-
-class _SignInBlock extends StatefulWidget {
-  const _SignInBlock();
-  @override
-  State<_SignInBlock> createState() => _SignInBlockState();
-}
-
-class _SignInBlockState extends State<_SignInBlock> {
-  bool _busy = false;
-  String? _error;
-
-  Future<void> _google() async {
-    final store = AppScope.of(context);
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await store.signInGoogle();
-    } catch (_) {
-      _error = "Couldn't log in. Check your connection and try again.";
-    }
-    if (mounted) setState(() => _busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Sp.gutter),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // the tab's one confident action: gold, 56, stadium
-          if (GoogleAuth.available)
-            UButton.primary('Log in with Google', onPressed: _busy ? null : _google, busy: _busy)
-          else if (kIsWeb && !devLogin)
-            Text('Log in using the URJA app on Android or iOS.', style: T.bodyS.copyWith(color: C.muted)),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Row(children: [
-              Icon(Icons.error_outline_rounded, size: 20, color: C.clay),
-              const SizedBox(width: 8),
-              Expanded(child: Text(_error!, style: T.bodyS)),
-            ]),
-          ],
-          if (devLogin) ...[if (GoogleAuth.available) const SizedBox(height: 16), const DevSignInBlock()],
-        ]),
-      );
 }

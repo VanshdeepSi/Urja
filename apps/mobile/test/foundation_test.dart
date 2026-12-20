@@ -1,4 +1,4 @@
-// Foundation (package F) tests: the loader and boot, PickService, AuthGate, the dock, and formatting.
+// Foundation tests: the loader and boot, sign-in, PickService, the dock, and formatting.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -16,7 +16,6 @@ import 'package:urja/core/format.dart';
 import 'package:urja/core/keys.dart';
 import 'package:urja/core/tokens.dart';
 import 'package:urja/data/api.dart';
-import 'package:urja/data/auth_gate.dart';
 import 'package:urja/data/cache.dart';
 import 'package:urja/data/models.dart';
 import 'package:urja/data/picks.dart';
@@ -44,12 +43,18 @@ Future<void> tearDownApp(WidgetTester tester, AppStore store) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-Future<AppStore> launch(WidgetTester tester, FakeApi api, {IntroMode intro = IntroMode.quick, Map<String, Object> prefs = const {}}) async {
+Future<AppStore> launch(WidgetTester tester, FakeApi api, {IntroMode intro = IntroMode.quick, Map<String, Object> prefs = const {}, bool signedIn = true}) async {
   await tester.binding.setSurfaceSize(const Size(390, 844));
   tester.view.padding = const FakeViewPadding(top: 47 * 3, bottom: 34 * 3);
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   final store = await makeStore(api, prefs: prefs);
+  if (signedIn) {
+    final mode = api.mode;
+    api.mode = FakeMode.ok;
+    await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
+    api.mode = mode;
+  }
   await tester.pumpWidget(UrjaApp(store: store, qa: QaParams(intro: intro)));
   return store;
 }
@@ -59,6 +64,11 @@ String cachedFixtures() {
   final f = Fixture(id: 'cached-1', sportId: 'football', stage: 'Final', home: 'A', away: 'B', venue: 'Ground', startsAt: now.add(const Duration(hours: 1)),
       status: FxStatus.scheduled, homeScore: 0, awayScore: 0, predictable: false, updatedAt: now);
   return jsonEncode({'data': [f.toJson()], 'savedAt': now.toUtc().toIso8601String()});
+}
+
+class _ExpiredSessionApi extends FakeApi {
+  @override
+  Future<Me> me() async => throw ApiException(401, 'sign_in_required');
 }
 
 void main() {
@@ -284,7 +294,7 @@ void main() {
       await tester.runAsync(() async => store = await signedIn(tester, api));
       store.picks.setPending('open-1', Side.home);
       store.picks.markLocked('open-1');
-      store.picks.pick('open-1', Side.home); // what AuthGate runs after sign-in
+      store.picks.pick('open-1', Side.home);
       await tester.pump(const Duration(milliseconds: 50));
       expect(store.picks.stateOf('open-1').pendingSide, isNull);
       expect(api.calls.where((c) => c.startsWith('put:')), isEmpty);
@@ -417,35 +427,79 @@ void main() {
     });
   });
 
-  group('AuthGate', () {
-    testWidgets('runs the pending action after sign-in; clears it on cancel', (tester) async {
-      final store = await launch(tester, FakeApi(), intro: IntroMode.none);
-      await pumpFor(tester, const Duration(seconds: 2));
-      final ctx = rootNavigatorKey.currentContext!;
-      var ran = 0;
+  group('app sign-in', () {
+    testWidgets('sign-in is the only entry and a logout discards the protected navigator', (tester) async {
+      final api = FakeApi();
+      final store = await launch(tester, api, intro: IntroMode.none, signedIn: false);
+      expect(find.text('Log in to URJA'), findsOneWidget);
+      expect(rootNavigatorKey.currentState, isNull);
+      await Routes.openPass();
+      Routes.switchTab(AppTab.profile);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.text('Log in to URJA'), findsOneWidget);
+      expect(find.byType(Dock, skipOffstage: false), findsNothing);
+      expect(api.calls, isEmpty);
 
-      // cancel: the sheet closes without signing in
-      final cancelled = AuthGate.require(ctx, reason: 'Log in to lock in Falcons', action: () async => ran++);
-      await pumpFor(tester, const Duration(milliseconds: 800));
-      expect(find.text('Log in to lock in Falcons'), findsOneWidget);
-      expect(AuthGate.hasPending, isTrue);
-      rootNavigatorKey.currentState!.pop();
-      await pumpFor(tester, const Duration(milliseconds: 800));
-      expect(await cancelled, isFalse);
-      expect(ran, 0);
-      expect(AuthGate.hasPending, isFalse);
+      await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
+      await pumpFor(tester, const Duration(seconds: 1));
+      expect(find.byType(Dock), findsOneWidget);
+      expect(find.text('Log in to URJA'), findsNothing);
+      Routes.openSettings();
+      await pumpFor(tester, const Duration(seconds: 1));
+      expect(find.text('Settings'), findsOneWidget);
 
-      // success: sign in, close the sheet with true → the action runs in place
-      final ok = AuthGate.require(ctx, reason: 'Log in to show your pass', action: () async => ran++);
-      await pumpFor(tester, const Duration(milliseconds: 800));
-      final signing = store.signInDev('dev@thapar.edu');
+      await tester.runAsync(() => store.signOut());
+      await tester.pump();
+      expect(find.text('Log in to URJA'), findsOneWidget);
+      expect(find.text('Settings', skipOffstage: false), findsNothing);
+      expect(rootNavigatorKey.currentState, isNull);
+      await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
+      await pumpFor(tester, const Duration(seconds: 1));
+      expect(rootNavigatorKey.currentState!.canPop(), isFalse);
+      expect(store.dock.tab.value, AppTab.home);
+      await tearDownApp(tester, store);
+    });
+
+    testWidgets('a saved session keeps the app locked until the server verifies it', (tester) async {
+      final api = FakeApi()..holdMe = true;
+      final store = await launch(tester, api, intro: IntroMode.none, prefs: {PrefKeys.token: 'saved-token'}, signedIn: false);
       await pumpFor(tester, const Duration(milliseconds: 300));
-      await signing;
-      rootNavigatorKey.currentState!.pop(true);
-      await pumpFor(tester, const Duration(milliseconds: 800));
-      expect(await ok, isTrue);
-      expect(ran, 1);
+      expect(store.signedIn, isFalse);
+      expect(find.text('Checking your session…'), findsOneWidget);
+      expect(api.calls, isNot(contains('fixtures')));
+
+      api.heldMe.single.complete();
+      await pumpFor(tester, const Duration(seconds: 1));
       expect(store.signedIn, isTrue);
+      expect(find.byType(Dock), findsOneWidget);
+      expect(api.calls, contains('fixtures'));
+      await tearDownApp(tester, store);
+    });
+
+    testWidgets('a saved session that cannot be verified stays locked and can be retried', (tester) async {
+      final api = FakeApi(mode: FakeMode.fail);
+      final store = await launch(tester, api, intro: IntroMode.none, prefs: {PrefKeys.token: 'saved-token'}, signedIn: false);
+      await pumpFor(tester, const Duration(milliseconds: 300));
+      expect(find.text('Connect to verify your saved session.'), findsOneWidget);
+      expect(find.byType(Dock, skipOffstage: false), findsNothing);
+      api.mode = FakeMode.ok;
+      await tester.tap(find.text('Retry'));
+      await pumpFor(tester, const Duration(seconds: 1));
+      expect(find.byType(Dock), findsOneWidget);
+      await tearDownApp(tester, store);
+    });
+
+    testWidgets('an expired saved session is cleared before the app opens', (tester) async {
+      final api = _ExpiredSessionApi();
+      final store = await launch(tester, api, intro: IntroMode.none, prefs: {PrefKeys.token: 'expired-token'}, signedIn: false);
+      await pumpFor(tester, const Duration(milliseconds: 300));
+      expect(find.text('Log in to URJA'), findsOneWidget);
+      expect(find.text('Checking your session…'), findsNothing);
+      expect(store.cache.getString(PrefKeys.token), isNull);
+      expect(api.token, isNull);
+      expect(rootNavigatorKey.currentState, isNull);
+      expect(api.calls, isNot(contains('fixtures')));
       await tearDownApp(tester, store);
     });
   });

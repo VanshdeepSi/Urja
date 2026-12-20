@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
 import '../../core/format.dart';
 import '../../core/tokens.dart';
 import '../../core/type.dart';
@@ -162,6 +163,19 @@ class _LivePageState extends State<LivePage> {
               child: Row(
                 children: [
                   Expanded(child: Semantics(header: true, child: FixedText('Live', style: T.displayL))),
+                  Pressable(
+                    onTap: Routes.openLeaderboard,
+                    semanticLabel: 'Leaderboard',
+                    excludeSemantics: true,
+                    child: SizedBox(
+                      height: 48,
+                      child: Row(children: [
+                        Icon(Icons.leaderboard_rounded, size: 20, color: C.gold),
+                        const SizedBox(width: 6),
+                        Text('Leaderboard', style: T.label),
+                      ]),
+                    ),
+                  ),
                   Pressable(
                     onTap: _refreshing ? null : _refresh,
                     semanticLabel: 'Refresh scores',

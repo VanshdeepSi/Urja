@@ -316,6 +316,14 @@ app.post('/v1/auth/dev', async c => {
   return c.json({ token: await signSession({ id: user.id, email: user.email, name: user.name, role: user.role as Role }, c.env.SESSION_SECRET), user })
 })
 
+app.post('/v1/auth/preview', async c => {
+  if (c.env.ENVIRONMENT !== 'preview') return c.json({ error: 'not_found' }, 404)
+  const guest = uuid()
+  const user = toUser(await upsertUser(c, { sub: `preview:${guest}`, email: `${guest}@example.invalid`, name: 'Preview Fan' }))
+  const token = await signSession({ id: user.id, email: user.email, name: user.name, role: 'fan' }, c.env.SESSION_SECRET)
+  return c.json({ token, user })
+})
+
 // ---------------------------------------------------------------- signed in
 app.use('/v1/me/*', requireUser()); app.use('/v1/me', requireUser())
 app.use('/v1/registrations', requireUser()); app.use('/v1/registrations/*', requireUser()); app.use('/v1/predictions/*', requireUser())

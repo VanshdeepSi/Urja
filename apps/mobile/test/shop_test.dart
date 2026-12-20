@@ -1,4 +1,4 @@
-// The merch shop and the three leaderboard views: points only (no money words), redeem asks once and reserves, a
+// The merch shop and leaderboard views: points only (no money words), redeem asks once and reserves, a
 // reservation can be cancelled, and the views switch without losing the page.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +8,8 @@ import 'package:urja/app/boot.dart';
 import 'package:urja/app/qa.dart';
 import 'package:urja/app/routes.dart';
 import 'package:urja/data/models.dart';
+import 'package:urja/core/tokens.dart';
+import 'package:urja/features/live/live_page.dart';
 import 'package:urja/data/store.dart';
 import 'fake_api.dart';
 
@@ -17,6 +19,7 @@ Future<AppStore> _launch(WidgetTester tester, FakeApi api) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   SharedPreferences.setMockInitialValues({});
   final store = await AppStore.create(api: api);
+  await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
   await tester.pumpWidget(UrjaApp(store: store, qa: const QaParams(intro: IntroMode.none)));
   return store;
 }
@@ -43,11 +46,10 @@ void main() {
   testWidgets('shop: redeem asks once, reserves, rolls the balance; cancel gives the points back', (tester) async {
     final api = FakeApi();
     final store = await _launch(tester, api);
-    store.signInDev('dev@thapar.edu');
     await _pumpFor(tester, const Duration(seconds: 2));
     Routes.openShop();
     await _pumpFor(tester, const Duration(seconds: 2));
-    expect(find.text('Merch shop'), findsOneWidget);
+    expect(find.text('Goodies'), findsOneWidget);
     expect(find.text('Sticker pack'), findsOneWidget);
     // never money or payment words
     final words = _visibleText(tester).join(' ').toLowerCase();
@@ -77,17 +79,61 @@ void main() {
     await _tearDown(tester, store);
   });
 
-  testWidgets('leaderboard: only the fan rankings are shown', (tester) async {
+  testWidgets('production Goodies shows sample photos without offering reservations', (tester) async {
+    final api = FakeApi()..shopState = const Shop(balance: 200, stamps: 2, items: [
+      ShopItem(id: 'cap', name: 'URJA cap', icon: 'cap', cost: 30, needsStamps: 0, stockLeft: 10, sample: true),
+      ShopItem(id: 'band', name: 'Wristband', icon: 'wristband', cost: 0, needsStamps: 4, stockLeft: 12, sample: false),
+    ]);
+    final store = await _launch(tester, api);
+    Routes.openShop();
+    await _pumpFor(tester, const Duration(seconds: 2));
+    expect(find.image(const AssetImage('assets/goodies/cap.webp')), findsOneWidget);
+    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.text('Check-ins · 2 of 4'), findsOneWidget);
+    expect(find.text('Redeem'), findsNothing);
+    await _tearDown(tester, store);
+  });
+
+  testWidgets('Goodies fits narrow screens with large text and a four-digit balance', (tester) async {
+    final api = FakeApi()..shopState = const Shop(balance: 1200, stamps: 3, items: [
+      ShopItem(id: 'cap', name: 'URJA cap', icon: 'cap', cost: 120, needsStamps: 0, stockLeft: 4, sample: false,
+          blurb: 'Embroidered arrow, one size.'),
+    ]);
+    final store = await _launch(tester, api);
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    tester.view.physicalSize = const Size(320, 568) * 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    Routes.openShop();
+    await _pumpFor(tester, const Duration(seconds: 2));
+    await tester.drag(find.text('To spend'), const Offset(0, -450));
+    await _pumpFor(tester, const Duration(seconds: 1));
+    await tester.ensureVisible(find.text('Redeem'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Redeem').hitTestable(), findsOneWidget);
+    await _tearDown(tester, store);
+  });
+
+  testWidgets('Live opens fan rankings and switches to college points without team standings', (tester) async {
     final api = FakeApi();
     final store = await _launch(tester, api);
-    Routes.openLeaderboard();
+    await _pumpFor(tester, const Duration(seconds: 2));
+    Routes.switchTab(AppTab.live);
+    await _pumpFor(tester, const Duration(seconds: 1));
+    await tester.tap(find.descendant(of: find.byType(LivePage), matching: find.text('Leaderboard')));
     await _pumpFor(tester, const Duration(seconds: 2));
     expect(api.calls, contains('leaderboard'));
-    expect(find.text('Colleges'), findsNothing);
-    expect(find.text('Standings'), findsNothing);
     expect(api.calls, isNot(contains('colleges')));
+    await tester.tap(find.text('College fans'));
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(api.calls, contains('colleges'));
+    expect(find.text('Thapar'), findsOneWidget);
+    expect(find.text('3 fans · Your college'), findsOneWidget);
+    expect(find.text('Standings'), findsNothing);
     expect(api.calls, isNot(contains('standings')));
-    expect(find.text('Leaderboard'), findsOneWidget);
+    await tester.tap(find.text('Fans'));
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(find.text('Thapar'), findsNothing);
     await _tearDown(tester, store);
   });
 

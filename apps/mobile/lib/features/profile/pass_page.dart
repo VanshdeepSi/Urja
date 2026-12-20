@@ -1,8 +1,7 @@
 // PassPage (APP_DESIGN.md §6.6): the pass, full screen on `print`. The QR at 264 (urja:pass:v1:<token>), the name,
-// the college and the stamps; "Refreshes in 0:24" with a gold hairline.
+// the college and venue check-ins; "Refreshes in 0:24" with a gold hairline.
 //   Brightness goes to max (screen_brightness, not on web) and is restored on exit.
-//   The token swaps when less than 30 s of validity remain; GET /v1/me/pass every 10 s, so a volunteer's stamp lands
-//   live with the stamp moment (and a gold "+5").
+//   Check-ins refresh every 10 seconds while the pass is open.
 //   Offline: a cached token while it is valid ("Offline · valid for 0:31"), then "Connect to show your pass" + Retry.
 // Opening from the Profile card, the paper grows out of the card (a container morph); drag down or the chevron closes.
 import 'dart:async';
@@ -24,7 +23,6 @@ import '../../ui/shake.dart';
 import '../../ui/urja_mark.dart';
 import 'pass_card.dart';
 import 'pass_token.dart';
-import 'stamp.dart';
 
 class PassPage extends StatefulWidget {
   const PassPage({super.key});
@@ -32,21 +30,13 @@ class PassPage extends StatefulWidget {
   State<PassPage> createState() => _PassPageState();
 }
 
-class _PassPageState extends State<PassPage> with TickerProviderStateMixin {
+class _PassPageState extends State<PassPage> {
   final _pageKey = GlobalKey(debugLabel: 'pass-page');
   late final AppStore store = AppScope.of(context);
   late final PassTokens tokens = PassTokens.of(store);
-  late final _dip = AnimationController.unbounded(vsync: this);
-  late final _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
-  late final player = StampPlayer(vsync: this, onContact: (_) {
-    _dip.animateWith(Spring.pop.sim(_dip.value, 0, velocity: 190));
-    _pop.forward(from: 0);
-  });
   Rect? _origin;
   bool _init = false, _dragPopped = false, _closing = false;
-  /// Eras the page has shown (inked); anything new from the poll plays its moment.
   Set<Era>? _known;
-  Era? _lastStamped;
 
   @override
   void didChangeDependencies() {
@@ -69,9 +59,6 @@ class _PassPageState extends State<PassPage> with TickerProviderStateMixin {
     tokens.unwatch();
     store.session.removeListener(_onSession);
     _brightness(false);
-    _dip.dispose();
-    _pop.dispose();
-    player.dispose();
     super.dispose();
   }
 
@@ -107,24 +94,13 @@ class _PassPageState extends State<PassPage> with TickerProviderStateMixin {
     final fresh = [for (final e in got) if (!known.contains(e)) e];
     if (fresh.isEmpty) return;
     known.addAll(fresh);
-    _land(fresh);
+    SemanticsService.sendAnnouncement(View.of(context), 'Venue check-in confirmed.', TextDirection.ltr);
+    unawaited(_refreshPoints());
   }
 
-  Future<void> _land(List<Era> eras) async {
-    player.hold(eras);
-    // let the new row build with the slots held blank, then ink them
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    if (!mounted) return;
-    for (final e in eras) {
-      _lastStamped = e;
-      if (mounted) {
-        SemanticsService.sendAnnouncement(View.of(context), '${e.label} stamp collected. Plus 5 points.', TextDirection.ltr);
-      }
-    }
-    await player.play(eras, reduced: Motion.reducedOf(context));
-    // the app learns about it too (points, the dock ring); the user has seen it here
+  Future<void> _refreshPoints() async {
     await store.refreshMe();
-    store.markStampsSeen();
+    if (mounted) store.markStampsSeen();
   }
 
   @override
@@ -138,7 +114,7 @@ class _PassPageState extends State<PassPage> with TickerProviderStateMixin {
       },
       child: Stack(children: [
         const Positioned.fill(child: PassPaper()),
-        Positioned.fill(child: AnimatedBuilder(animation: _dip, builder: (context, child) => Transform.translate(offset: Offset(0, _dip.value), child: child), child: _content(mq))),
+        Positioned.fill(child: _content(mq)),
       ]),
     ));
     final route = ModalRoute.of(context);
@@ -179,7 +155,7 @@ class _PassPageState extends State<PassPage> with TickerProviderStateMixin {
                         height: origin.width * passSize.height / passSize.width,
                         child: Opacity(
                           opacity: faceOut,
-                          child: FittedBox(child: PassFront(name: user?.name ?? '', college: user?.college, stamps: me?.stamps ?? const [])),
+                          child: FittedBox(child: PassFront(name: user?.name ?? '', college: user?.college, checkIns: me?.stamps.length ?? 0)),
                         ),
                       ),
                   ]),
@@ -228,25 +204,16 @@ class _PassPageState extends State<PassPage> with TickerProviderStateMixin {
               ),
               // the QR and its countdown
               Expanded(flex: 8, child: _qrRegion()),
-              // stamps
-              SizedBox(
-                width: 300,
-                child: Stack(clipBehavior: Clip.none, children: [
-                  StampRow(stamps: _stampsShown(me?.stamps), player: player),
-                  if (_lastStamped != null)
-                    AnimatedBuilder(
-                      animation: _pop,
-                      builder: (context, _) {
-                        final i = _lastStamped!.index;
-                        final x = i * (300 - 56) / 3 + 28;
-                        return Positioned(left: x - 4, top: -30, child: PointsPop(t: _pop.value, text: '+5'));
-                      },
-                    ),
-                ]),
+              ListenableBuilder(
+                listenable: tokens,
+                builder: (context, _) => Text(
+                  'Venue check-ins · ${(tokens.stamps ?? me?.stamps)?.length ?? 0} of ${Era.values.length}',
+                  style: T.label.copyWith(color: ink),
+                ),
               ),
               if (roomy) ...[
                 const SizedBox(height: 18),
-                Text('Your pass gets you stamped at each era', textAlign: TextAlign.center, style: T.bodyS.copyWith(color: ink.withValues(alpha: .68))),
+                Text('Show this code for check-in or pickup.', textAlign: TextAlign.center, style: T.bodyS.copyWith(color: ink.withValues(alpha: .68))),
                 const SizedBox(height: 16),
               ] else
                 const SizedBox(height: 8),
@@ -276,7 +243,7 @@ class _PassPageState extends State<PassPage> with TickerProviderStateMixin {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const UrjaLogo(height: 22, dark: true),
+                const UrjaLogo(height: 30),
                 const SizedBox(width: 8),
                 FixedText('2027 pass', style: T.title.copyWith(color: ink)),
               ]),
@@ -285,13 +252,6 @@ class _PassPageState extends State<PassPage> with TickerProviderStateMixin {
           const SizedBox(width: 52),
         ]),
       );
-
-  /// Stamps on the page: what the pass endpoint says (live), falling back to me.
-  List<Era> _stampsShown(List<Era>? fromMe) {
-    final live = tokens.stamps;
-    if (live == null) return fromMe ?? const [];
-    return [for (final e in Era.values) if (live.contains(e) || (fromMe?.contains(e) ?? false)) e];
-  }
 
   Future<void> _retry() async {
     if (!await tokens.retry()) Haptics.light();
@@ -302,7 +262,7 @@ class _PassPageState extends State<PassPage> with TickerProviderStateMixin {
         final tight = box.maxHeight < 400;
         final pad = tight ? 8.0 : 16.0;
         // viewfinder padding + bracket inset on both sides, then the gap, the countdown line, the gap and the hairline,
-        // plus at least 16–24 px of air shared above the brackets and below the hairline (it never touches the stamps)
+        // plus at least 16–24 px of air shared above the brackets and below the hairline (it never touches the check-in count)
         final frame = 2 * (pad + 14);
         final chrome = frame + 4 + 20 + 10 + 2 + (tight ? 16 : 24);
         final room = math.min(box.maxHeight - chrome, box.maxWidth - frame - 32);

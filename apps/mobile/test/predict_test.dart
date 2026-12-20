@@ -1,4 +1,4 @@
-// Predict (M3) tests: a surface per sport (turf only for field sports), the signed-out gate with its reason, Undo with no prior pick sending a DELETE, the
+// Predict (M3) tests: a surface per sport (turf only for field sports), Undo with no prior pick sending a DELETE, the
 // lock shutter on a 409, the "+N" stamp clearing the badge (and waiting for its card), long names never breaking
 // mid-word, and the card fitting a 360-dp phone.
 import 'dart:async';
@@ -9,7 +9,6 @@ import 'package:urja/app/app.dart';
 import 'package:urja/app/boot.dart';
 import 'package:urja/app/qa.dart';
 import 'package:urja/app/routes.dart';
-import 'package:urja/core/keys.dart';
 import 'package:urja/core/tokens.dart';
 import 'package:urja/data/api.dart';
 import 'package:urja/data/cache.dart';
@@ -23,6 +22,8 @@ import 'fake_api.dart';
 
 /// FakeApi plus a scored pick (for the stamp) and a points ledger.
 class ScoredApi extends FakeApi {
+  bool scoresReady = true;
+
   ScoredApi() {
     final now = DateTime.now();
     fixtureList = [
@@ -40,6 +41,7 @@ class ScoredApi extends FakeApi {
   Future<PointsHistory> points() async {
     calls.add('points');
     await Future<void>.delayed(const Duration(milliseconds: 10));
+    if (!scoresReady) return const PointsHistory(total: 0, entries: []);
     final at = DateTime.now().subtract(const Duration(hours: 2));
     return PointsHistory(total: 25, entries: [
       PointsEntry(id: 2, delta: 15, reason: 'margin', ref: 'done-1', refLabel: 'Smashers vs Shuttlers', at: at),
@@ -72,6 +74,7 @@ Future<AppStore> launch(WidgetTester tester, FakeApi api, {AppTab tab = AppTab.p
   tester.view.physicalSize = size * 3;
   SharedPreferences.setMockInitialValues({});
   final store = await AppStore.create(api: api);
+  await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
   await tester.pumpWidget(UrjaApp(store: store, qa: QaParams(intro: IntroMode.none, tab: tab)));
   return store;
 }
@@ -119,43 +122,9 @@ void main() {
     expect(standingWords(Standing.awaiting).$1, 'Awaiting kick-off');
   });
 
-  testWidgets('signed out: a half tap goes pending and the gate reads "Log in to lock in Falcons"; cancel clears it', (tester) async {
-    final api = FakeApi();
-    final store = await launch(tester, api);
-    await pumpFor(tester, const Duration(seconds: 2));
-    expect(inCard(find.text('Falcons')), findsWidgets);
-    await tester.tap(inCard(find.text('Falcons')).first);
-    await pumpFor(tester, const Duration(milliseconds: 800));
-    expect(find.text('Log in to lock in Falcons'), findsOneWidget);
-    expect(store.picks.stateOf('open-1').pendingSide, Side.home);
-    expect(api.calls.where((c) => c.startsWith('put:')), isEmpty, reason: 'nothing is sent before sign-in');
-    rootNavigatorKey.currentState!.pop();
-    await pumpFor(tester, const Duration(milliseconds: 800));
-    expect(store.picks.stateOf('open-1').pendingSide, isNull, reason: 'cancel reverts the pending half');
-    await tearDownApp(tester, store);
-  });
-
-  testWidgets('signed out → sign in from the gate: the pick then saves automatically', (tester) async {
-    final api = FakeApi();
-    final store = await launch(tester, api);
-    await pumpFor(tester, const Duration(seconds: 2));
-    await tester.tap(inCard(find.text('Titans')).first);
-    await pumpFor(tester, const Duration(milliseconds: 800));
-    expect(find.text('Log in to lock in Titans'), findsOneWidget);
-    final signing = store.signInDev('dev@thapar.edu');
-    await pumpFor(tester, const Duration(milliseconds: 300));
-    await signing;
-    rootNavigatorKey.currentState!.pop(true);
-    await pumpFor(tester, const Duration(seconds: 1));
-    expect(api.calls, contains('put:open-1:away:null'));
-    expect(store.picks.stateOf('open-1').confirmed, const Pick(Side.away));
-    await tearDownApp(tester, store);
-  });
-
   testWidgets('winner-only picks can be changed and undone with one request in flight', (tester) async {
     final api = FakeApi();
     final store = await launch(tester, api);
-    await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
     await pumpFor(tester, const Duration(seconds: 2));
     await tester.tap(inCard(find.text('Falcons')).first);
     await pumpFor(tester, const Duration(milliseconds: 400));
@@ -204,7 +173,6 @@ void main() {
   testWidgets('a 409 plays the shutter, locks the card and the pager retires it', (tester) async {
     final api = FakeApi();
     final store = await launch(tester, api);
-    await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
     await pumpFor(tester, const Duration(seconds: 2));
     api.pickResults.add(ApiException(409, 'locked'));
     await tester.tap(inCard(find.text('Falcons')).first);
@@ -220,12 +188,13 @@ void main() {
   });
 
   testWidgets('points that arrive while Predict is open play the "+25" stamp, roll the counter and clear the badge', (tester) async {
-    final api = ScoredApi();
+    final api = ScoredApi()..scoresReady = false;
     final store = await launch(tester, api);
     await pumpFor(tester, const Duration(seconds: 1));
     var badgePeak = 0;
     store.unseenPoints.addListener(() => badgePeak = store.unseenPoints.value > badgePeak ? store.unseenPoints.value : badgePeak);
-    await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
+    api.scoresReady = true;
+    await tester.runAsync(store.refreshMe);
     await tester.pump();
     expect(badgePeak, 25, reason: 'the ledger produced a +25 badge');
     expect(store.unseenPoints.value, 0, reason: 'Predict is open, so the badge clears at once');
@@ -263,7 +232,6 @@ void main() {
           startsAt: now.add(const Duration(hours: 3)), status: FxStatus.scheduled, homeScore: 0, awayScore: 0, predictable: true, updatedAt: now),
     ]);
     final store = await launch(tester, api, size: const Size(360, 780));
-    await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
     await pumpFor(tester, const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
     // both names render at one size
@@ -283,7 +251,6 @@ void main() {
     final api = SlowFixturesApi();
     final store = await launch(tester, api);
     await pumpFor(tester, const Duration(milliseconds: 500));
-    await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
     await pumpFor(tester, const Duration(milliseconds: 1500));
     expect(store.unseenPoints.value, 0, reason: 'Predict is open, so the badge clears');
     expect(find.text('Just scored'), findsNothing, reason: 'no heading over empty space');
@@ -296,31 +263,6 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
     await pumpFor(tester, const Duration(seconds: 2));
     expect(find.descendant(of: find.byType(JustScoredCard), matching: find.text('+25')), findsOneWidget);
-    await tearDownApp(tester, store);
-  });
-
-  testWidgets('a gated pick keeps its card in place; "Just scored" then lands above the pager, as on a cold load', (tester) async {
-    final api = ScoredApi();
-    final store = await launch(tester, api);
-    await pumpFor(tester, const Duration(seconds: 2));
-    final before = tester.getRect(find.byType(FaceOffCard)).top;
-    await tester.tap(inCard(find.text('Titans')).first);
-    await pumpFor(tester, const Duration(milliseconds: 800));
-    expect(find.text('Log in to lock in Titans'), findsOneWidget);
-    await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
-    rootNavigatorKey.currentState!.pop(true);
-    await pumpFor(tester, const Duration(seconds: 1));
-    expect(api.calls, contains('put:open-1:away:null'));
-    // while the pick is fresh (Saved, Undo open) nothing moves the card
-    expect(tester.getRect(find.byType(FaceOffCard)).top, before, reason: 'the acted-on card did not jump');
-    expect(find.byType(JustScoredCard, skipOffstage: false), findsNothing, reason: 'held until the pick settles');
-    // once the Undo window is over, the result grows in above the pager, in the same place as a cold load
-    await pumpFor(tester, const Duration(seconds: 6));
-    final fresh = find.byType(JustScoredCard, skipOffstage: false);
-    expect(fresh, findsOneWidget);
-    expect(tester.getRect(fresh).bottom, lessThan(tester.getRect(find.byType(FaceOffCard)).top));
-    expect(find.text('Predict'), findsOneWidget);
-    expect(tester.getRect(find.text('Predict')).top, greaterThanOrEqualTo(0), reason: 'the title stays in view');
     await tearDownApp(tester, store);
   });
 

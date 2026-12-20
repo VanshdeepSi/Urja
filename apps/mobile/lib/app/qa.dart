@@ -1,6 +1,6 @@
 // QA URL params (APP_DESIGN.md §6.7), read once from Uri.base and honoured only in dev builds (URJA_DEV_LOGIN):
 //   intro=full|quick|none   as=<email>   tab=home|live|predict|profile
-//   open=match:<id>|pick:<id>|sport:<id>|pass|leaderboard|points|settings|login|rules
+//   open=match:<id>|pick:<id>|sport:<id>|pass|leaderboard|points|settings|rules
 //   net=offline|slow|hang|empty   motion=reduced   insets=0   hold=<ms> (loader starts after a dark hold)
 //   slowmo=<factor> (timeDilation, for motion bursts)   theme=light|dark
 // QaApi wraps the real Api: offline throws, slow adds 3 s, hang never completes, empty returns empty lists.
@@ -94,12 +94,17 @@ class QaApi extends Api {
   Future<Leaderboard> leaderboard({int limit = 50, String? college}) =>
       _go(() => inner.leaderboard(limit: limit, college: college), empty: () => Leaderboard(updatedAt: DateTime.now(), total: 0, entries: const []));
   @override
+  Future<Leaderboard> collegeLeaderboard() =>
+      _go(inner.collegeLeaderboard, empty: () => Leaderboard(updatedAt: DateTime.now(), total: 0, entries: const []));
+  @override
   Future<Shop> shop() => _go(inner.shop, empty: () => const Shop(items: []));
   @override
   Future<void> sendMessage({required String name, required String email, required String topic, required String body}) =>
       _go(() => inner.sendMessage(name: name, email: email, topic: topic, body: body));
   @override
   Future<Session> signInWithGoogle(String idToken) => _go(() => inner.signInWithGoogle(idToken));
+  @override
+  Future<Session> signInPreview() => _go(inner.signInPreview);
   @override
   Future<Session> signInDev(String email, {String? name}) =>
       mode == QaNet.offline || mode == QaNet.hang ? _go(() => inner.signInDev(email, name: name)) : inner.signInDev(email, name: name);

@@ -1,5 +1,5 @@
 // Profile (package M4) tests: email masking everywhere, the pass token (a cached token only while it is valid),
-// login, the pick record, the points history lines, and the signed-in/out Profile.
+// the pick record, the points history lines, and Profile.
 import 'dart:async';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +29,7 @@ Future<AppStore> _launch(WidgetTester tester, FakeApi api) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   SharedPreferences.setMockInitialValues({});
   final store = await AppStore.create(api: api);
+  await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
   await tester.pumpWidget(UrjaApp(store: store, qa: const QaParams(intro: IntroMode.none)));
   return store;
 }
@@ -119,16 +120,16 @@ void main() {
       final api = FakeApi();
       final store = await _launch(tester, api);
       await _pumpFor(tester, const Duration(seconds: 1));
-      store.signInDev('dev@thapar.edu');
       await _pumpFor(tester, const Duration(milliseconds: 500));
       Routes.switchTab(AppTab.profile);
       await _pumpFor(tester, const Duration(seconds: 2));
       expect(find.text('Show pass'), findsOneWidget);
       expect(find.text('Registrations'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Contact organisers'), 300,
+      await tester.scrollUntilVisible(find.text('Contact & FAQs'), 300,
           scrollable: find.descendant(of: find.byType(ProfilePage), matching: find.byType(Scrollable)).first);
       await _pumpFor(tester, const Duration(milliseconds: 500));
       final all = _visibleText(tester).join('\n');
+      expect(find.text('Admin dashboard'), findsNothing);
       expect(all, contains('d•••@thapar.edu'));
       expect(all.contains('dev@thapar.edu'), isFalse, reason: 'raw email on screen');
       expect(all.contains('DEV@') || all.contains('THAPAR.EDU'), isFalse, reason: 'uppercase email on screen');
@@ -202,7 +203,7 @@ void main() {
     }
   });
 
-  testWidgets('signed-out users can log in from a sport instead of creating an entry', (tester) async {
+  testWidgets('sport details show fixtures and leave account access to the entry screen', (tester) async {
     final store = await _launch(tester, FakeApi());
     await _pumpFor(tester, const Duration(seconds: 1));
     Routes.openSport('chess');
@@ -210,9 +211,8 @@ void main() {
     final sport = find.byType(SportSheet);
     expect(find.descendant(of: sport, matching: find.text('Register')), findsNothing);
     expect(find.descendant(of: sport, matching: find.text('Registered')), findsNothing);
-    await tester.tap(find.descendant(of: sport, matching: find.text('Log in')));
-    await _pumpFor(tester, const Duration(seconds: 1));
-    expect(find.text('Your picks, points and pass are saved to your account.'), findsOneWidget);
+    expect(sport, findsOneWidget);
+    expect(find.descendant(of: sport, matching: find.text('Log in')), findsNothing);
     await _tearDown(tester, store);
   });
 
@@ -242,10 +242,27 @@ void main() {
       expect(lines.first.what, 'winner and margin');
       expect(lines.first.fixtureId, 'f1');
       expect(lines.last.what, 'check-in');
+      expect(lines.last.title, 'AADI check-in');
       expect(lines.last.fixtureId, isNull);
     });
   });
 
+
+  testWidgets('organisers can open the dashboard and find FAQs in Contact', (tester) async {
+    final api = FakeApi()..account = const User(id: 'org', name: 'Organiser', email: 'organiser@example.com', role: 'organiser', isThapar: false);
+    final store = await _launch(tester, api);
+    await _pumpFor(tester, const Duration(seconds: 2));
+    Routes.switchTab(AppTab.profile);
+    await _pumpFor(tester, const Duration(seconds: 1));
+    await tester.scrollUntilVisible(find.text('Contact & FAQs'), 300,
+        scrollable: find.descendant(of: find.byType(ProfilePage), matching: find.byType(Scrollable)).first);
+    await _pumpFor(tester, const Duration(milliseconds: 500));
+    expect(find.text('Admin dashboard'), findsOneWidget);
+    await tester.tap(find.text('Contact & FAQs'));
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(find.text('Read festival FAQs'), findsOneWidget);
+    await _tearDown(tester, store);
+  });
 
   group('pass lifecycle', () {
     testWidgets('nothing polls in the background; on return a token about to swap is fetched at once', (tester) async {
@@ -366,7 +383,6 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await _pumpFor(tester, const Duration(seconds: 1));
-        store.signInDev('dev@thapar.edu');
         await _pumpFor(tester, const Duration(milliseconds: 500));
         Routes.openPass();
         await _pumpFor(tester, const Duration(milliseconds: 200));
@@ -379,14 +395,13 @@ void main() {
         expect(qr.width, greaterThanOrEqualTo(120));
         expect(qr.left, greaterThanOrEqualTo(16));
         expect(qr.right, lessThanOrEqualTo(size.width - 16));
-        // the stamps sit inside the safe area, clear of the 34 px bottom inset
-        final stamps = tester.getRect(find.descendant(of: find.byType(PassPage), matching: find.text('VIJAY')));
-        final scrolls = find.descendant(of: find.byType(PassPage), matching: find.byType(SingleChildScrollView)).evaluate().isNotEmpty;
-        if (!scrolls) expect(stamps.bottom, lessThanOrEqualTo(size.height - 34));
-        expect(stamps.top, greaterThan(qr.bottom), reason: 'the countdown and stamps never overlap the QR');
-        // the hairline (10 px under the countdown, 2 tall) keeps clear air above the stamp slots (52, then 6, then the label)
+        final pass = find.byType(PassPage);
+        expect(find.descendant(of: pass, matching: find.text('VIJAY')), findsNothing);
+        final visits = tester.getRect(find.descendant(of: pass, matching: find.textContaining('Venue check-ins')));
+        final scrolls = find.descendant(of: pass, matching: find.byType(SingleChildScrollView)).evaluate().isNotEmpty;
+        if (!scrolls) expect(visits.bottom, lessThanOrEqualTo(size.height - 34));
         final countdown = tester.getRect(find.textContaining('Refreshes in'));
-        expect((stamps.top - 58) - (countdown.bottom + 12), greaterThanOrEqualTo(8), reason: 'the hairline never touches the stamps');
+        expect(visits.top - (countdown.bottom + 12), greaterThanOrEqualTo(8), reason: 'Check-ins stay below the countdown');
         if (size.height >= 800) expect(qr.width, 264);
         await _tearDown(tester, store);
       });
@@ -410,16 +425,4 @@ void main() {
     });
   });
 
-  testWidgets('signed out: a blank pass and account benefits', (tester) async {
-    final store = await _launch(tester, FakeApi());
-    await _pumpFor(tester, const Duration(seconds: 1));
-    Routes.switchTab(AppTab.profile);
-    await _pumpFor(tester, const Duration(seconds: 1));
-    expect(find.text('Your name'), findsOneWidget);
-    expect(find.text('Make this pass yours'), findsOneWidget);
-    expect(find.text('Get it stamped at each era.'), findsOneWidget);
-    expect(find.text('Make your calls and earn points.'), findsOneWidget);
-    expect(find.text('Register for your sports.'), findsNothing);
-    await _tearDown(tester, store);
-  });
 }

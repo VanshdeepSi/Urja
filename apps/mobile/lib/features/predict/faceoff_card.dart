@@ -13,7 +13,6 @@ import '../../core/haptics.dart';
 import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../core/type.dart';
-import '../../data/auth_gate.dart';
 import '../../data/models.dart';
 import '../../data/picks.dart';
 import '../../data/store.dart';
@@ -66,18 +65,12 @@ class SeqSwitcher extends StatelessWidget {
       );
 }
 
-/// The signed-out-aware pick tap shared by the card and the call bar. Returns once the pick is placed (or abandoned).
-Future<void> tapPick(BuildContext context, Fixture f, Side side) async {
+/// The pick tap shared by the card and the pick panel.
+void tapPick(BuildContext context, Fixture f, Side side) {
   final store = AppScope.of(context);
   final s = store.picks.stateOf(f.id);
-  if (s.locked || s.side == side) return;
-  if (store.signedIn) {
-    store.picks.pick(f.id, side);
-    return;
-  }
-  store.picks.setPending(f.id, side);
-  final ran = await AuthGate.require(context, reason: 'Log in to lock in ${f.team(side)}', action: () async => store.picks.pick(f.id, side));
-  if (!ran) store.picks.clearPending(f.id);
+  if (!store.signedIn || s.locked || s.side == side) return;
+  store.picks.pick(f.id, side);
 }
 
 class FaceOffCard extends StatefulWidget {
@@ -242,7 +235,7 @@ class _FaceOffCardState extends State<FaceOffCard> {
 
 // ------------------------------------------------------------------------------------------------------------- meta
 class _Meta extends StatelessWidget {
-  _Meta({required this.fixture, required this.sportName, required this.locked, required this.onZero, required this.compact});
+  const _Meta({required this.fixture, required this.sportName, required this.locked, required this.onZero, required this.compact});
   final Fixture fixture;
   final String? sportName;
   final bool locked, compact;

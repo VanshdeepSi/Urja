@@ -5,7 +5,7 @@ import '../core/motion.dart';
 import '../core/type.dart';
 
 class Odometer extends StatelessWidget {
-  const Odometer(this.value, {super.key, TextStyle? style, this.prefix = '', this.suffix = '', this.minDigits = 1, this.semanticsLabel}) : _style = style;
+  const Odometer(this.value, {super.key, this._style, this.prefix = '', this.suffix = '', this.minDigits = 1, this.semanticsLabel});
   final int value;
   final TextStyle? _style;
   TextStyle get style => _style ?? T.scoreM;

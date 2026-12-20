@@ -1,5 +1,5 @@
 // Home (package M1) tests: On Air moves Live → Next → Empty, the Your-call strip hides when nothing is open, a
-// one-tap pick saves and Undo deletes it, a signed-out tap opens the gate with its reason, and Home marks itself ready.
+// one-tap pick saves and Undo deletes it, and Home marks itself ready.
 // Also: the On Air pager keeps its peek after a swipe, Up next never repeats the Your-call fixture nor lists started
 // fixtures, the strip holds a fixture that just closed before moving on, long team names fit.
 import 'package:flutter_test/flutter_test.dart';
@@ -23,7 +23,7 @@ Future<void> pumpFor(WidgetTester tester, Duration total, {Duration step = const
   }
 }
 
-Future<AppStore> launch(WidgetTester tester, FakeApi api, {String? signInAs, IntroMode intro = IntroMode.none, bool settle = true}) async {
+Future<AppStore> launch(WidgetTester tester, FakeApi api, {IntroMode intro = IntroMode.none, bool settle = true}) async {
   await tester.binding.setSurfaceSize(const Size(390, 844));
   tester.view.padding = const FakeViewPadding(top: 47 * 3, bottom: 34 * 3);
   tester.view.devicePixelRatio = 3;
@@ -32,7 +32,7 @@ Future<AppStore> launch(WidgetTester tester, FakeApi api, {String? signInAs, Int
   late AppStore store;
   await tester.runAsync(() async {
     store = await AppStore.create(api: api);
-    if (signInAs != null) await store.signInDev(signInAs);
+    await store.signInDev('dev@thapar.edu');
   });
   await tester.pumpWidget(UrjaApp(store: store, qa: QaParams(intro: intro)));
   if (settle) await pumpFor(tester, const Duration(seconds: 2));
@@ -119,7 +119,7 @@ void main() {
 
   testWidgets('one tap saves the pick; Undo reverts the last change; Clear pick deletes', (tester) async {
     final api = FakeApi(fixtures: [fx('live-1', status: FxStatus.live, at: const Duration(minutes: -30), home: 'Raiders', away: 'Bulls'), fx('open-1')]);
-    final store = await launch(tester, api, signInAs: 'dev@thapar.edu');
+    final store = await launch(tester, api);
     expect(yourCall, findsOneWidget);
     await tester.tap(find.text('Falcons').first);
     await pumpFor(tester, const Duration(seconds: 1));
@@ -150,17 +150,6 @@ void main() {
     expect(api.calls.last, 'delete:open-1');
     expect(yourCall, findsOneWidget);
     expect(store.picks.stateOf('open-1').desired, isNull);
-    await tearDownApp(tester, store);
-  });
-
-  testWidgets('signed out: a team tap shows pending and opens the gate with its reason', (tester) async {
-    final api = FakeApi(fixtures: [fx('live-1', status: FxStatus.live, at: const Duration(minutes: -30), home: 'Raiders', away: 'Bulls'), fx('open-1')]);
-    final store = await launch(tester, api);
-    await tester.tap(find.text('Falcons').first);
-    await pumpFor(tester, const Duration(milliseconds: 800));
-    expect(find.text('Log in to lock in Falcons'), findsOneWidget);
-    expect(store.picks.stateOf('open-1').pendingSide, Side.home);
-    expect(api.calls.where((c) => c.startsWith('put:')), isEmpty);
     await tearDownApp(tester, store);
   });
 
@@ -225,7 +214,7 @@ void main() {
       fx('open-1', at: const Duration(seconds: 5)),
       fx('open-2', at: const Duration(hours: 3), home: 'Strikers', away: 'Royals'),
     ]);
-    final store = await launch(tester, api, signInAs: 'dev@thapar.edu');
+    final store = await launch(tester, api);
     expect(find.bySemanticsLabel(RegExp(r'^Your call: Falcons vs Titans\b')), findsOneWidget);
     final left = store.fixture('open-1')!.startsAt.difference(DateTime.now()) + const Duration(milliseconds: 300);
     if (left > Duration.zero) await tester.runAsync(() => Future<void>.delayed(left));

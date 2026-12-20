@@ -13,7 +13,6 @@ import '../../core/tokens.dart';
 import '../../core/type.dart';
 import '../../data/models.dart';
 import '../../data/store.dart';
-import '../../ui/buttons.dart';
 import '../../ui/era_bars.dart';
 import '../../ui/pressable.dart';
 import '../../ui/tab_scroll.dart';
@@ -208,7 +207,7 @@ class _TopBar extends StatelessWidget {
         height: L.topBar,
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           // the lockup gives way before the account control on a narrow screen at large text
-          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: UrjaWordmark(size: 22))),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: UrjaWordmark(height: 50))),
           const SizedBox(width: 12),
           const _Account(),
         ]),
@@ -217,7 +216,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// The avatar opens Profile. The signed-out action opens the login sheet.
+/// The avatar opens Profile.
 class _Account extends StatelessWidget {
   const _Account();
   @override
@@ -227,16 +226,14 @@ class _Account extends StatelessWidget {
       valueListenable: store.session,
       builder: (context, s, _) {
         final user = s.user;
-        final Widget child = !s.signedIn
-            ? UButton.text('Log in', key: const ValueKey('signin'), onPressed: Routes.openSignIn)
-            : Pressable(
-                key: const ValueKey('avatar'),
-                onTap: () => Routes.switchTab(AppTab.profile),
-                semanticLabel: user == null ? 'Your profile' : 'Your profile, ${user.name}',
-                excludeSemantics: true,
-                haptic: PressHaptic.selection,
-                child: Center(child: _Avatar(name: user?.name ?? '')),
-              );
+        final child = Pressable(
+          key: const ValueKey('avatar'),
+          onTap: () => Routes.switchTab(AppTab.profile),
+          semanticLabel: user == null ? 'Your profile' : 'Your profile, ${user.name}',
+          excludeSemantics: true,
+          haptic: PressHaptic.selection,
+          child: Center(child: _Avatar(name: user?.name ?? '')),
+        );
         return AnimatedSwitcher(
           duration: Dur.base,
           switchInCurve: Ease.emphasized,

@@ -3,7 +3,7 @@ export interface SessionUser { id: string; email: string; name: string; role: Ro
 
 export interface Bindings {
   DB: D1Database
-  ENVIRONMENT: 'development' | 'staging' | 'production'
+  ENVIRONMENT: 'development' | 'staging' | 'production' | 'preview'
   ALLOWED_ORIGINS: string        // comma-separated
   GOOGLE_CLIENT_IDS: string      // comma-separated: web, Android and iOS OAuth client ids
   SESSION_SECRET: string         // secret (wrangler secret put SESSION_SECRET)

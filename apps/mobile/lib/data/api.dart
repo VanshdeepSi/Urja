@@ -8,6 +8,7 @@ import 'models.dart';
 
 /// Production by default; local development passes --dart-define=URJA_API=http://127.0.0.1:8787
 const apiBase = String.fromEnvironment('URJA_API', defaultValue: 'https://api.urja.athrv.dev');
+const webPreview = bool.fromEnvironment('URJA_WEB_PREVIEW');
 
 /// The server answered with an error status. [code] is the API's `error` string ('locked', 'not_found', …).
 class ApiException implements Exception {
@@ -51,11 +52,14 @@ abstract class Api {
   Future<FixtureEvents> events(String fixtureId, {int? after, int limit = 100});
   /// Ranked by points earned; [college] narrows it to one college's fans (ranks within it).
   Future<Leaderboard> leaderboard({int limit = 50, String? college});
+  /// Colleges ranked by the total points their fans earned.
+  Future<Leaderboard> collegeLeaderboard();
   /// The merch shop (with the balance when signed in).
   Future<Shop> shop();
   Future<void> sendMessage({required String name, required String email, required String topic, required String body});
 
   Future<Session> signInWithGoogle(String idToken);
+  Future<Session> signInPreview();
   /// Development only (URJA_DEV_LOGIN): POST /v1/auth/dev.
   Future<Session> signInDev(String email, {String? name});
 
@@ -174,6 +178,10 @@ class HttpApi extends Api {
       await _json('GET', '/v1/leaderboard?limit=$limit${college == null ? '' : '&college=${Uri.encodeQueryComponent(college)}'}'));
 
   @override
+  Future<Leaderboard> collegeLeaderboard() async =>
+      Leaderboard.fromColleges(await _json('GET', '/v1/leaderboard/colleges?limit=100'));
+
+  @override
   Future<Shop> shop() async => Shop.fromJson(await _json('GET', '/v1/shop'));
 
   @override
@@ -183,6 +191,9 @@ class HttpApi extends Api {
   /// Google sign-in hands us an ID token; the API verifies it and returns our session.
   @override
   Future<Session> signInWithGoogle(String idToken) async => Session.fromJson(await _json('POST', '/v1/auth/google', body: {'idToken': idToken}));
+
+  @override
+  Future<Session> signInPreview() async => Session.fromJson(await _json('POST', '/v1/auth/preview'));
 
   @override
   Future<Session> signInDev(String email, {String? name}) async =>

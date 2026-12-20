@@ -1,5 +1,4 @@
-// URJA 2027. ensureInitialized → AppStore.create() (prefs, token, cache snapshot) → runApp. The TV loader then tunes in
-// with real progress (app/boot.dart) and pushes through the glass onto Home.
+// URJA 2027. Restore preferences and start at the sign-in gate. The TV loader tunes in after authentication.
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +20,7 @@ Future<void> main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final qa = QaParams.read();
   if (qa.slowmo > 1) timeDilation = qa.slowmo;
-  final store = await AppStore.create(api: qa.wrap(HttpApi()));
+  final store = await AppStore.create(api: qa.wrap(HttpApi(base: webPreview ? Uri.base.origin : null)));
   GoogleAuth.init().catchError((_) {});
   runApp(UrjaApp(store: store, qa: qa));
 }

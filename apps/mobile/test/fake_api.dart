@@ -64,10 +64,18 @@ class FakeApi extends Api {
   @override
   Future<Leaderboard> leaderboard({int limit = 50, String? college}) => _go('leaderboard', () => Leaderboard(updatedAt: DateTime.now(), total: 0, entries: const []));
 
+  @override
+  Future<Leaderboard> collegeLeaderboard() => _go('colleges', () => Leaderboard.fromColleges({
+    'updatedAt': DateTime.now().toIso8601String(),
+    'entries': [
+      {'college': 'Thapar', 'rank': 1, 'fans': 3, 'points': 150, 'isMine': true},
+    ],
+  }));
+
   /// The shop the fake serves; redeem / cancel move items between it and the balance.
   Shop shopState = const Shop(balance: 60, stamps: 2, items: [
-    ShopItem(id: 'stickers', name: 'Sticker pack', icon: 'stickers', cost: 30, needsStamps: 0, stockLeft: 10, sample: true),
-    ShopItem(id: 'tee', name: 'URJA 2027 tee', icon: 'tee', cost: 250, needsStamps: 0, stockLeft: 10, sample: true),
+    ShopItem(id: 'stickers', name: 'Sticker pack', icon: 'stickers', cost: 30, needsStamps: 0, stockLeft: 10, sample: false),
+    ShopItem(id: 'tee', name: 'URJA 2027 tee', icon: 'tee', cost: 250, needsStamps: 0, stockLeft: 10, sample: false),
   ]);
 
   @override
@@ -76,6 +84,8 @@ class FakeApi extends Api {
   Future<void> sendMessage({required String name, required String email, required String topic, required String body}) => _go('message', () {});
   @override
   Future<Session> signInWithGoogle(String idToken) => _go('google', () => Session('t', user));
+  @override
+  Future<Session> signInPreview() => _go('preview', () => Session('t', user));
   @override
   Future<Session> signInDev(String email, {String? name}) async {
     calls.add('dev:$email');

@@ -1,85 +1,112 @@
-// SignInSheet (APP_DESIGN.md §6.7), detent .6. The title is the reason ("Log in to lock in Falcons"), one line about
-// what an account keeps, and "Log in with Google" (paper, 56). On web without the dev flag: the app-only note
-// (dev builds show the dev block in its place).
-// DevSignInBlock (URJA_DEV_LOGIN builds only; compiled out otherwise): Seeded fan, New fan, or any email.
-// Pops with true once signed in (AuthGate then runs the pending action).
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/tokens.dart';
 import '../../core/type.dart';
+import '../../data/api.dart';
 import '../../data/auth.dart';
 import '../../data/store.dart';
 import '../../ui/buttons.dart';
 import '../../ui/pressable.dart';
-import '../../ui/sheet_scaffold.dart';
+import '../../ui/urja_mark.dart';
 
-class SignInSheet extends StatefulWidget {
-  const SignInSheet({super.key, this.reason});
-  /// "Log in to lock in Falcons", "Log in to show your pass".
-  final String? reason;
+class SignInPage extends StatefulWidget {
+  const SignInPage({super.key, this.restoreSession});
+  final Future<void> Function()? restoreSession;
+
   @override
-  State<SignInSheet> createState() => _SignInSheetState();
+  State<SignInPage> createState() => _SignInPageState();
 }
 
-class _SignInSheetState extends State<SignInSheet> {
-  bool _busy = false;
+class _SignInPageState extends State<SignInPage> {
+  bool _checking = false, _busy = false;
   String? _error;
 
-  Future<void> _google() async {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.restoreSession != null) _restore();
+  }
+
+  Future<void> _restore() async {
+    setState(() {
+      _checking = true;
+      _error = null;
+    });
+    try {
+      await widget.restoreSession!();
+    } catch (_) {
+      _error = "Couldn't verify your session. Try logging in again.";
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  Future<void> _signIn() async {
     final store = AppScope.of(context);
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final ok = await store.signInGoogle();
-      if (!mounted) return;
-      if (ok) {
-        Navigator.of(context).pop(true);
+      if (webPreview) {
+        await store.signInPreview();
       } else {
-        setState(() => _busy = false);
+        await store.signInGoogle();
       }
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = "Couldn't log in. Check your connection and try again.";
-        });
-      }
+      _error = "Couldn't log in. Check your connection and try again.";
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final google = GoogleAuth.available;
-    return Accent(
-      color: C.paper,
-      child: SheetScaffold(
-        title: widget.reason ?? 'Log in',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Your picks, points and pass are saved to your account.', style: T.body.copyWith(color: C.muted)),
-          const SizedBox(height: 20),
-          if (google)
-            UButton.paper('Log in with Google', onPressed: _busy ? null : _google, busy: _busy)
-          else if (kIsWeb && !devLogin)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: ShapeDecoration(color: C.ink2, shape: R.tileShape),
-              child: Row(children: [
-                Icon(Icons.phone_iphone_rounded, size: 22, color: C.muted),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Log in using the URJA app on Android or iOS.', style: T.bodyS)),
-              ]),
+    final savedSession = AppScope.of(context).hasSavedSession;
+    return Scaffold(
+      backgroundColor: C.ink,
+      body: SafeArea(
+        child: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 448),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Sp.gutter, vertical: 32),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Align(alignment: Alignment.centerLeft, child: UrjaWordmark(height: 68)),
+                    const SizedBox(height: 32),
+                    Semantics(header: true, child: FixedText('Log in to URJA', style: T.displayXL)),
+                    const SizedBox(height: 12),
+                    if (_checking)
+                      Semantics(liveRegion: true, child: Text('Checking your session…', style: T.body.copyWith(color: C.muted)))
+                    else if (savedSession) ...[
+                      Text('Connect to verify your saved session.', style: T.body.copyWith(color: C.muted)),
+                      const SizedBox(height: 20),
+                      UButton.paper('Retry', onPressed: _restore),
+                    ] else ...[
+                      Text(webPreview
+                          ? 'Explore live scores, predictions and your festival pass with sample data.'
+                          : 'Follow live scores, make predictions and access your festival pass.', style: T.body.copyWith(color: C.muted)),
+                      const SizedBox(height: 24),
+                      if (webPreview || google)
+                        UButton.paper(webPreview ? 'Open demo' : 'Log in with Google', onPressed: _busy ? null : _signIn, busy: _busy)
+                      else if (!devLogin)
+                        Text('Log in using the URJA app on Android or iOS.', style: T.bodyS.copyWith(color: C.muted)),
+                      if (_error != null) ...[const SizedBox(height: 12), _ErrorLine(_error!)],
+                      if (devLogin) ...[
+                        if (google) const SizedBox(height: 20),
+                        const _DevSignInBlock(),
+                      ],
+                    ],
+                  ]),
+                ),
+              ),
             ),
-          if (_error != null) ...[const SizedBox(height: 12), _ErrorLine(_error!)],
-          if (devLogin) ...[
-            if (google || _error != null) const SizedBox(height: 24),
-            DevSignInBlock(onSignedIn: () {
-              if (mounted) Navigator.of(context).pop(true);
-            }),
-          ],
-        ]),
+          ),
+        )),
       ),
     );
   }
@@ -97,15 +124,14 @@ class _ErrorLine extends StatelessWidget {
 }
 
 /// Development login (POST /v1/auth/dev). Only in URJA_DEV_LOGIN builds: callers guard with `if (devLogin)`, so the
-/// const flag compiles it out of release builds. Used by SignInSheet and the signed-out Profile.
-class DevSignInBlock extends StatefulWidget {
-  const DevSignInBlock({super.key, this.onSignedIn});
-  final VoidCallback? onSignedIn;
+/// const flag compiles it out of release builds.
+class _DevSignInBlock extends StatefulWidget {
+  const _DevSignInBlock();
   @override
-  State<DevSignInBlock> createState() => _DevSignInBlockState();
+  State<_DevSignInBlock> createState() => _DevSignInBlockState();
 }
 
-class _DevSignInBlockState extends State<DevSignInBlock> {
+class _DevSignInBlockState extends State<_DevSignInBlock> {
   final _email = TextEditingController();
   String? _busy, _error;
 
@@ -126,7 +152,6 @@ class _DevSignInBlockState extends State<DevSignInBlock> {
       await store.signInDev(email, name: name);
       if (!mounted) return;
       setState(() => _busy = null);
-      widget.onSignedIn?.call();
     } catch (_) {
       if (mounted) {
         setState(() {

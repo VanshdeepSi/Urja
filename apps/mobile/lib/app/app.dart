@@ -1,9 +1,8 @@
-// UrjaApp: the MaterialApp (one root navigator, rootNavigatorKey), the theme, bouncing scroll physics everywhere,
+// UrjaApp: the theme, bouncing scroll physics everywhere,
 // text scale clamped to 1.3, reduced motion (platform or Settings), and QA inset emulation (47/34) on dev web builds.
-// The Shell is built through onGenerateInitialRoutes with UrjaPageRoute, so pushes scale it back like any page.
+// The authenticated navigator is created only when the session is verified.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/keys.dart';
@@ -11,48 +10,85 @@ import '../core/motion.dart';
 import '../core/theme.dart';
 import '../core/tokens.dart';
 import '../data/store.dart';
+import '../features/auth/sign_in_page.dart';
 import 'qa.dart';
 import 'routes.dart';
 import 'shell.dart';
 
-class UrjaApp extends StatelessWidget {
+class UrjaApp extends StatefulWidget {
   const UrjaApp({super.key, required this.store, this.qa = QaParams.none});
   final AppStore store;
   final QaParams qa;
 
   @override
+  State<UrjaApp> createState() => _UrjaAppState();
+}
+
+class _UrjaAppState extends State<UrjaApp> {
+  bool _qaSignInAttempted = false;
+
+  Future<void> _restoreSession() async {
+    final email = _qaSignInAttempted ? null : widget.qa.signInAs;
+    _qaSignInAttempted = true;
+    final store = widget.store;
+    if (email != null) {
+      try {
+        await store.signInDev(email, name: email == 'dev@thapar.edu' ? 'Aarav Mehta' : null);
+        return;
+      } catch (_) {}
+    }
+    await store.refreshMe();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final store = widget.store, qa = widget.qa;
     Routes.store = store;
     if (qa.reducedMotion) store.settings.forceReduced = true;
     if (qa.theme != null) store.settings.forceTheme = switch (qa.theme) { 'light' => ThemePref.light, 'dark' => ThemePref.dark, _ => null };
     return AppScope(
       store: store,
-      child: ThemeDriver(settings: store.settings, builder: (context) => MaterialApp(
-        title: 'URJA 2027',
-        debugShowCheckedModeBanner: false,
-        navigatorKey: rootNavigatorKey,
-        navigatorObservers: [_DockRestorer(store)],
-        theme: buildTheme(),
-        color: C.ink,
-        scrollBehavior: const _UrjaScroll(),
-        onGenerateInitialRoutes: (_) => [UrjaPageRoute<void>(builder: (_) => Shell(qa: qa), settings: const RouteSettings(name: '/'))],
-        // no named routes: everything goes through Routes.*
-        onGenerateRoute: (_) => null,
-        onUnknownRoute: (s) => UrjaPageRoute<void>(builder: (_) => const SizedBox.shrink(), settings: s),
-        builder: (context, child) {
-          var mq = MediaQuery.of(context);
-          // QA builds emulate the phone insets so screenshots match the spec's coordinates
-          if (kIsWeb && qa.emulateInsets && const bool.fromEnvironment('URJA_DEV_LOGIN')) {
-            const pad = EdgeInsets.only(top: 47, bottom: 34);
-            mq = mq.copyWith(padding: pad, viewPadding: pad);
-          }
-          mq = mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3));
-          return MediaQuery(
-            data: mq,
-            child: ListenableBuilder(
-              listenable: store.settings,
-              builder: (context, _) => Motion(reduced: store.settings.reducedFor(mq.disableAnimations), child: child!),
-            ),
+      child: ThemeDriver(settings: store.settings, builder: (context) => ValueListenableBuilder<SessionState>(
+        valueListenable: store.session,
+        builder: (context, session, _) {
+          final signedIn = session.signedIn;
+          Widget signInPage() => SignInPage(
+            restoreSession: store.hasSavedSession || (!_qaSignInAttempted && qa.signInAs != null) ? _restoreSession : null,
+          );
+          return MaterialApp(
+            title: 'URJA 2027',
+            debugShowCheckedModeBanner: false,
+            // Changing the navigator key destroys the previous session's route stack.
+            navigatorKey: signedIn ? rootNavigatorKey : null,
+            navigatorObservers: signedIn ? [_DockRestorer(store)] : const [],
+            theme: buildTheme(),
+            color: C.ink,
+            scrollBehavior: const _UrjaScroll(),
+            onGenerateInitialRoutes: (_) => [
+              UrjaPageRoute<void>(
+                builder: (_) => signedIn ? Shell(qa: qa) : signInPage(),
+                settings: const RouteSettings(name: '/'),
+              ),
+            ],
+            // Protected pages are opened through Routes.* rather than named routes.
+            onGenerateRoute: (_) => null,
+            onUnknownRoute: (s) => UrjaPageRoute<void>(builder: (_) => signedIn ? const SizedBox.shrink() : signInPage(), settings: s),
+            builder: (context, child) {
+              var mq = MediaQuery.of(context);
+              // QA builds emulate the phone insets so screenshots match the spec's coordinates.
+              if (kIsWeb && qa.emulateInsets && const bool.fromEnvironment('URJA_DEV_LOGIN')) {
+                const pad = EdgeInsets.only(top: 47, bottom: 34);
+                mq = mq.copyWith(padding: pad, viewPadding: pad);
+              }
+              mq = mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3));
+              return MediaQuery(
+                data: mq,
+                child: ListenableBuilder(
+                  listenable: store.settings,
+                  builder: (context, _) => Motion(reduced: store.settings.reducedFor(mq.disableAnimations), child: child!),
+                ),
+              );
+            },
           );
         },
       )),

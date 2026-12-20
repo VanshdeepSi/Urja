@@ -23,6 +23,23 @@
       },
       "d1_databases": [{ "binding": "DB", "database_name": "urja-prod", "database_id": "cf11f5c7-8b45-4ec0-a697-e2abe63f2a23", "migrations_dir": "migrations" }],
       "observability": { "enabled": true }
+    },
+    "preview": {
+      "name": "urja-app-preview",
+      "routes": [{ "pattern": "app.urja.athrv.dev", "custom_domain": true }],
+      "workers_dev": false,
+      "preview_urls": false,
+      "assets": {
+        "directory": "../mobile/build/web",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/v1/*"]
+      },
+      "vars": {
+        "ENVIRONMENT": "preview",
+        "ALLOWED_ORIGINS": "https://app.urja.athrv.dev",
+        "GOOGLE_CLIENT_IDS": ""
+      },
+      "d1_databases": [{ "binding": "DB", "database_name": "urja-app-preview", "database_id": "34bd71f0-8836-446b-a43e-7e300b0009d4", "migrations_dir": "migrations" }]
     }
   }
 }

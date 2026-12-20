@@ -1,16 +1,13 @@
 // The sport's cover, information, upcoming fixtures and results.
 import 'package:material_ui/material_ui.dart';
-import '../../app/routes.dart';
 import '../../core/tokens.dart';
 import '../../core/type.dart';
 import '../../data/models.dart';
 import '../../data/store.dart';
-import '../../ui/buttons.dart';
 import '../../ui/fixture_row.dart';
 import '../../ui/pressable.dart' show Accent;
 import '../../ui/sheet_scaffold.dart';
 import '../../ui/sport_photo.dart';
-import 'sheet_footer.dart';
 
 String _sportKindLabel(Sport s) => s.isTeam ? 'Team' : s.isBoth ? 'Singles or team' : 'Individual';
 
@@ -24,7 +21,7 @@ class SportSheet extends StatelessWidget {
     return Accent(
       color: C.clay,
       child: ListenableBuilder(
-        listenable: Listenable.merge([store.sports, store.fixtures, store.session]),
+        listenable: Listenable.merge([store.sports, store.fixtures]),
         builder: (context, _) {
           final s = store.sport(sportId);
           final name = s?.name ?? 'Sport';
@@ -32,10 +29,8 @@ class SportSheet extends StatelessWidget {
           final all = [for (final f in store.fixtures.value) if (f.sportId == sportId) store.fixture(f.id)!];
           final coming = [for (final f in all) if (f.isLive || f.isScheduled) f];
           final done = [for (final f in all.reversed) if (f.isFinal || f.isCancelled) f];
-          final action = store.signedIn ? null : UButton.primary('Log in', onPressed: Routes.openSignIn);
           return SheetScaffold.slivers(
-            footer: action == null ? null : FadingFooter(child: action),
-            padding: action == null ? const EdgeInsets.fromLTRB(0, 4, 0, 24) : footerSliverPadding,
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(

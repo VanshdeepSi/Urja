@@ -272,11 +272,12 @@ class PointsHistory {
 }
 
 class LeaderEntry {
-  const LeaderEntry({required this.rank, required this.displayName, this.college, required this.points, required this.isMe});
+  const LeaderEntry({required this.rank, required this.displayName, this.college, this.fans, required this.points, required this.isMe});
   final int rank, points;
   final String displayName;
   final String? college;
   final bool isMe;
+  final int? fans;
   factory LeaderEntry.fromJson(Map<String, dynamic> j) =>
       LeaderEntry(rank: j['rank'], displayName: j['displayName'], college: j['college'], points: j['points'], isMe: j['isMe'] == true);
 }
@@ -288,6 +289,19 @@ class Leaderboard {
   final List<LeaderEntry> entries;
   /// Null when signed out (me == null) or when I have no points yet.
   final int? myRank, myPoints;
+  factory Leaderboard.fromColleges(Map<String, dynamic> j) {
+    final rows = j['entries'] as List;
+    return Leaderboard(
+      updatedAt: _t(j['updatedAt']),
+      total: rows.length,
+      entries: [
+        for (final row in rows)
+          LeaderEntry(rank: row['rank'], displayName: row['college'], fans: row['fans'],
+              points: row['points'], isMe: row['isMine'] == true),
+      ],
+    );
+  }
+
   factory Leaderboard.fromJson(Map<String, dynamic> j) {
     final me = j['me'] as Map?;
     return Leaderboard(

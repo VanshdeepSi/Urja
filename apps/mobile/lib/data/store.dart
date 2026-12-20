@@ -19,10 +19,11 @@ import 'models.dart';
 import 'picks.dart';
 
 class SessionState {
-  const SessionState({this.user, this.token});
+  const SessionState({this.user, this.token, this.verified = true});
   final User? user;
   final String? token;
-  bool get signedIn => token != null;
+  final bool verified;
+  bool get signedIn => token != null && verified;
   static const signedOut = SessionState();
 }
 
@@ -166,6 +167,7 @@ class AppStore {
       });
 
   bool get signedIn => session.value.signedIn;
+  bool get hasSavedSession => session.value.token != null && !signedIn;
   bool isFollowed(String id) => followed.value.contains(id);
 
   /// Current fixtures (merged) that are live, by start time.
@@ -187,7 +189,7 @@ class AppStore {
     final token = cache.getString(PrefKeys.token);
     api.token = token;
     followed.value = {...?cache.getList(PrefKeys.followed)};
-    final sp = cache.read(PrefKeys.sports), fx = cache.read(PrefKeys.fixtures), m = cache.read(PrefKeys.me);
+    final sp = cache.read(PrefKeys.sports), fx = cache.read(PrefKeys.fixtures);
     try {
       if (sp?.data is List) _setSports([for (final j in sp!.data as List) Sport.fromJson(j)]);
       if (fx?.data is List) _setFixtures([for (final j in fx!.data as List) Fixture.fromJson(j)]);
@@ -197,13 +199,7 @@ class AppStore {
       publicLoad.value = Load.ready;
     }
     if (token != null) {
-      Me? cached;
-      try {
-        if (m?.data is Map) cached = Me.fromJson((m!.data as Map).cast<String, dynamic>());
-      } catch (_) {}
-      session.value = SessionState(token: token, user: cached?.user);
-      if (cached != null) _setMe(cached, fresh: false);
-      meLoad.value = cached == null ? Load.loading : Load.ready;
+      session.value = SessionState(token: token, verified: false);
     }
   }
 
@@ -377,15 +373,16 @@ class AppStore {
 
   /// GET /v1/me (+ /v1/me/points). Never throws; a 401 signs out (the session expired).
   Future<void> refreshMe() async {
-    if (!signedIn) return;
-    final gen = ++_meGen, mark = _mutations, token = session.value.token;
+    final token = session.value.token;
+    if (token == null) return;
+    final gen = ++_meGen, mark = _mutations;
     if (me.value == null) meLoad.value = Load.loading;
-    bool current() => gen == _meGen && signedIn && session.value.token == token;
+    bool current() => gen == _meGen && session.value.token == token;
     try {
-      final r = await Future.wait([api.me(), api.points().then<PointsHistory?>((p) => p).catchError((_) => null)]);
+      final r = await Future.wait([api.me(), api.points().then<PointsHistory?>((p) => p).catchError((_) => null)], eagerError: true);
       if (!current()) return;
       final m = _overlayLocal(r[0] as Me, mark);
-      _setMe(m, fresh: true, mark: mark);
+      _setMe(m, mark: mark);
       if (r[1] != null) _setPoints(r[1] as PointsHistory);
       cache.write(PrefKeys.me, m.toJson());
       meLoad.value = Load.ready;
@@ -421,9 +418,9 @@ class AppStore {
     if (at == null || DateTime.now().difference(at) > maxAge) await refreshMe();
   }
 
-  void _setMe(Me m, {required bool fresh, int? mark}) {
+  void _setMe(Me m, {int? mark}) {
     me.value = m;
-    if (fresh) meFetchedAt = DateTime.now();
+    meFetchedAt = DateTime.now();
     session.value = SessionState(token: session.value.token, user: m.user);
     picks.syncFromServer(m.predictions, requestedAt: mark);
     _claimBadges(m.user.id);
@@ -487,10 +484,21 @@ class AppStore {
   }
 
   // ---- session ----
-  Future<void> signInDev(String email, {String? name}) async => _onSession(await api.signInDev(email.trim().toLowerCase(), name: name));
+  Future<void>? _signingOut;
+
+  Future<void> signInDev(String email, {String? name}) async {
+    if (_signingOut != null) await _signingOut;
+    await _onSession(await api.signInDev(email.trim().toLowerCase(), name: name));
+  }
+
+  Future<void> signInPreview() async {
+    if (_signingOut != null) await _signingOut;
+    await _onSession(await api.signInPreview());
+  }
 
   /// Google (Android/iOS). Returns false when the user cancelled.
   Future<bool> signInGoogle() async {
+    if (_signingOut != null) await _signingOut;
     final s = await GoogleAuth.signIn(api);
     if (s == null) return false;
     await _onSession(s);
@@ -500,23 +508,20 @@ class AppStore {
   Future<void> _onSession(Session s) async {
     api.token = s.token;
     await cache.setString(PrefKeys.token, s.token);
-    session.value = SessionState(token: s.token, user: s.user);
     meLoad.value = Load.loading;
+    session.value = SessionState(token: s.token, user: s.user);
     await refreshMe();
   }
 
-  Future<void> signOut() async {
+  Future<void> signOut() => _signingOut ??= _clearSession().whenComplete(() => _signingOut = null);
+
+  Future<void> _clearSession() async {
     api.token = null;
     _meGen++; // any /v1/me still in flight belongs to the old session
     _pickTouched.clear();
     meFetchedAt = null;
+    poller.stop();
     session.value = SessionState.signedOut;
-    await cache.remove(PrefKeys.token);
-    await cache.remove(PrefKeys.me);
-    // "seen" badge state belongs to this account: the next one starts from its own baseline
-    await cache.remove(PrefKeys.seenStamps);
-    await cache.remove(PrefKeys.lastSeenLedgerId);
-    await cache.remove(PrefKeys.badgeOwner);
     me.value = null;
     points.value = null;
     unseenPoints.value = 0;
@@ -524,6 +529,17 @@ class AppStore {
     unseenStamps.value = const [];
     meLoad.value = Load.ready;
     picks.reset();
+    dock.select(AppTab.home, haptic: false);
+    dock.reveal.value = 0;
+    homeReady.value = false;
+    // "seen" badge state belongs to this account: the next one starts from its own baseline
+    await Future.wait([
+      cache.remove(PrefKeys.token),
+      cache.remove(PrefKeys.me),
+      cache.remove(PrefKeys.seenStamps),
+      cache.remove(PrefKeys.lastSeenLedgerId),
+      cache.remove(PrefKeys.badgeOwner),
+    ]);
     try {
       await GoogleAuth.signOut();
     } catch (_) {}

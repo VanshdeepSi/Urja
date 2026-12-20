@@ -1,4 +1,4 @@
-// Integration layout sweep: the whole app, every tab (top and scrolled to the end), signed out and signed in, on small
+// Integration layout sweep: the login page and every tab (top and scrolled to the end) on small
 // phones and at the largest text scale we allow (1.3). Any layout error anywhere fails the test.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,7 +44,7 @@ void main() {
   const cases = [(Size(320, 568), 1.3), (Size(360, 640), 1.3), (Size(390, 844), 1.3), (Size(390, 844), 1.0)];
   for (final signedIn in [false, true]) {
     for (final (size, scale) in cases) {
-      testWidgets('every tab lays out at ${size.width.toInt()}×${size.height.toInt()}, text ×$scale, ${signedIn ? 'signed in' : 'signed out'}',
+      testWidgets('${signedIn ? 'Every tab' : 'Login'} lays out at ${size.width.toInt()}×${size.height.toInt()}, text ×$scale',
           (tester) async {
         final errors = <FlutterErrorDetails>[];
         final prior = FlutterError.onError;
@@ -63,11 +63,12 @@ void main() {
         await tester.pumpWidget(UrjaApp(store: store, qa: const QaParams(intro: IntroMode.none)));
         await _pumpFor(tester, const Duration(seconds: 2));
         if (signedIn) {
-          // not awaited: the fake API's delays only complete while the test pumps
-          store.signInDev('dev@thapar.edu');
+          await tester.runAsync(() => store.signInDev('dev@thapar.edu'));
           await _pumpFor(tester, const Duration(seconds: 1));
+        } else {
+          expect(find.text('Log in to URJA'), findsOneWidget);
         }
-        for (final tab in AppTab.values) {
+        for (final tab in signedIn ? AppTab.values : const <AppTab>[]) {
           store.dock.select(tab, haptic: false);
           await _pumpFor(tester, const Duration(milliseconds: 800));
           // scroll the active tab to its end, then back

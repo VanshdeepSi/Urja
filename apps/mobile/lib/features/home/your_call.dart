@@ -5,7 +5,6 @@
 //   chips are concentric with the card (radius 20 − 12).
 //   Tap a team: it saves at once. The half floods indigo from the halfway line (a clip on `dockLead`), its name turns
 //   ink and the other muted. The status shows "Falcons to win · Saved" with Undo (5 s), then "Clear pick".
-//   Signed out: the team shows pending (indigo 30%) and the gate opens ("Log in to lock in Falcons").
 //   Hidden when nothing is open. The fixture featured as "Next on URJA" is skipped (it has its own call button).
 //   Kick-off: the fixture on show never swaps silently. It holds for 2 s as "Picks closed at kick-off" with the halves
 //   disabled, then crossfades (220 ms) to the next one, and taps within 300 ms of any swap are ignored.
@@ -15,7 +14,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../core/type.dart';
-import '../../data/auth_gate.dart';
 import '../../data/models.dart';
 import '../../data/picks.dart';
 import '../../data/store.dart';
@@ -215,20 +213,12 @@ class _CallStripState extends State<_CallStrip> {
     if (s.locked) _scheduleRetire();
   }
 
-  Future<void> _tapTeam(Fixture f, Side side) async {
+  void _tapTeam(Fixture f, Side side) {
     widget.onEngage();
     final picks = store.picks;
     final s = picks.stateOf(f.id);
-    if (s.locked) return;
-    if (store.signedIn) {
-      // re-tapping the chosen team keeps it (Clear pick removes it); a new team switches the pick
-      if (s.desired?.side != side) picks.pick(f.id, side);
-      return;
-    }
-    picks.setPending(f.id, side);
-    final team = f.team(side) ?? 'your team';
-    final ran = await AuthGate.require(context, reason: 'Log in to lock in $team', action: () async => picks.pick(f.id, side));
-    if (!ran) picks.clearPending(f.id);
+    if (!store.signedIn || s.locked || s.desired?.side == side) return;
+    picks.pick(f.id, side);
   }
 
   void _onZero() {

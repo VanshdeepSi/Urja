@@ -11,7 +11,6 @@ import '../../data/store.dart';
 import '../../ui/buttons.dart';
 import '../../ui/pressable.dart';
 import '../../ui/sheet_scaffold.dart';
-import '../../ui/toast.dart';
 
 /// The app version (pubspec `version`).
 const appVersion = '1.0.0';
@@ -30,9 +29,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
   Future<void> _signOut() async {
     setState(() => _busy = true);
     await store.signOut();
-    if (!mounted) return;
-    Navigator.of(context).pop();
-    Toast.show('Signed out', icon: Icons.logout_rounded);
   }
 
   @override
@@ -88,7 +84,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
               _ToggleRow(
                 icon: Icons.vibration_rounded,
                 label: 'Haptics',
-                sub: 'Taps you can feel on picks, stamps and tabs',
+                sub: 'Taps you can feel on picks and tabs',
                 value: s.haptics,
                 onChanged: (v) {
                   s.setHaptics(v);
