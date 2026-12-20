@@ -22,14 +22,14 @@ const ROUTE_META: Record<string, { title: string; accent: string; home?: boolean
   '/schedule': { title: 'SPORTS', accent: '#E58A55' },
   '/map': { title: 'CAMPUS MAP', accent: '#D9733B' },
   '/gallery': { title: 'GALLERY', accent: '#D9536A' },
-  '/faq': { title: 'FAQS', accent: '#E3AC4F' },
-  '/contact': { title: 'CONTACT', accent: '#D9733B' },
+  '/contact': { title: 'CONTACT & FAQS', accent: '#D9733B' },
   '/login': { title: 'LOG IN', accent: '#E3AC4F' },
   '/privacy': { title: 'PRIVACY', accent: '#F3EADB' },
   '/live': { title: 'LIVE HUB', accent: '#5B9BF2' },
   '/campus': { title: 'TIET GROUNDS', accent: '#D9733B', home: true },
   '/predictions': { title: 'PREDICTIONS', accent: '#E3AC4F', home: true },
-  '/goodies': { title: 'FEST PASS', accent: '#7C7FE6', home: true },
+  '/goodies': { title: 'GOODIES', accent: '#7C7FE6' },
+  '/admin': { title: 'ADMIN', accent: '#5B9BF2' },
 }
 
 function metaForHref(href: string) {

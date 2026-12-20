@@ -17,11 +17,10 @@ import { PALETTES } from '../core/palette'
 import { DomSpring } from '../sections/Odometer'
 import { UrjaLogo } from './UrjaLogo'
 import { SpotlightFinder, ScorebugDock } from './SpotlightFinder'
-import { ThemeSwitch } from './ThemeSwitch'
-import { LIVE_HUB, LOGIN, SPORTS_PAGE } from '../site/data'
+import { NAV as siteNav, LOGIN } from '../site/data'
 import { useSession } from '../site/auth'
 
-/** Fallback inline emblem (still used on stamp card canvas/SVG marks). */
+/** Fallback inline emblem. */
 export function Mark({ className = '', title }: { className?: string; title?: string }) {
   return (
     <svg className={'mark ' + className} viewBox="0 0 32 32" fill="currentColor" aria-hidden={title ? undefined : true}
@@ -85,7 +84,6 @@ const PATH_TARGET: Record<string, string> = {
   '/predictions': 'predict',
   '/checkin': 'predict',
   '/check-in': 'predict',
-  '/goodies': 'pass',
   '/campus': 'campus',
 }
 
@@ -94,18 +92,13 @@ const NAV = [
   { id: 'match-desk', label: 'Match desk', n: '02' },
   { id: 'campus', label: 'Grounds', n: '03' },
   { id: 'predict', label: 'Predict', n: '04' },
-  { id: 'pass', label: 'Fest pass', n: '05' },
+  { id: 'pass', label: 'Goodies', n: '05' },
   { id: 'record', label: 'Record', n: '06' },
 ] as const
 
 const PAGE_TABS: readonly { href: string; label: string; hash?: string; current?: boolean }[] = [
   { href: '#top', label: 'Home', hash: 'top', current: true },
-  LIVE_HUB,
-  SPORTS_PAGE,
-  { href: '/map', label: 'Campus Map' },
-  { href: '/gallery', label: 'Gallery' },
-  { href: '/faq', label: 'FAQs' },
-  { href: '/contact', label: 'Contact' },
+  ...siteNav.slice(1),
 ]
 
 export function Header() {
@@ -391,7 +384,6 @@ export function Header() {
             <span className="hdr__ind" ref={ind} aria-hidden="true" hidden />
           </nav>
           <div className="hdr__actions">
-            <ThemeSwitch />
             <button
               type="button"
               className="hdr__spot"
@@ -443,12 +435,7 @@ export function Header() {
           <nav aria-label="Pages">
             <ol className="menu__list">
               {[
-                LIVE_HUB,
-                SPORTS_PAGE,
-                { href: '/map', label: 'Campus Map' },
-                { href: '/gallery', label: 'Gallery' },
-                { href: '/faq', label: 'FAQs' },
-                { href: '/contact', label: 'Contact' },
+                ...siteNav.slice(1),
                 { ...LOGIN, label: accountLabel },
               ].map((t, i) => (
                 <li key={t.label} ref={el => { items.current[i + 2] = el }}>
@@ -460,15 +447,15 @@ export function Header() {
             </ol>
           </nav>
           <nav className="menu__subnav" aria-labelledby="menu-onpage">
-            <p className="menu__k menu__k--sub" id="menu-onpage" ref={el => { items.current[8] = el }}>On This Page</p>
+            <p className="menu__k menu__k--sub" id="menu-onpage" ref={el => { items.current[siteNav.length + 2] = el }}>On This Page</p>
             <ol className="menu__list menu__list--sub">
               {[
                 { href: '#match-desk', label: 'Live Match Desk', hash: 'match-desk' },
                 { href: '#campus', label: 'TIET Grounds', hash: 'campus' },
-                { href: '#predict', label: 'Predictions & Check-In', hash: 'predict' },
-                { href: '#pass', label: 'Fest Pass & Goodies', hash: 'pass' },
+                { href: '#predict', label: 'Predictions', hash: 'predict' },
+                { href: '#pass', label: 'Goodies', hash: 'pass' },
               ].map((t, i) => (
-                <li key={t.label} ref={el => { items.current[i + 9] = el }}>
+                <li key={t.label} ref={el => { items.current[i + siteNav.length + 3] = el }}>
                   <a href={t.href} onClick={go(t.hash)}>
                     <span className="menu__n" aria-hidden="true">→</span>{t.label}
                   </a>
@@ -476,8 +463,8 @@ export function Header() {
               ))}
             </ol>
           </nav>
-          <p className="menu__note" ref={el => { items.current[13] = el }}>
-            URJA 2027 · Thapar Institute, Patiala<br />Fixtures, picks and the pass are sample data · demo
+          <p className="menu__note" ref={el => { items.current[siteNav.length + 7] = el }}>
+            URJA 2027 · Thapar Institute, Patiala<br />Follow matches and make picks before kick-off.
           </p>
         </dialog>
       </header>

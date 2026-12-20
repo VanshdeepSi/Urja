@@ -154,3 +154,5 @@
 
 /* emails are never upper-cased */
 .ct-card__v--mail, .ct-card__v--mail .ct-card__line { text-transform: none }
+.ct-links { display: flex; flex-wrap: wrap; gap: 12px }
+.ct-msg { scroll-margin-top: calc(var(--header) + 16px) }

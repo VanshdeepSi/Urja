@@ -4,3 +4,7 @@
 /team/ /contact 301
 /events /sports 301
 /events/ /sports 301
+/faq /contact#faq 301
+/faq/ /contact#faq 301
+/leaderboard /live#leaderboard 301
+/leaderboard/ /live#leaderboard 301

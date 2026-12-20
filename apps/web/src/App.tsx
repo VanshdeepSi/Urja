@@ -1,6 +1,7 @@
 // The page skeleton (DESIGN.md §6.7). Every module mount sits in a Guard (logs "[module <name> crashed]", renders
 // null). The slot elements are measured by layout.ts; the scrim is styled by stage.css from F's CSS variables.
 import { useEffect, useLayoutEffect, useState } from 'react'
+import { HomeFixtures, useFixtures } from './site/fixtures'
 import { store } from './core/store'
 import { on } from './core/events'
 import { measureSlots } from './core/layout'
@@ -9,17 +10,24 @@ import { Guard } from './ui/Guard'
 import { DebugHud } from './ui/DebugHud'
 import { Header } from './chrome'
 import { StageHit, CoverCopy, ChapterCopy, Rail, LiveRegion } from './journey'
-import { MatchDesk, CampusArena, Predictions, FestPass, Record, Footer, Relive } from './sections'
+import { MatchDesk, CampusArena, Predictions, Goodies, Record, Footer, Relive } from './sections'
 import { Stage3D, toFallback } from './gl/Stage3D'
 import { Fallback } from './gl/Fallback'
 
+// Only the desk, score dock and prediction form need the ten-second fixture updates.
+function MatchFeed({ children }: { children: React.ReactNode }) {
+  const matches = useFixtures()
+  return <HomeFixtures.Provider value={matches}>{children}</HomeFixtures.Provider>
+}
+
 export function App() {
+  const [pickId, setPickId] = useState('')
   const [webgl, setWebgl] = useState(store.flags.webgl)
   useEffect(() => on('webgl', () => setWebgl(store.flags.webgl)), [])
   useLayoutEffect(() => { measureSlots() }, [])
   useEffect(() => { void assets.ready.then(() => measureSlots()) }, []) // insurance against late layout (fonts, CSS)
 
-  return (<>
+  return (<MatchFeed>
     <Guard name="Header"><Header /></Guard>
     <main id="main">
       <section id="journey" className="stage" aria-label="The Evolution of Indian Sports, in four eras">
@@ -35,10 +43,10 @@ export function App() {
           <Guard name="LiveRegion"><LiveRegion /></Guard>
         </div>
       </section>
-      <Guard name="MatchDesk"><MatchDesk /></Guard>
+      <Guard name="MatchDesk"><MatchDesk onPredict={setPickId} /></Guard>
       <Guard name="CampusArena"><CampusArena /></Guard>
-      <Guard name="Predictions"><Predictions /></Guard>
-      <Guard name="FestPass"><FestPass /></Guard>
+      <Guard name="Predictions"><Predictions selected={pickId} onSelect={setPickId} /></Guard>
+      <Guard name="Goodies"><Goodies /></Guard>
       <Guard name="Record"><Record /></Guard>
       <Guard name="Relive"><Relive /></Guard>
     </main>
@@ -48,5 +56,5 @@ export function App() {
       : <Guard name="Fallback"><Fallback /></Guard>}
     <div className="film-grain" aria-hidden="true" />
     {store.flags.debug && <Guard name="DebugHud"><DebugHud /></Guard>}
-  </>)
+  </MatchFeed>)
 }

@@ -2,10 +2,16 @@
 
 Website for URJA, the annual sports festival of Thapar Institute of Engineering & Technology, Patiala.
 
-- `/` is the home page: an animated URJA loader, then a 3D journey through four eras of Indian sport (React Three Fiber),
-  then the match desk, predictions, the fest stamp card and the record.
-- `/live`, `/sports`, `/gallery`, `/faq`, `/contact` and `/login` are lightweight inner pages with no 3D.
-- Live Hub uses the public fixture feed and refreshes scores every 10 seconds. Set a fixture’s `streamUrl` through the existing organiser API to publish a stream. It embeds YouTube links and HTTPS HLS, MP4, and WebM streams. Other HTTPS links open on the provider’s site.
+## Festival features
+
+- The homepage Match Desk and `/live` refresh scores every 10 seconds. A scorecard link opens the fixture and its recent scoring events.
+- At `/predictions`, signed-in fans can save, change or clear a pick until kick-off. A correct winner earns 10 points. A correct margin with that winner earns another 15.
+- Live Hub includes the fan and college points leaderboard at `/live#leaderboard`. It refreshes every 30 seconds.
+- `/contact` includes contact information, the message form and searchable FAQs at `/contact#faq`. The previous `/leaderboard` and `/faq` URLs redirect to the corresponding sections.
+- `/goodies` shows merchandise, availability and each fan’s balance. Fans can reserve an item, cancel before collection and show a rotating QR pass to volunteers. Sample merchandise is preview-only in production. The API still enforces venue check-ins for items that require them.
+- Organisers and admins can open `/admin` from their account. Under **New fixture**, add college teams or choose existing ones. Set times in IST.
+- In the dashboard, select a fixture and save its YouTube watch, share or live URL under **Broadcast**. Enable embedding on YouTube. HTTPS HLS, MP4 and WebM also play inline. Other HTTPS links open externally.
+- Set a match to **Live** to use the scoring buttons. Each click publishes immediately. **Final** settles predictions. Correcting a final score recalculates points.
 
 ## Develop
 
@@ -17,5 +23,8 @@ npm run build      # typecheck + production build into dist/
 npm run deploy     # build + deploy to Cloudflare (urja.athrv.dev)
 ```
 
-URJA 2027 dates, fees, fixtures and team are to be announced. The interactive features use sample data, and nothing is
-submitted to a server. Photo credits and licences are listed in the site footer.
+Run the local API on port 8787 using the [repository setup](../../README.md#run-locally).
+The development login page offers fan and organiser test accounts. These controls are excluded from production builds.
+Use a disposable local database when testing scoring and redemptions because these actions write to the API.
+
+Photo credits and licences are listed in the site footer and [Goodies photography credits](GOODIES-CREDITS.md).

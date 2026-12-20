@@ -3,16 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0B0908" />
-    <script>
-      try {
-        if (localStorage.getItem('urja27.theme') === 'light') {
-          document.documentElement.dataset.theme = 'light'
-          document.querySelector('meta[name="theme-color"]').content = '#F8F0E3'
-        }
-      } catch {}
-    </script>
     <meta name="description" content="URJA 2027, the annual sports festival of Thapar Institute of Engineering &amp; Technology, Patiala: The Evolution of Indian Sports, in four eras — AADI, VIRASAT, UDAAN and VIJAY." />
     <link rel="canonical" href="https://urja.athrv.dev/" />
     <meta property="og:type" content="website" />
@@ -47,7 +39,6 @@
     <style>
       /* Preloader (F). Inline so it paints before any JS or CSS bundle. System monospace only: no font swap. */
       html { background: #0B0908 }
-      html[data-theme='light'] { background: #F8F0E3 }
       body { margin: 0 }
       .pl {
         position: fixed; inset: 0; z-index: 100; background: #0B0908; color: #F3EADB;

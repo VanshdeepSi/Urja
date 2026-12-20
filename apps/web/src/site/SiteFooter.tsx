@@ -115,7 +115,7 @@ export function SiteFooter() {
               <ul className="fonts" aria-label="Typefaces">
                 {['Barlow Condensed', 'DM Sans', 'Instrument Serif', 'Archivo Black', 'IBM Plex Mono'].map(f => <li key={f}>{f} · SIL OFL</li>)}
               </ul>
-              <p className="foot__fine">URJA 2027 dates, fees and fixtures are to be announced. Interactive features on the home page use sample data.</p>
+              <p className="foot__fine">URJA 2027 dates and fees are to be announced. Follow the Live Hub for fixtures.</p>
             </div>
           </details>
         </div>

@@ -1,23 +1,16 @@
-// M5 · Match desk (DESIGN.md §7) — everything here is SAMPLE DATA and says so.
-// - Clip: <video preload="none" muted playsinline>, plays while ≥ 50% visible (never on its own under reduced motion,
-//   where it waits for Play), with a Pause / Play button that the visibility logic respects. It is revealed through
-//   12 prism slats scrubbed by scroll: the same wave as the wall (smootherstep, SPREAD .6, from the right edge), each
-//   slat turning right-edge-forward until it is edge-on. Reduced motion: the slats crossfade.
-// - "● LIVE · SAMPLE" card: RAIDERS 21–18 BULLS, Indoor court. The dot breathes on a 1.6 s sine (CSS).
-// - Today / Tomorrow: a Segmented (Flip thumb); the two lists share one grid cell and swap on one UI spring whose
-//   rows ride a wave. The hockey row's Predict hands the fixture to #predict (preselected) and travels there.
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { store } from '../core/store'
 import { on } from '../core/events'
-import { LIVE, FIXTURES } from '../core/content'
-import { SPRING } from '../core/motion'
+import { LIVE } from '../core/content'
+import { HomeFixtures, matchHref, pickable, sportLabel, type Fixture } from '../site/fixtures'
+import { streamSource } from '../site/streams'
+import { photo, SPORTS } from '../site/data'
+import { travelToId } from '../chrome/Header'
 import { SPREAD } from '../core/wave'
 import { clamp01, smootherstep } from '../core/math'
 import { SectionHead, useReveal, reveal } from './Record'
 import { Segmented } from './Segmented'
-import { DomSpring } from './Odometer'
-import { predictFixture } from './Predictions'
 
 const SLATS = 12
 
@@ -25,7 +18,6 @@ function Clip() {
   const frame = useRef<HTMLDivElement>(null)
   const media = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
-  const card = useRef<HTMLElement>(null)
   const slatEls = useRef<(HTMLSpanElement | null)[]>([])
   const setters = useRef<{ ry: (v: number) => void; op: (v: number) => void }[]>([])
   const [playing, setPlaying] = useState(false)
@@ -52,11 +44,6 @@ function Clip() {
     }
     const e = reveal(r)
     if (media.current) media.current.style.transform = reduced ? 'none' : `scale(${(1.08 - .08 * e).toFixed(4)})`
-    if (card.current) {
-      const c = reveal(clamp01((r - .35) / .65))
-      card.current.style.opacity = (reduced ? c : Math.min(1, c * 1.6)).toFixed(3)
-      card.current.style.transform = reduced ? 'none' : `translate3d(0, ${((1 - c) * 28).toFixed(2)}px, 0)`
-    }
   }, 'center 62%')
 
   // playback: ≥ 50% visible, not paused by the user, not hidden; reduced motion waits for Play
@@ -119,106 +106,80 @@ function Clip() {
           <span className={'clip__icon' + (playing ? ' is-pause' : '')} aria-hidden="true"><i /><i /></span>
           <span className="clip__toggle-t" aria-hidden="true">{playing ? 'Pause' : 'Play'}</span>
         </button>
-        <article className="live" ref={card} aria-label="Live match, sample data">
-          <p className="live__head"><span className="live__dot" aria-hidden="true" />Live · Sample<span className="live__sport">Kabaddi</span></p>
-          <p className="live__score">
-            <span className="live__team">{LIVE.home}</span>
-            <span className="live__nums"><span className="live__num">{LIVE.score[0]}</span><span className="live__dash">–</span><span className="live__num">{LIVE.score[1]}</span></span>
-            <span className="live__team">{LIVE.away}</span>
-          </p>
-          <p className="live__venue">{LIVE.venue}</p>
-        </article>
       </div>
       <figcaption className="clip__cap">Silent sample clip · “Kabaddi-japan-2015-10-4” by Nesnad · CC BY-SA 4.0</figcaption>
     </figure>
   )
 }
 
-type Day = 'today' | 'tomorrow'
-type Fixture = (typeof FIXTURES.today)[number]
-const DAYS: Day[] = ['today', 'tomorrow']
+const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata' })
+const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })
 
-function FixtureRow({ f }: { f: Fixture }) {
-  const teams = f.home && f.away ? `${f.home} vs ${f.away}` : null
-  const summary = teams ? `${f.sport} · ${f.stage} · ${f.home} vs ${f.away} · ${f.venue} · ${f.time}` : `${f.sport} · ${f.stage} · ${f.venue} · ${f.time}`
+function Featured({ match, stale }: { match: Fixture; stale: boolean }) {
+  const source = streamSource(match.streamUrl)
+  const poster = SPORTS.find(s => s.id === match.sportId)?.photo
   return (
-    <li className="fx__row" data-fx-row="">
-      <span className="sr-only">{summary}</span>
-      <time className="fx__time" aria-hidden="true">{f.time}</time>
-      <span className="fx__body" aria-hidden="true">
-        <span className="fx__title">{teams ?? f.sport}</span>
-        {/* one nowrap item per fact, so a line never breaks inside "Main ground" or after a separator */}
-        <span className="fx__meta"><span className="fx__items">
-          {(teams ? [f.sport, f.stage, f.venue] : [f.stage, f.venue]).map(t => <span key={t}>{t}</span>)}
-        </span></span>
-      </span>
-      {f.predict
-        ? <button type="button" className="btn btn--accent fx__cta" onClick={() => predictFixture('hockey')}
-            aria-label={`Predict ${f.home} versus ${f.away}`}>Predict<span className="btn__arrow" aria-hidden="true">→</span></button>
-        : <span className="fx__status" aria-hidden="true">Upcoming</span>}
-    </li>
+    <figure className="clip">
+      <div className="clip__box">
+        <div className="clip__frame">
+          <img className="clip__fallback" alt="" src={match.sportId === 'kabaddi' ? LIVE.poster : photo(poster ?? 22)} />
+        </div>
+        <article className="live" aria-live="polite">
+          <p className="live__head">{stale ? 'Last score' : <><span className="live__dot" /> Live</>}
+            <span className="live__sport">{sportLabel(match.sportId)}</span></p>
+          {match.home && match.away ? <p className="live__score">
+            <span className="live__team">{match.home}</span>
+            <span className="live__nums"><span className="live__num">{match.homeScore}</span><span className="live__dash">–</span><span className="live__num">{match.awayScore}</span></span>
+            <span className="live__team">{match.away}</span>
+          </p> : <h3>{match.stage}</h3>}
+          <p className="live__venue">{match.venue} · <a href={matchHref(match.id)}>Scorecard →</a></p>
+        </article>
+        {source?.player === 'external'
+          ? <a className="clip__toggle" href={source.url} target="_blank" rel="noopener noreferrer">▶ Watch ↗</a>
+          : source && <a className="clip__toggle" href={matchHref(match.id) + '&watch=1'}>▶ Watch</a>}
+      </div>
+    </figure>
   )
 }
 
-function Fixtures() {
-  const [day, setDay] = useState<Day>('today')
-  const lists = useRef<Record<Day, HTMLUListElement | null>>({ today: null, tomorrow: null })
-  const sp = useRef<DomSpring | null>(null)
-
-  useEffect(() => {
-    // k: 0 = today, 1 = tomorrow. Each list's rows ride a wave off its weight; outgoing rows lift away, incoming rise.
-    const write = (k: number) => {
-      const reduced = store.flags.reduced
-      for (const d of DAYS) {
-        const ul = lists.current[d]
-        if (!ul) continue
-        const wt = d === 'today' ? 1 - k : k, rows = ul.children, n = rows.length
-        let any = false
-        for (let i = 0; i < n; i++) {
-          const el = rows[i] as HTMLElement
-          const w = smootherstep(clamp01((wt - .1 * i) / (1 - .1 * Math.max(0, n - 1))))
-          if (w > .001) any = true
-          el.style.opacity = clamp01(w).toFixed(3)
-          el.style.transform = reduced ? 'none' : `translate3d(0, ${((1 - w) * (d === 'today' ? -16 : 16)).toFixed(2)}px, 0)`
-        }
-        ul.style.visibility = any ? 'visible' : 'hidden'
-      }
-    }
-    sp.current = new DomSpring(SPRING.UI, 0, write, 1e-3)
-    write(0)
-    return () => sp.current?.stop()
-  }, [])
-
-  const choose = (d: Day) => { setDay(d); sp.current?.to(d === 'today' ? 0 : 1) }
-  const count = (d: Day) => FIXTURES[d].length
-  return (
-    <div className="fx">
-      <div className="fx__head">
-        <Segmented label="Show fixtures for" hideLabel className="seg--day" value={day} onChange={choose}
-          options={[{ value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }]} />
-        <p className="fx__count" aria-live="polite">{count(day)} {count(day) === 1 ? 'fixture' : 'fixtures'} · sample</p>
-      </div>
-      <div className="fx__lists">
-        {DAYS.map(d => (
-          <ul key={d} className="fx__list" data-day={d} ref={el => { lists.current[d] = el }}
-            aria-label={d === 'today' ? 'Today’s fixtures' : 'Tomorrow’s fixtures'} aria-hidden={d !== day} inert={d !== day}>
-            {FIXTURES[d].map(f => <FixtureRow key={f.time + f.sport} f={f as Fixture} />)}
-          </ul>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-export function MatchDesk() {
+export function MatchDesk({ onPredict }: { onPredict: (id: string) => void }) {
+  const { fixtures, stale, retry, featured } = useContext(HomeFixtures)
+  const [day, setDay] = useState<'today' | 'tomorrow'>('today')
+  const target = date.format(Date.now() + (day === 'today' ? 0 : 86400000))
+  const rows = fixtures?.filter(f => f.status === 'scheduled' && date.format(Date.parse(f.startsAt)) === target)
   return (
     <section id="match-desk" className="sec sec--desk" aria-labelledby="desk-h">
       <div className="sec__in desk">
-        <SectionHead id="desk-h" className="desk__head" eyebrow={<>Match desk · <span className="tag">Sample data · Demo</span></>}
-          lines={['The match desk']} lede="Live scores and today’s fixtures, at a glance. Everything on this desk is sample data." />
+        <SectionHead id="desk-h" className="desk__head"
+          lines={['The match desk']} lede="Follow live scores and upcoming fixtures. All times are in IST." />
         <div className="desk__grid">
-          <Clip />
-          <Fixtures />
+          {featured ? <Featured match={featured} stale={stale} /> : <Clip />}
+          <div className="fx">
+            <div className="fx__head">
+              <Segmented label="Show fixtures for" hideLabel className="seg--day" value={day} onChange={setDay}
+                options={[{ value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }]} />
+              <span className="fx__count">{import.meta.env.DEV ? 'Demo · IST' : 'IST'}</span>
+            </div>
+            {stale && <p role="alert">Feed unavailable. <button className="btn btn--ghost" onClick={retry}>Retry</button></p>}
+            {!rows && !stale && <p>Loading matches…</p>}
+            {rows?.length === 0 && <p>No upcoming fixtures for {day}.</p>}
+            <ul className="fx__list">
+              {rows?.slice(0, 4).map(f => (
+                <li className="fx__row" key={f.id}>
+                  <time className="fx__time" dateTime={f.startsAt}>{time.format(Date.parse(f.startsAt))}</time>
+                  <a href={matchHref(f.id)} className="fx__body">
+                    <span className="fx__title">{f.home && f.away ? f.home + ' vs ' + f.away : f.stage}</span>
+                    <span className="fx__meta">{sportLabel(f.sportId)} · {f.venue}</span>
+                  </a>
+                  {pickable(f) && <button type="button" className="btn btn--accent fx__cta" onClick={() => {
+                    onPredict(f.id)
+                    travelToId('predict')
+                  }}>Predict →</button>}
+                </li>
+              ))}
+            </ul>
+            <a href="/live">All matches &amp; streams →</a>
+          </div>
         </div>
       </div>
     </section>

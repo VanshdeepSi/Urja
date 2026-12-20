@@ -74,7 +74,7 @@ body { background: var(--ink) }
 .sm__nav a span { font-family: var(--f-mono); font-size: .78rem; color: var(--accent); font-weight: 500 }
 .sm__nav a[aria-current='page'] { color: var(--accent) }
 
-@media (max-width: 1080px) {
+@media (max-width: 1140px) {
   .sh__nav, .sh__cta { display: none }
   .sh__menu { display: inline-flex }
   .sh__right { margin-left: auto }
@@ -114,7 +114,6 @@ body { background: var(--ink) }
 body[data-page='map'] { --accent-rgb: var(--c-clay) }
 body[data-page='gallery'] { --accent-rgb: var(--c-rose) }
 body[data-page='live'] { --accent-rgb: var(--c-blue) }
-body[data-page='faq'] { --accent-rgb: var(--c-gold) }
 body[data-page='contact'] { --accent-rgb: var(--c-clay) }
 body[data-page='login'] { --accent-rgb: var(--c-gold) }
 body[data-page] { --accent: rgb(var(--accent-rgb)) }

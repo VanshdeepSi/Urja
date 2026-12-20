@@ -110,3 +110,17 @@
 }
 @media (max-width: 810px) { .lh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @media (max-width: 540px) { .lh-grid { grid-template-columns: minmax(0, 1fr) } }
+.lh-head { flex-wrap: wrap }
+.lh-updates li { overflow-wrap: anywhere }
+.lh-updates strong { white-space: nowrap }
+.lh-tile.is-watching { grid-column: 1 / -1 }
+.lh-player, .lh-preview { scroll-margin-top: calc(var(--header) + 16px) }
+.lh-nav { display: flex; gap: 22px; flex-wrap: wrap }
+.lh-nav a { padding: 10px 0; color: var(--muted); font-weight: 650; text-decoration: none; border-bottom: 2px solid transparent }
+.lh-nav a[aria-current] { color: var(--paper); border-color: var(--accent) }
+.lh-nav a:hover { color: var(--accent) }
+.lh .lh-board { padding-block: 0 }
+@media (max-width: 650px) {
+  .lh-nav { width: 100%; order: 1 }
+  .lh-head { padding-bottom: 0 }
+}

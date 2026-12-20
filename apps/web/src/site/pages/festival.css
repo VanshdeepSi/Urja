@@ -1,0 +1,82 @@
+.festival {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px;
+  padding-top: calc(var(--header) + clamp(32px, 5vw, 80px));
+  padding-bottom: clamp(60px, 9vw, 132px);
+}
+.festival__head, .festival__line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px }
+.festival__head { padding-bottom: 26px; border-bottom: 1px solid var(--line); margin-bottom: 8px }
+.festival h1 { font: 800 clamp(3rem, 7vw, 6.4rem)/.94 var(--f-display); text-transform: uppercase; letter-spacing: -.015em }
+.festival h2 { font: 700 clamp(1.5rem, 2.3vw, 2rem)/1 var(--f-display); overflow-wrap: anywhere }
+.festival p { color: var(--muted); max-width: 64ch }
+.festival p a, .festival .festival__highlight, .festival [role="alert"] { color: var(--accent) }
+.festival .btn { text-decoration: none; width: fit-content }
+.festival button:disabled { opacity: .5; cursor: default }
+.festival select, .festival input:not([type="checkbox"]) {
+  min-width: 0; max-width: 100%; min-height: 46px; padding: 10px 12px; font-size: 1rem;
+  background: var(--ink); border: 1px solid rgb(var(--paper-rgb) / .3); border-radius: 5px; color: var(--paper)
+}
+.festival__tabs { display: flex; gap: 6px; flex-wrap: wrap }
+.festival__tabs button, .admin__keys button {
+  min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 50px;
+  color: var(--paper); background: transparent; font: 700 1.12rem var(--f-display)
+}
+.festival__tabs button[aria-pressed=true], .admin__keys button:enabled:hover { background: var(--paper); color: var(--ink) }
+.festival__tabs button:hover { border-color: var(--paper) }
+.ranking { border-collapse: collapse; width: 100%; text-align: right; font-variant-numeric: tabular-nums }
+.ranking th, .ranking td { padding: 16px clamp(8px, 2.2vw, 32px); border-bottom: 1px solid var(--line) }
+.ranking th:first-child, .ranking td:first-child { width: 8%; text-align: center }
+.ranking th:nth-child(2) { text-align: left; overflow-wrap: anywhere }
+.ranking thead { background: rgb(var(--paper-rgb) / .055); color: var(--muted); text-transform: uppercase; font: .8rem var(--f-mono); letter-spacing: .08em }
+.ranking tbody th { font-size: 1.12rem }
+.ranking th small { display: block; font-size: .85rem; font-weight: 400; color: var(--muted) }
+.ranking td { white-space: nowrap }
+.ranking td:first-child, .ranking td:last-child { font: 700 1.8rem/1 var(--f-display) }
+.ranking td:first-child { color: var(--muted) }
+.ranking tr[data-rank="1"] td:first-child { color: #f1bf57 }
+.ranking tr[data-rank="2"] td:first-child { color: #c4d8e6 }
+.ranking tr[data-rank="3"] td:first-child { color: #d58c66 }
+.ranking .mine { background: rgb(var(--accent-rgb) / .08); box-shadow: inset 3px 0 var(--accent) }
+.ranking .mine span { color: var(--accent); font-weight: 500 }
+
+.shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 42px 24px }
+.merch { display: grid; gap: 12px; grid-template-rows: auto auto 1fr auto; justify-items: start }
+.merch__art { position: relative; width: 100% }
+.merch__art span {
+  position: absolute; top: 12px; left: 12px; padding: 5px 9px; border-radius: 4px;
+  font-size: .75rem; color: #fffaf0; background: rgb(17 22 15 / .83)
+}
+.merch .festival__line { width: 100%; gap: 8px }
+.merch p { font-size: .94rem }
+.merch__state { display: flex; align-items: center; min-height: 48px; color: var(--muted) }
+.pickup { display: flex; gap: 24px; flex-wrap: wrap; align-items: center }
+.pickup p { max-width: 28ch }
+
+.admin { margin: 0; border: 0; padding: 0; min-width: 0; display: grid; gap: 24px }
+.admin__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px }
+.admin section, .admin form { display: grid; align-content: start; gap: 16px; min-width: 0 }
+.admin section { border: 1px solid var(--line); background: rgb(var(--paper-rgb) / .025); padding: clamp(16px, 2.5vw, 36px); border-radius: 8px }
+.admin section > form + h2 { padding-top: 24px; border-top: 1px solid var(--line); margin-top: 8px }
+.admin label { display: grid; gap: 6px; min-width: 0; font-size: .95rem; color: var(--muted) }
+.admin label.admin__check { display: flex; align-items: center }
+.admin select, .admin input:not([type="checkbox"]) { width: 100% }
+.admin label + input { margin-top: 8px }
+.admin summary { cursor: pointer; padding-block: 10px }
+.admin__scores { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; text-align: center; padding: 24px 0; border-block: 1px solid var(--line) }
+.admin__scores > div { display: grid; grid-template-rows: 1fr auto auto; gap: 12px; overflow-wrap: anywhere; min-width: 0 }
+.admin__scores strong { font: 800 clamp(3.8rem, 7vw, 6rem)/1 var(--f-display); color: var(--accent) }
+.admin__keys { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap }
+.admin__keys button { min-width: 44px; padding: 0 8px; border-radius: 6px }
+@media (max-width: 960px) {
+  .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .admin__grid { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 620px) {
+  .festival__tabs button { font-size: 1rem; padding: 0 10px }
+  .shop-grid { grid-template-columns: minmax(0, 1fr); gap: 28px }
+  .ranking th, .ranking td { padding: 13px 6px }
+  .ranking tbody th { font-size: 1rem }
+  .ranking thead { font-size: .69rem }
+  .ranking td:first-child, .ranking td:last-child { font-size: 1.45rem }
+  .ranking th small { font-size: .77rem }
+  .admin__keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}

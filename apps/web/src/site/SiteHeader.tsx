@@ -1,4 +1,4 @@
-// Shared header for inner pages (/live, /sports, /map, /gallery, /faq, /contact, /login, /privacy):
+// Shared header for inner pages (/live, /sports, /map, /gallery, /contact, /login, /privacy):
 // Approved Concept 1 URJA logo, unified page-level navigation matching Home,
 // ⌘K Spotlight quick finder, account link.
 import { handleRouteClick } from '../chrome/routeTransition'
@@ -93,7 +93,6 @@ export function SiteHeader({ current }: { current: string }) {
             {[
               ...NAV,
               { id: 'predictions', href: '/predictions', label: 'Predictions' },
-              { id: 'goodies', href: '/goodies', label: 'Fest Pass' },
               { ...LOGIN, label: accountLabel },
             ].map((p, i) => (
               <a key={p.id} href={p.href} onClick={handleRouteClick(p.href, () => setOpen(false))} aria-current={p.id === current ? 'page' : undefined} style={{ '--i': i } as React.CSSProperties}>

@@ -1,6 +1,7 @@
 // Shared ⌘K Fest Spotlight (works on both Home and inner pages) + Expandable Live Campus Scorebug & Torch Roar Dock.
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ERAS, LIVE } from '../core/content'
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { HomeFixtures, sportLabel, matchHref } from '../site/fixtures'
+import { ERAS } from '../core/content'
 import { SPORTS, ALSO, LIVE_HUB, LOGIN, SPORTS_PAGE, sportHref } from '../site/data'
 import './chrome-widgets.css'
 
@@ -20,9 +21,10 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
   }
 
   const hubs: SpotlightItem[] = [
-    { id: 'hub-live', group: 'Hubs', title: 'Match Desk Demo', meta: 'Sample Kabaddi scores and fixtures', ...jump('match-desk', '/#match-desk') },
-    { id: 'hub-predict', group: 'Hubs', title: 'Predictions & Venue Check-In', meta: 'Back winner (+10), venue check-in (+5)', ...jump('predict', '/predictions') },
-    { id: 'hub-pass', group: 'Hubs', title: 'Fest Pass & Stamp Goodies', meta: 'Collect all 4 era stamps · Download pass PNG', ...jump('pass', '/goodies') },
+    { id: 'hub-live', group: 'Hubs', title: 'Match desk', meta: 'Live scores and fixtures', ...jump('match-desk', '/#match-desk') },
+    { id: 'hub-predict', group: 'Hubs', title: 'Predictions', meta: 'Pick the winner and winning margin', ...jump('predict', '/predictions') },
+    { id: 'hub-pass', group: 'Hubs', title: 'Goodies', meta: 'Reserve merchandise · QR pass for pickup', href: '/goodies' },
+    { id: 'hub-rank', group: 'Hubs', title: 'Leaderboard', meta: 'Live Hub · Fan and college points', href: '/live#leaderboard' },
     { id: 'hub-campus', group: 'Hubs', title: 'TIET Patiala Campus Arena', meta: 'Interactive campus grounds, courts & venues', ...jump('campus', '/campus') },
     { id: 'hub-record', group: 'Hubs', title: 'On the Record · Indian Olympic History', meta: '1928–2024 verified milestones', ...jump('record', '/#record') },
     { id: 'hub-relive', group: 'Hubs', title: 'Memories of URJA ’26 Gallery', meta: '23 campus frames · Lightbox viewer', ...jump('relive', '/#relive') },
@@ -59,7 +61,7 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
     { id: 'pg-login', group: 'Pages', title: LOGIN.label, meta: 'URJA account · Google login', href: LOGIN.href },
     { id: 'pg-gallery', group: 'Pages', title: 'Photo Archive', meta: 'Filterable URJA ’26 justified gallery', href: '/gallery' },
     { id: 'pg-live', group: 'Pages', title: LIVE_HUB.label, meta: 'Match streams and live scorecards', href: LIVE_HUB.href },
-    { id: 'pg-faq', group: 'Pages', title: 'FAQs & Participant Guide', meta: 'Eligibility, travel, stay & rules', href: '/faq' },
+    { id: 'pg-faq', group: 'Pages', title: 'FAQs & Participant Guide', meta: 'Eligibility, travel, stay & rules', href: '/contact#faq' },
     { id: 'pg-contact', group: 'Pages', title: 'Contact & Directions', meta: 'Thapar Institute, Patiala · Write to URJA', href: '/contact' },
   ]
 
@@ -150,7 +152,7 @@ export function SpotlightFinder({
             className="spot__input"
             value={query}
             onChange={e => { setQuery(e.target.value); setCursor(0) }}
-            placeholder="Jump to cricket, schedule, live score, check-in, pass…"
+            placeholder="Jump to cricket, schedule, live score, leaderboard, goodies…"
             autoComplete="off"
             spellCheck={false}
           />
@@ -179,7 +181,7 @@ export function SpotlightFinder({
           ))}
           {filtered.length === 0 && (
             <li className="spot__empty">
-              No festival match for “{query}”. Try “cricket”, “schedule”, “pass”, or “check-in”.
+              No festival match for “{query}”. Try “cricket”, “schedule”, “leaderboard”, or “goodies”.
             </li>
           )}
         </ul>
@@ -219,12 +221,13 @@ export function ScorebugDock({
     window.setTimeout(() => setSparking(false), 380)
   }
 
-  if (!visible) return null
+  const { featured: match, stale } = useContext(HomeFixtures)
+  if (!visible || stale || !match?.home || !match.away) return null
 
   const links = [
     { id: 'match-desk', label: 'Match desk', c: 'clay' },
-    { id: 'predict', label: 'Pick & check in', c: 'indigo' },
-    { id: 'pass', label: 'Fest pass', c: 'blue' },
+    { id: 'predict', label: 'Predictions', c: 'indigo' },
+    { id: 'pass', label: 'Goodies', c: 'blue' },
     { id: 'campus', label: 'Grounds', c: 'gold' },
   ] as const
 
@@ -233,17 +236,17 @@ export function ScorebugDock({
       {expanded && (
         <div className="dock__panel" id="dock-panel">
           <div className="dock__top">
-            <span className="dock__tag"><span className="dock__live">Live</span> Kabaddi · sample</span>
+            <span className="dock__tag"><span className="dock__live">Live</span> {sportLabel(match.sportId)}</span>
             <button type="button" className="dock__min" onClick={() => setExpanded(false)} aria-label="Close live scores">
               <span aria-hidden="true">×</span>
             </button>
           </div>
-          <div className="dock__score" aria-label={`${LIVE.home} ${LIVE.score[0]}, ${LIVE.away} ${LIVE.score[1]}`}>
-            <span className="dock__team">{LIVE.home}</span>
-            <span className="dock__nums" aria-hidden="true">{LIVE.score[0]}<i>–</i>{LIVE.score[1]}</span>
-            <span className="dock__team dock__team--away">{LIVE.away}</span>
+          <div className="dock__score" aria-label={`${match.home} ${match.homeScore}, ${match.away} ${match.awayScore}`}>
+            <span className="dock__team">{match.home}</span>
+            <span className="dock__nums" aria-hidden="true">{match.homeScore}<i>–</i>{match.awayScore}</span>
+            <span className="dock__team dock__team--away">{match.away}</span>
           </div>
-          <p className="dock__venue">{LIVE.venue} · Thapar Institute</p>
+          <p className="dock__venue">{match.venue} · <a href={matchHref(match.id)}>Scorecard →</a></p>
           <div className="dock__links">
             {links.map(l => (
               <button key={l.id} type="button" className={'dock__act dock__act--' + l.c}
@@ -270,7 +273,7 @@ export function ScorebugDock({
       >
         <span className="dock__live">Live</span>
         <span className="dock__pill-txt">
-          <span className="dock__pill-team">{LIVE.home}</span> <b>{LIVE.score[0]}<i>–</i>{LIVE.score[1]}</b> <span className="dock__pill-team">{LIVE.away}</span>
+          <span className="dock__pill-team">{match.home}</span> <b>{match.homeScore}<i>–</i>{match.awayScore}</b> <span className="dock__pill-team">{match.away}</span>
         </span>
         <span className="dock__pill-act" aria-hidden="true">{expanded ? '×' : '↑'}</span>
       </button>
