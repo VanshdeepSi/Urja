@@ -15,7 +15,7 @@ import { Guard } from '../ui/Guard'
 import { StageWorlds } from './worlds/StageWorlds'
 import { acquireWall } from './wall/driver'
 import { EmberCloud } from './cloud/EmberCloud'
-import { loadClouds } from './cloud/cloudLoader'
+import { loadHeroCloud } from './cloud/cloudLoader'
 import { StageBackdrops } from './StageBackdrops'
 import { Warmup } from './Warmup'
 import { gfx, refreshLiveLayers } from './bus'
@@ -75,8 +75,8 @@ export function Stage3D() {
   }, [ready])
   useEffect(() => {
     let alive = true
-    void loadClouds().catch(() => {
-      if (alive) toFallback('the point-cloud assets could not load')
+    void loadHeroCloud().catch(() => {
+      if (alive) toFallback('the hero point-cloud asset could not load')
     })
     return () => { alive = false }
   }, [])
@@ -110,7 +110,8 @@ export function Stage3D() {
   }, [])
   useLayoutEffect(() => { refreshLiveLayers() }, []) // the palette's live layers include this .gl wrapper
   const isMobile = store.view.layout === 'phone' || store.view.coarse || (typeof window !== 'undefined' && window.innerWidth <= 767)
-  const cappedDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : q.dpr || 1, isMobile ? 1.0 : 1.35)
+  const cappedDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : q.dpr || 1, 1.5)
+  void isMobile
   return (
     <div className="gl" aria-hidden="true">
       <StageBackdrops />

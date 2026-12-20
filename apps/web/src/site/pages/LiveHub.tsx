@@ -4,6 +4,7 @@ import { request, useFeed } from '../feed'
 import { displayDate, matchHref, matchTitle, useFixtures, type Category, type Fixture, type Sport } from '../fixtures'
 import { copyText } from '../clipboard'
 import { photo, SPORTS } from '../data'
+import { ScorecardBoard } from '../../sections/ScorecardBoard'
 import { MatchStream } from './MatchStream'
 import { streamSource, type StreamSource } from '../streams'
 import Leaderboard from './Leaderboard'
@@ -285,9 +286,8 @@ function Matches() {
                 <Scorecard match={match} sport={sportName(match.sportId)} />
                 <CopyMatchLink key={match.id} id={match.id} />
               </>
-            : <div className="lh-scorecard lh-scorecard--empty">
-                <p>{fixtures ? (selected ? 'This match is unavailable.' : CATEGORIES[0].empty) : stale ? 'Scores are unavailable.' : 'Loading fixtures…'}</p>
-              </div>}
+            : fixtures && !stale ? <ScorecardBoard />
+            : <p className="lh-matches__empty">{stale ? 'Scores are unavailable.' : 'Loading scores…'}</p>}
         </section>
 
         <section className="lh-matches" aria-labelledby="matches-heading">

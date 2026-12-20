@@ -160,7 +160,7 @@ export function stepFade() {
   if (fade.frame === tm.frame) return
   fade.frame = tm.frame
   const sD = store.stage.sHeld
-  const target = !chapterLayerClear() ? 0 : sD > 4.25 ? -1 : Math.min(4, Math.max(1, Math.round(sD)))
+  const target = !chapterLayerClear() ? 0 : store.stage.sRaw >= 4.75 ? -1 : Math.min(4, Math.max(1, Math.round(sD)))
   let others = false
   for (let i = 0; i < 5; i++) if (i !== target && fade.op[i] > 0.02) others = true
   for (let i = 0; i < 5; i++) {

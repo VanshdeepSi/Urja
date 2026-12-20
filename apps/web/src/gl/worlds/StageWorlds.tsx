@@ -153,15 +153,19 @@ export function StageWorlds() {
     }
   }, [scene, fog, worlds])
 
+  const isTouchDevice = useMemo(
+    () => typeof window !== 'undefined' && (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0),
+    []
+  )
+
   // Priority -1 ensures StageWorlds computes updated camera & stageAnchor BEFORE EmberCloud raycasts on tick!
   useFrame((_, delta) => {
     const dt = Math.min(0.05, Math.max(0.001, delta))
     const reduced = store.flags.reduced
     const phone = store.view.layout === 'phone'
-    const isMob = phone || store.view.coarse || size.width <= 767
     const s = clamp(store.stage.sDamped, 0, 5)
     const t = store.time.t
-    const capDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : dpr || 1, isMob ? 1.0 : 1.35)
+    const capDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : dpr || 1, 1.5)
 
     // Update unified world-space athlete cloud placement: exact minY grounding to y = 0 across ALL eras!
     const sHeld = clamp(store.stage.sHeld, 0, 5)
@@ -196,9 +200,9 @@ export function StageWorlds() {
     const orbY = Math.sin(sMorph * 1.4) * 3.5 * deg * (reduced ? 0 : 1) + aadiYaw
     stageAnchor.orbit.set(orbY, 0)
 
-    // Damped desktop camera parallax (±2.5deg; disabled on touch & reduced motion)
+    // Damped desktop camera parallax (±2.5deg; completely disabled on touch devices & reduced motion)
     const ptr = store.pointer
-    const activePtr = !reduced && !store.view.coarse && ptr.kind === 'mouse' && ptr.inStage
+    const activePtr = !reduced && !isTouchDevice && !store.view.coarse && ptr.kind === 'mouse' && ptr.inStage
     const goalYaw = activePtr ? clamp(ptr.nx, -1, 1) * 2.5 * deg : 0
     const goalPitch = activePtr ? clamp(ptr.ny, -1, 1) * 2.5 * deg : 0
     rt.parYaw = reduced ? 0 : damp(rt.parYaw, goalYaw, 0.25, dt)

@@ -27,7 +27,7 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
     { id: 'hub-rank', group: 'Hubs', title: 'Leaderboard', meta: 'Live Hub · Fan and college points', href: '/live#leaderboard' },
     { id: 'hub-campus', group: 'Hubs', title: 'TIET Patiala Campus Arena', meta: 'Interactive campus grounds, courts & venues', ...jump('campus', '/campus') },
     { id: 'hub-record', group: 'Hubs', title: 'On the Record · Indian Olympic History', meta: '1928–2024 verified milestones', ...jump('record', '/#record') },
-    { id: 'hub-relive', group: 'Hubs', title: 'Memories of URJA ’26 Gallery', meta: '23 campus frames · Lightbox viewer', ...jump('relive', '/#relive') },
+    { id: 'hub-relive', group: 'Hubs', title: 'Memories of URJA ’26 Gallery', meta: '40 campus frames · Lightbox viewer', ...jump('relive', '/#relive') },
   ]
 
   const eras: SpotlightItem[] = ERAS.map(e => ({

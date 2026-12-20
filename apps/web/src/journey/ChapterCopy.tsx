@@ -154,17 +154,19 @@ export function ChapterCopy() {
         return
       }
       if (wasReduced) { wasReduced = false; for (const c of chs) { c.op = NaN; c.art.style.opacity = ''; c.art.style.visibility = '' } }
+      const sRaw = stg.sRaw
       for (const c of chs) {
         const k = c.k
-        // Strictly exclusive scroll handoff synced directly to sHeld so outgoing chapter fully clips out before incoming enters
-        const u = copyPhase(sD - (k - 1), sD - k)
+        // Strictly exclusive scroll handoff synced directly to sHeld so outgoing chapter fully clips out before incoming enters;
+        // VIJAY (k=4) stays composed until --out fades it cleanly across sRaw: 4.55 -> 4.95 before unpinning.
+        const u = copyPhase(sD - (k - 1), k === 4 ? 0 : sD - k)
         if (u !== c.u) { c.u = u; c.items.phase(u, reveal) }
-        const shown = Math.abs(u) < 0.999
+        const shown = Math.abs(u) < 0.999 && !(k === 4 && sRaw >= 4.96)
         if (shown !== c.shown) {
           c.shown = shown
           c.art.style.visibility = shown ? '' : 'hidden'
         }
-        const act = Math.abs(u) < 0.5
+        const act = Math.abs(u) < 0.5 && !(k === 4 && sRaw >= 4.95)
         if (act !== c.active) setActive(c, act)
       }
     }

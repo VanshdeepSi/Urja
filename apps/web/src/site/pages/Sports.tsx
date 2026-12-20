@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as RPointerEvent } from 'react'
 import { useReveal } from '../useReveal'
-import { SPORTS, photo } from '../data'
+import { SPORTS, photo, photoMeta } from '../data'
 import type { Sport } from '../data'
 import './sports.css'
 
 type Filter = 'All' | 'Team' | 'Individual'
 const FILTERS: Filter[] = ['All', 'Team', 'Individual']
-const TALL = new Set([2, 4, 5, 6, 7, 13, 14, 16, 20, 21, 22, 23])
 const pad = (n: number) => String(n).padStart(2, '0')
 const v = (o: Record<string, string | number>) => o as CSSProperties
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -25,8 +24,8 @@ const matchesQuery = (s: Sport, q: string) => {
 const MADNESS = SPORTS.flatMap(s => s.madness.map(m => ({ ...m, sport: s })))
 
 function srcSet(n: number) {
-  const tall = TALL.has(n)
-  return `${photo(n, 'sm')} ${tall ? 400 : 600}w, ${photo(n, 'lg')} ${tall ? 1067 : 1600}w`
+  const m = photoMeta(n)
+  return `${photo(n, 'sm')} ${m.smWidth}w, ${photo(n, 'lg')} ${m.width}w`
 }
 
 /* ------------------------------------------------------------------ sport motifs (no photo) */

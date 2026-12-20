@@ -258,12 +258,14 @@ def sample_point_cloud(
         edge_weight = bin_mask.astype(np.float64)
     p_edge = (edge_weight / edge_weight.sum()).ravel()
 
-    # 2. Volumetric Interior map (55% budget): full mask coverage (does NOT zero out dark shoes/garments)
-    interior_weight = np.where(bin_mask > 0, 0.55 + 0.45 * lum, 0.0).astype(np.float64)
+    # 2. Volumetric Interior map (58% budget on 00-hero for solid torso/thighs; 40% otherwise)
+    edge_cnt = int(POINTS_PER_ERA * 0.42) if name == "00-hero" else EDGE_POINTS
+    interior_cnt = POINTS_PER_ERA - edge_cnt
+    interior_weight = np.where(bin_mask > 0, (0.70 + 0.30 * lum) if name == "00-hero" else (0.55 + 0.45 * lum), 0.0).astype(np.float64)
     p_interior = (interior_weight / interior_weight.sum()).ravel()
 
-    idx_edge = rng.choice(h * w, size=EDGE_POINTS, replace=True, p=p_edge)
-    idx_int = rng.choice(h * w, size=INTERIOR_POINTS, replace=True, p=p_interior)
+    idx_edge = rng.choice(h * w, size=edge_cnt, replace=True, p=p_edge)
+    idx_int = rng.choice(h * w, size=interior_cnt, replace=True, p=p_interior)
     idx = np.concatenate([idx_edge, idx_int])
 
     py = (idx // w).astype(np.float32)
@@ -303,7 +305,7 @@ def sample_point_cloud(
 
     # Edge points get extra ember contour radiance while interior dark garments still glow cleanly >= 0.24
     is_edge = np.zeros(POINTS_PER_ERA, dtype=np.float32)
-    is_edge[:EDGE_POINTS] = 0.18
+    is_edge[:edge_cnt] = 0.18
     bright = np.clip(0.24 + 0.48 * np.power(p_lum, 0.82) + 0.26 * p_rim + 0.18 * p_scharr + is_edge, 0.22, 1.0).astype(
         np.float32
     )
@@ -352,10 +354,13 @@ SOURCES = [
 
 
 def main() -> int:
+    only = sys.argv[1] if len(sys.argv) > 1 else None
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(2027)
     session = new_session("u2net")
     for out_name, src_file in SOURCES:
+        if only and out_name != only:
+            continue
         src_path = KEYFRAMES / src_file
         if not src_path.exists():
             print(f"MISSING source image: {src_path}", file=sys.stderr)

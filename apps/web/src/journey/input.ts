@@ -686,7 +686,9 @@ function idleCheck(l: Lenis, y: number, quiet: number) {
   // keeps its far target) must land before anything snaps
   q.programmatic = l.isScrolling === 'smooth' && Math.abs(l.targetScroll - l.animatedScroll) < 1
   if (q.programmatic) st.travelled = true
-  q.snap = flags.snap && !flags.reduced && sRaw < 5
+  // On touch/coarse devices, never hijack native touch momentum across the sRaw >= 4.02 unpin boundary into #match-desk.
+  const touchBoundary = (st.lastKind === 'touch' || store.view.coarse) && sRaw >= 4.02
+  q.snap = flags.snap && !flags.reduced && sRaw < 5 && !touchBoundary
   const d = idleDecision(q)
   if (d === 'scrolling' || d === 'inertia') st.mode = d
   else if (d === 'snap') { if (!takeOver(l, y)) st.mode = 'inertia' } // a landing below the stage runs out first

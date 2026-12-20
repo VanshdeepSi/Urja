@@ -114,7 +114,7 @@ export function busSystem(t: number) {
 // ---- DOM CSS variables ('dom' phase) ------------------------------------------------------------------------
 // --ink-rgb / --paper-rgb / --accent-rgb ("r g b"; --ink etc. derive from them in tokens.css), --sky-z-rgb,
 // --sky-h-rgb, --band-rgb, --glow-rgb (fallback gradient), --cover (cover scrim 1→0 over s .08–.55) and
-// --out (1→0 as the copy leaves, s 4.05–4.45). Each target is written only when its quantised value changes.
+// --out (1→0 as VIJAY and stage dissolve before unpinning, sRaw 4.55–4.95). Each target is written only when its quantised value changes.
 //
 // Where. A custom property written on :root restyles the whole document, sections included, on every frame of a
 // chapter change. So the live blend goes on the layers visible while the stage plays: the sticky stage layer, the
@@ -185,7 +185,7 @@ export function cssVarsSystem() {
   for (let i = 0; i < NC; i++) { linearToBytes(SRC[i], bytes); val[i] = (bytes[0] << 16) | (bytes[1] << 8) | bytes[2] }
   const sD = st.sHeld // damped sRaw: the rubber band past either end never moves the cover or the exit
   val[NC] = Math.round((1 - smoothstep(.08, .55, sD)) * 250) / 250
-  val[NC + 1] = Math.round((1 - smoothstep(4.05, 4.45, sD)) * 250) / 250
+  val[NC + 1] = Math.round((1 - smoothstep(4.55, 4.95, st.sRaw)) * 250) / 250
 
   for (let i = 0; i < VARS.length; i++) {
     const v = val[i]

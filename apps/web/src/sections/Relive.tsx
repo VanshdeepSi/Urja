@@ -5,11 +5,14 @@ import { useEffect, useRef, useState } from 'react'
 import { store } from '../core/store'
 import { addSystem } from '../core/loop'
 import { getLenis } from '../core/scroll'
-import { GALLERY, photo } from '../site/data'
+import { GALLERY, photo, photoMeta } from '../site/data'
 
-const ROW_A = [25, 10, 27, 15, 30, 12, 23, 17]
-const ROW_B = [34, 8, 24, 16, 29, 2, 32, 22]
-const metaOf = (n: number) => GALLERY.find(g => g.n === n) ?? { n, sport: 'URJA ’26', caption: 'Thapar Institute campus', tall: false }
+const ROW_A = [2, 5, 10, 29, 20, 31, 3, 1]
+const ROW_B = [11, 24, 30, 15, 34, 38, 13, 17]
+const metaOf = (n: number) => GALLERY.find(g => g.n === n) ?? GALLERY[0] ?? {
+  n, sport: 'URJA ’26', caption: 'Thapar Institute campus', tall: false,
+  width: 1600, height: 1067, smWidth: 640, smHeight: 427,
+}
 
 export function Relive() {
   const a = useRef<HTMLDivElement>(null)
@@ -56,8 +59,8 @@ export function Relive() {
     const off = addSystem('dom', (_t, dt) => {
       if (!inView || store.flags.reduced || openIdx !== null) return
       const v = Math.abs(getLenis()?.velocity ?? 0)
-      boost += (Math.min(v, 60) * 2.4 - boost) * Math.min(1, dt * 6)
-      const step = (24 + boost) * dt
+      boost += (Math.min(v, 36) * 0.9 - boost) * Math.min(1, dt * 6)
+      const step = (18 + boost) * dt
       if (!pausedA.current && trackA) {
         xa += step
         trackA.style.transform = `translate3d(${(-(xa % wa)).toFixed(2)}px,0,0)`
@@ -96,7 +99,6 @@ export function Relive() {
       <div className="rl__track" ref={ref}>
         {[...ns, ...ns].map((n, i) => {
           const info = metaOf(n)
-          const tall = info.tall
           const dup = i >= ns.length
           const idx = offset + (i % ns.length)
           return (
@@ -111,9 +113,10 @@ export function Relive() {
             >
               <img
                 src={photo(n, 'sm')}
-                width={tall ? 400 : 600}
-                height={tall ? 600 : 400}
+                width={info.smWidth}
+                height={info.smHeight}
                 alt={dup ? '' : `${info.sport} — ${info.caption}`}
+                loading="lazy"
                 decoding="async"
               />
               <span className="rl__cap" aria-hidden="true">{info.sport}</span>
@@ -136,7 +139,7 @@ export function Relive() {
             <span className="roll-lbl"><span>All sports</span><span aria-hidden="true">All sports</span></span>
             <span className="btn__arrow" aria-hidden="true">→</span>
           </a>
-          <a className="btn btn--ghost" href="/gallery" onClick={handleRouteClick('/gallery')}>Open the gallery</a>
+          <a className="btn btn--ghost" href="/gallery" onClick={handleRouteClick('/gallery')}>Explore Full Gallery &amp; Videos →</a>
         </div>
       </div>
       {strip(ROW_A, a, 0, pausedA)}
@@ -153,9 +156,10 @@ export function Relive() {
             <img
               className="rl-lb__img"
               src={photo(cur.n)}
-              width={cur.tall ? 1067 : 1600}
-              height={cur.tall ? 1600 : 1067}
+              width={photoMeta(cur.n).width}
+              height={photoMeta(cur.n).height}
               alt={`${cur.sport}: ${cur.caption}`}
+              decoding="async"
             />
             <div className="rl-lb__foot">
               <p className="rl-lb__cap">{cur.caption}</p>

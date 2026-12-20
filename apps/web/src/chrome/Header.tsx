@@ -15,6 +15,7 @@ import { clamp, clamp01, smoothstep, smootherstep } from '../core/math'
 import { MARK_PATHS, ERAS } from '../core/content'
 import { PALETTES } from '../core/palette'
 import { DomSpring } from '../sections/Odometer'
+import { ThemeSwitch } from './ThemeSwitch'
 import { UrjaLogo } from './UrjaLogo'
 import { SpotlightFinder, ScorebugDock } from './SpotlightFinder'
 import { NAV as siteNav, LOGIN } from '../site/data'
@@ -175,7 +176,7 @@ export function Header() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger)
     const tops = new Float64Array(NAV.length)
-    let okTops = false, lastK = -1, lastDock = false
+    let okTops = false, lastK = -1, lastDock = false, lastPastStage = false
     const measure = () => {
       okTops = false
       lastK = -1
@@ -196,6 +197,7 @@ export function Header() {
       const lenis = getLenis()
       const y = lenis ? lenis.scroll : window.scrollY, h = store.view.h || window.innerHeight
       const k = Math.round((1 - smoothstep(-h * .02, h * .1, tops[1] - y)) * 200) / 200
+      const pastStage = store.stage.sRaw >= 5.0
       if (k !== lastK) {
         const r = root.current
         if (r) {
@@ -204,6 +206,10 @@ export function Header() {
           r.classList.toggle('is-solid', k > .85)
         }
         lastK = k
+      }
+      if (pastStage !== lastPastStage) {
+        lastPastStage = pastStage
+        root.current?.classList.toggle('is-past-stage', pastStage)
       }
       const wantDock = k > 0.45
       if (wantDock !== lastDock) {
@@ -384,6 +390,7 @@ export function Header() {
             <span className="hdr__ind" ref={ind} aria-hidden="true" hidden />
           </nav>
           <div className="hdr__actions">
+            <ThemeSwitch />
             <button
               type="button"
               className="hdr__spot"

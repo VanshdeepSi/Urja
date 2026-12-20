@@ -22,3 +22,5 @@ key.properties
 *.p8
 *.p12
 *.mobileprovision
+apps/web/raw-recovered/
+**/__pycache__/

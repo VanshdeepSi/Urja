@@ -1,7 +1,8 @@
-// Home-page campus section: the sports, where they are played, and their Mid Match Madness challenges (data in site/data.ts).
+// Home-page campus section: interactive TIET Sports Quadrant map + compact Venue Command Switcher
+// (Editorial Sport Dropdown + Quick Stepper) paired beside the Active Sport Spotlight Card.
 import { handleRouteClick } from '../chrome/routeTransition'
-import { useMemo, useState } from 'react'
-import { SPORTS, photo, SPORTS_PAGE, sportHref, type Sport } from '../site/data'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { SPORTS, photoMeta, SPORTS_PAGE, sportHref, type Sport } from '../site/data'
 import { SectionHead } from './Record'
 import { CampusBlueprint, CAMPUS_VENUES, venueForSport, type VenueId } from './CampusBlueprint'
 
@@ -53,6 +54,8 @@ export function CampusArena() {
   const [selectedId, setSelectedId] = useState<string>('cricket')
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [hoveredVenue, setHoveredVenue] = useState<VenueId | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const cmdRef = useRef<HTMLDivElement>(null)
 
   const filteredSports = useMemo(() => {
     if (filter === 'outdoor') return SPORTS.filter(s => OUTDOOR_IDS.has(s.id))
@@ -61,10 +64,33 @@ export function CampusArena() {
     return SPORTS
   }, [filter])
 
-  const active: Sport = filteredSports.find(s => s.id === selectedId) ?? filteredSports[0] ?? SPORTS[0]
+  const activeIndex = Math.max(0, filteredSports.findIndex(s => s.id === selectedId))
+  const active: Sport = filteredSports[activeIndex] ?? filteredSports[0] ?? SPORTS[0]
+
+  useEffect(() => {
+    if (!menuOpen) {
+      setHoveredId(null)
+      return
+    }
+    const onDown = (e: PointerEvent) => {
+      if (!cmdRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
 
   const pickFilter = (next: ArenaFilter) => {
     setFilter(next)
+    setMenuOpen(false)
+    setHoveredId(null)
+    setHoveredVenue(null)
     const list =
       next === 'outdoor'
         ? SPORTS.filter(s => OUTDOOR_IDS.has(s.id))
@@ -74,6 +100,15 @@ export function CampusArena() {
             ? SPORTS.filter(s => s.madness.length > 0)
             : SPORTS
     if (!list.some(s => s.id === selectedId) && list[0]) setSelectedId(list[0].id)
+  }
+
+  const stepSport = (dir: -1 | 1) => {
+    if (!filteredSports.length) return
+    const nextIdx = (activeIndex + dir + filteredSports.length) % filteredSports.length
+    setSelectedId(filteredSports[nextIdx].id)
+    setHoveredId(null)
+    setHoveredVenue(null)
+    setMenuOpen(false)
   }
 
   return (
@@ -113,16 +148,102 @@ export function CampusArena() {
 
         <div className="arena__grid">
           <div className="arena__navcol">
+            {/* Venue Command Switcher: Editorial Sport Dropdown + Quick Stepper above Campus Map */}
+            <div ref={cmdRef} className={'arena-cmd' + (menuOpen ? ' is-open' : '')}>
+              <div className="arena-cmd__bar">
+                <button
+                  type="button"
+                  className="arena-select"
+                  aria-haspopup="listbox"
+                  aria-expanded={menuOpen}
+                  aria-controls="arena-sport-listbox"
+                  onClick={() => setMenuOpen(o => !o)}
+                >
+                  <span className="arena-select__dot" aria-hidden="true" />
+                  <span className="arena-select__text">
+                    <span className="arena-select__name">{active.name}</span>
+                    <span className="arena-select__venue">{active.venue}</span>
+                  </span>
+                  <span className="arena-select__count mono" aria-hidden="true">
+                    {String(activeIndex + 1).padStart(2, '0')}/{String(filteredSports.length).padStart(2, '0')}
+                  </span>
+                  <svg className="arena-select__chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M5 7.5l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+
+                <div className="arena-step" role="group" aria-label="Cycle sports">
+                  <button
+                    type="button"
+                    className="arena-step__btn"
+                    aria-label="Previous sport"
+                    onClick={() => stepSport(-1)}
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    className="arena-step__btn"
+                    aria-label="Next sport"
+                    onClick={() => stepSport(1)}
+                  >
+                    →
+                  </button>
+                </div>
+              </div>
+
+              {menuOpen && (
+                <div
+                  id="arena-sport-listbox"
+                  className="arena-popover"
+                  role="listbox"
+                  aria-label="Choose a sport to highlight on the campus map"
+                  data-lenis-prevent=""
+                  data-lenis-prevent-wheel=""
+                  data-lenis-prevent-touch=""
+                  onWheel={e => e.stopPropagation()}
+                  onTouchMove={e => e.stopPropagation()}
+                >
+                  {filteredSports.map(s => {
+                    const on = s.id === active.id
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        role="option"
+                        aria-selected={on}
+                        className={'arena-opt' + (on ? ' is-on' : '')}
+                        onMouseEnter={() => setHoveredId(s.id)}
+                        onMouseLeave={() => setHoveredId(prev => (prev === s.id ? null : prev))}
+                        onClick={() => {
+                          setSelectedId(s.id)
+                          setHoveredId(null)
+                          setHoveredVenue(null)
+                          setMenuOpen(false)
+                        }}
+                      >
+                        <span className="arena-opt__top">
+                          <span className="arena-opt__name">{s.name}</span>
+                          <span className="arena-opt__time mono">{s.time ?? 'TBA'}</span>
+                        </span>
+                        <span className="arena-opt__venue">{s.venue}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
             <div className="arena__mapmini">
               <div className="arena__maphead">
-                <span className="arena__mapk">{hoveredId ? SPORTS.find(s => s.id === hoveredId)?.venue : active.venue}</span>
+                <span className="arena__mapk">{(menuOpen && hoveredId ? SPORTS.find(s => s.id === hoveredId)?.venue : null) ?? active.venue}</span>
                 <a className="arena__maplink" href="/map" onClick={handleRouteClick('/map')}>Open the full campus map →</a>
               </div>
               <CampusBlueprint
                 compact
                 categoryFilter={filter === 'outdoor' ? 'outdoor' : filter === 'indoor' ? 'indoor' : 'all'}
                 activeVenue={venueForSport(active.id)}
-                hoveredVenue={hoveredVenue ?? (hoveredId ? venueForSport(hoveredId) : null)}
+                hoveredVenue={hoveredVenue ?? (menuOpen && hoveredId ? venueForSport(hoveredId) : null)}
                 onHoverVenue={setHoveredVenue}
                 onSelectVenue={vId => {
                   const v = CAMPUS_VENUES.find(item => item.id === vId)
@@ -132,50 +253,30 @@ export function CampusArena() {
                   const next = curIdx >= 0 ? matching[(curIdx + 1) % matching.length] : (matching.find(id => filteredSports.some(s => s.id === id)) ?? matching[0])
                   if (!filteredSports.some(s => s.id === next)) setFilter('all')
                   setSelectedId(next)
+                  setHoveredId(null)
+                  setMenuOpen(false)
                 }}
               />
-            </div>
-
-            <div className="arena__list" role="tablist" aria-label="Thapar Institute sports grounds">
-              {filteredSports.map((s, idx) => {
-                const on = s.id === active.id
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    className={'arena__tab' + (on ? ' is-on' : '')}
-                    onClick={() => setSelectedId(s.id)}
-                    onMouseEnter={() => setHoveredId(s.id)}
-                    onMouseLeave={() => setHoveredId(prev => (prev === s.id ? null : prev))}
-                  >
-                    <span className="arena__idx">{String(idx + 1).padStart(2, '0')}</span>
-                    <span className="arena__tab-main">
-                      <span className="arena__tab-name">{s.name}</span>
-                      <span className="arena__tab-venue">{s.venue}</span>
-                    </span>
-                    <span className="arena__tab-time">{s.time ?? 'TBA'}</span>
-                  </button>
-                )
-              })}
             </div>
           </div>
 
           <article className="arena__card" role="tabpanel" aria-label={`${active.name} venue card`}>
             <div className="arena__media">
-              {active.photo !== null ? (
-                <img
-                  src={photo(active.photo, 'sm')}
-                  srcSet={`${photo(active.photo, 'sm')} 400w, ${photo(active.photo, 'lg')} 1600w`}
-                  sizes="(max-width: 767px) 92vw, 640px"
-                  width={1600}
-                  height={1067}
-                  alt={`${active.name} at Thapar Institute`}
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
+              {active.photo !== null ? (() => {
+                const m = photoMeta(active.photo)
+                return (
+                  <img
+                    src={m.sm}
+                    srcSet={`${m.sm} ${m.smWidth}w, ${m.lg} ${m.width}w`}
+                    sizes="(max-width: 767px) 92vw, 640px"
+                    width={m.width}
+                    height={m.height}
+                    alt={`${active.name} at Thapar Institute`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )
+              })() : (
                 <div className="arena__blueprint">
                   {active.id !== 'powerlifting' && <CourtBlueprint id={active.id} />}
                   <span className="arena__bp-tag">{active.venue}</span>

@@ -18,6 +18,9 @@ export function initScroll(): Lenis {
   lenis = new Lenis({ autoRaf: false, lerp: .085, wheelMultiplier: .9, smoothWheel: true, syncTouch: false, respectReducedMotion: true })
   window.__lenis = lenis
   ScrollTrigger.config({ ignoreMobileResize: true })
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    void document.fonts.ready.then(() => { ScrollTrigger.refresh() })
+  }
   lenis.stop() // until the preloader is gone (assets.ts starts it); programmatic scrolls use force: true
   // Keep the stage position when U changes (rotation / desktop window resize).
   onUChange(() => {
