@@ -9,7 +9,7 @@ import { Guard } from './ui/Guard'
 import { DebugHud } from './ui/DebugHud'
 import { Header } from './chrome'
 import { StageHit, CoverCopy, ChapterCopy, Rail, LiveRegion } from './journey'
-import { MatchDesk, CampusArena, Predictions, FestPass, Record, Footer, Relive } from './sections'
+import { MatchDesk, CampusArena, Predictions, Footer, Relive } from './sections'
 import { Stage3D, toFallback } from './gl/Stage3D'
 import { Fallback } from './gl/Fallback'
 
@@ -38,8 +38,6 @@ export function App() {
       <Guard name="MatchDesk"><MatchDesk /></Guard>
       <Guard name="CampusArena"><CampusArena /></Guard>
       <Guard name="Predictions"><Predictions /></Guard>
-      <Guard name="FestPass"><FestPass /></Guard>
-      <Guard name="Record"><Record /></Guard>
       <Guard name="Relive"><Relive /></Guard>
     </main>
     <Guard name="Footer"><Footer /></Guard>

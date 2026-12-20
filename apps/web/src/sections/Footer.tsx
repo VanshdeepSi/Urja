@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { store } from '../core/store'
 import { CREDITS } from '../core/content'
 import { toChapter, travelToId } from '../chrome/Header'
-import { useReveal, reveal, waveAt } from './Record'
+import { useReveal, reveal, waveAt } from './reveal'
 import { ERA_LETTERS } from './FooterSportsArt'
 import { UrjaLogo } from '../chrome/UrjaLogo'
 import { NAV, LOGIN } from '../site/data'
@@ -169,7 +169,7 @@ export function Footer() {
               <ul className="fonts" aria-label="Typefaces">
                 {FONTS.map(f => <li key={f.name}>{f.name} · <a href={f.file} target="_blank" rel="noopener license">SIL OFL</a></li>)}
               </ul>
-              <p className="foot__fine">The match desk, scores, fixtures, predictions, points, goodies and the fest pass are sample data for a demo. Nothing is submitted, sold or booked; picks stay on this device.</p>
+              <p className="foot__fine">The match desk, scores, fixtures, predictions and points are sample data for a demo. Nothing is submitted, sold or booked; picks stay on this device.</p>
             </div>
           </details>
         </div>

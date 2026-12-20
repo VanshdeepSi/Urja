@@ -1,4 +1,4 @@
-/* M5 · festival sections: MatchDesk, CampusArena (TIET Grounds), Predictions, FestPass (3D foil), Record, Relive (+ Lightbox), Kinetic Footer.
+/* M5 · festival sections: MatchDesk, CampusArena (TIET Grounds), Predictions, Relive (+ Lightbox), Kinetic Footer.
    Sacred tokens: preserves all era --c-* and warm obsidian/parchment surfaces. */
 
 /* ---- shared ---------------------------------------------------------------------------------------------------- */
@@ -16,7 +16,7 @@
   padding: calc(var(--header) + 46px) var(--margin) 60px;
 }
 .eyebrow, .seg__label, .fx__count, .pick__label, .pick__badge, .chip, .live__head, .live__venue, .clip__cap, .clip__tag,
-.fx__meta, .fx__status, .rec__idx, .rec__era, .foot__k, .foot__base, .goodies__k, .pass__note, .pass__hint, .pick__status,
+.fx__meta, .fx__status, .foot__k, .foot__base, .pick__status,
 .pick__hint, .credit__era {
   font-family: var(--f-mono); font-size: var(--fs-mono); font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
 }
@@ -651,155 +651,6 @@
   .slip__actions .btn { min-height: 42px; padding: 0 14px }
 }
 
-/* ---- fest pass: 3D-tilt specular foil stamp card --------------------------------------------------------------- */
-.sec--pass {
-  min-height: 0; overflow-x: clip;
-  background: radial-gradient(80% 70% at 75% 40%, rgb(var(--accent-rgb) / .07), transparent 70%), var(--ink);
-}
-.pass { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: 40px; align-items: center }
-.pass__copy { grid-column: 1 / span 5; display: grid; gap: 30px }
-.pass__form { display: grid; gap: 18px; max-width: 520px }
-.field { display: grid; gap: 10px }
-.field__input {
-  min-height: 56px; padding: 0 18px; border: 0; border-radius: 8px; background: rgb(var(--paper-rgb) / .06);
-  box-shadow: inset 0 0 0 1px rgb(var(--paper-rgb) / .18); color: var(--paper);
-  font-family: var(--f-display); font-weight: 700; font-size: 1.5rem; letter-spacing: .04em; text-transform: uppercase;
-}
-.field__input::placeholder { color: rgb(var(--paper-rgb) / .38) }
-.field__input:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent) }
-.pass__actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
-.pass__actions .btn:disabled { opacity: .5; cursor: default }
-.pass__reset { background: none; border: 0; color: var(--muted); font: inherit; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; padding: 8px }
-.pass__note { color: var(--muted); text-transform: none; letter-spacing: .03em; line-height: 1.5; min-height: 1.5em }
-.pass__stage { grid-column: 7 / span 6; display: grid; justify-items: center; gap: 18px; min-width: 0; perspective: 1100px }
-.pass__hint { color: var(--muted); text-transform: none; letter-spacing: .04em }
-
-.scard {
-  --rx: 0deg; --ry: 0deg; --fx: 50%; --fy: 50%;
-  position: relative; width: 100%; max-width: 620px; min-width: 0; aspect-ratio: 1.55; display: grid; grid-template-columns: 15% 1fr;
-  background: url('/fest-paper.svg') center / 100% 100% no-repeat; color: #11160F; transform-origin: 50% 60%;
-  filter: drop-shadow(0 30px 40px rgb(0 0 0 / .5));
-  transform: rotateX(var(--rx)) rotateY(var(--ry));
-  transition: transform .55s var(--m5-spring);
-  container: scard / inline-size;
-}
-.scard.is-tilted { transition: transform .08s linear }
-.scard__foil {
-  position: absolute; inset: 0; pointer-events: none; z-index: 4; opacity: 0; mix-blend-mode: overlay;
-  /* the light follows the pointer; masked by the paper itself so it never spills past the torn edge */
-  -webkit-mask: url('/fest-paper.svg') center / 100% 100% no-repeat; mask: url('/fest-paper.svg') center / 100% 100% no-repeat;
-  background: radial-gradient(circle 220px at var(--fx) var(--fy), rgb(255 245 220 / .7), rgb(var(--c-gold) / .25) 38%, rgb(var(--c-indigo) / .12) 58%, transparent 74%);
-  transition: opacity .35s ease;
-}
-.scard.is-tilted .scard__foil { opacity: 1 }
-.scard__stub {
-  position: relative; display: grid; place-items: center; background: transparent;
-  border-right: 3px dotted rgb(17 22 15 / .3);
-}
-.scard__stub span {
-  writing-mode: vertical-rl; rotate: 180deg; font-family: var(--f-mono); font-size: max(.75rem, 2.1cqw); letter-spacing: .24em;
-  text-transform: uppercase; color: rgb(17 22 15 / .64);
-}
-.scard__body { display: grid; grid-template-rows: auto auto 1fr auto; gap: 2.4cqw; padding: 4.2cqw 4.6cqw 3.6cqw }
-.scard__head { display: flex; justify-content: space-between; align-items: center; gap: 12px }
-.scard__brand { display: flex; align-items: center; gap: 1.6cqw; font-family: var(--f-mark); font-size: max(1.05rem, 3.4cqw) }
-.scard__logo { height: max(22px, 4.8cqw); width: auto; display: block; object-fit: contain }
-.scard__mark { width: 4.4cqw; height: 4.4cqw; color: #B5461F }
-.scard__kind { font-family: var(--f-mono); font-size: max(.75rem, 2cqw); letter-spacing: .1em; text-transform: uppercase; color: rgb(17 22 15 / .68) }
-.scard__name { display: flex; align-items: baseline; gap: 2cqw; border-bottom: 2px solid rgb(17 22 15 / .8); padding-bottom: .8cqw }
-.scard__k { font-family: var(--f-mono); font-size: max(.75rem, 2cqw); letter-spacing: .1em; text-transform: uppercase; color: rgb(17 22 15 / .65) }
-.scard__v { font-family: var(--f-display); font-weight: 800; font-size: max(1.35rem, 5.6cqw); line-height: 1; text-transform: uppercase; letter-spacing: .02em; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-.scard__v.is-empty { color: rgb(17 22 15 / .34) }
-.scard__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2cqw; align-items: center }
-
-.stamp {
-  position: relative; aspect-ratio: 1; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%;
-  display: grid; place-items: center;
-}
-.stamp__slot {
-  position: absolute; inset: 4%; border-radius: 50%; border: 2px dashed rgb(17 22 15 / .28); display: grid; place-content: center;
-  text-align: center; font-family: var(--f-display); font-weight: 800; font-size: max(.78rem, 2.2cqw); letter-spacing: .06em; color: rgb(17 22 15 / .4);
-  transition: border-color .25s, color .25s, background-color .25s;
-}
-.stamp__slot span { font-family: var(--f-mono); font-weight: 500; font-size: max(.75rem, 1.8cqw) }
-.stamp:not(.is-on):hover .stamp__slot { border-color: rgb(17 22 15 / .6); color: rgb(17 22 15 / .68); background: rgb(17 22 15 / .04) }
-.stamp:focus-visible { outline: 3px solid #11160F; outline-offset: 3px }
-.stamp__ink { position: absolute; inset: -6%; opacity: 0; pointer-events: none; mix-blend-mode: multiply }
-.stamp.is-on .stamp__ink { opacity: .9 }
-.stamp__svg { width: 100%; height: 100%; display: block }
-.stamp__fleck { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; opacity: 0; pointer-events: none }
-
-.scard__foot { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; flex-wrap: wrap; font-family: var(--f-mono); font-size: max(.75rem, 1.9cqw); letter-spacing: .08em; text-transform: uppercase; color: rgb(17 22 15 / .68) }
-.scard__foot-l { display: flex; align-items: center; gap: 1.6cqw }
-.scard__progress { display: flex; gap: .8cqw }
-.scard__progress i { width: 2.6cqw; height: 1cqw; border-radius: 2px; background: rgb(17 22 15 / .14); transition: background-color .3s }
-.scard__progress i.on { background: #11160F }
-.scard__cred { display: flex; align-items: center; gap: 1.4cqw; color: #11160F }
-.scard__barcode { width: 14cqw; height: 3cqw; flex: none }
-.scard__serial { font-size: max(.75rem, 1.8cqw); font-weight: 600; letter-spacing: .06em }
-.scard__done {
-  position: absolute; right: 4%; top: 9%; padding: .6cqw 2.2cqw; border: .7cqw double #B5461F; border-radius: 6px; rotate: 9deg;
-  font-family: var(--f-display); font-weight: 800; font-size: 5cqw; letter-spacing: .12em; text-transform: uppercase; color: #B5461F;
-  opacity: 0; scale: 2.2; transition: opacity .2s, scale .5s cubic-bezier(.3, 1.6, .5, 1); mix-blend-mode: multiply; pointer-events: none;
-}
-.scard.is-full .scard__done { opacity: .85; scale: 1; transition-delay: .55s }
-
-.scard__tool {
-  --ink: #B5461F; --d: 18cqw; position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); opacity: 0;
-  pointer-events: none; z-index: 5; transform-origin: 50% 50%; filter: drop-shadow(0 12px 10px rgb(0 0 0 / .3));
-}
-.scard__rubber {
-  position: absolute; inset: 0; border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in oklab, var(--ink) 88%, #000) 0 58%, var(--ink) 59% 72%, color-mix(in oklab, var(--ink) 70%, #000) 73% 78%, #2A2523 79%);
-  box-shadow: 0 7px 0 #1d1917, inset 0 -3px 6px rgb(0 0 0 / .35), inset 0 3px 4px rgb(255 255 255 / .15);
-}
-.scard__handle {
-  position: absolute; left: 50%; bottom: 46%; width: 26%; height: 105%; translate: -50% 0; border-radius: 40% 40% 10% 10% / 22% 22% 6% 6%;
-  background: linear-gradient(90deg, #6B3E1E, #B57744 42%, #7A4622);
-}
-.scard__handle::before {
-  content: ''; position: absolute; left: 50%; top: -22%; width: 170%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #C98A55, #8A5129 60%, #5E3417);
-}
-@media (prefers-reduced-motion: reduce) { .scard__done { transition: opacity .3s } .scard { transform: none } }
-@media (forced-colors: active) { .stamp.is-on .stamp__slot { border: 3px solid Highlight } .scard { forced-color-adjust: none } }
-
-/* ---- the record (light) ------------------------------------------------------------------------------------------- */
-.sec--record { color: var(--light-ink); color-scheme: light }
-.sec--record > .sec__in {
-  --ink-rgb: 18 14 11; --paper-rgb: 241 230 210; --accent-rgb: 168 72 28;
-  --ink: rgb(var(--ink-rgb)); --paper: rgb(var(--paper-rgb)); --accent: rgb(var(--accent-rgb));
-  --muted: color-mix(in oklab, var(--ink) 74%, var(--paper));
-  --ring: 2px solid var(--accent);
-  color: var(--ink);
-}
-.rec { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start }
-.rec__aside { grid-column: 1 / span 4; position: sticky; top: calc(var(--header) + 40px) }
-.sec.sec--record { background: var(--light-paper) }
-.rec__lip { position: absolute; left: 0; right: 0; top: 0; height: 64px; display: flex; perspective: 900px; pointer-events: none }
-.rec__lip span {
-  flex: 1 1 0; height: 100%; transform-origin: 50% 50%; backface-visibility: hidden; margin: 0 -.25px;
-  background: linear-gradient(90deg, rgb(255 255 255 / .2), transparent 7%, transparent 93%, rgb(255 255 255 / .2)),
-    linear-gradient(to bottom, rgb(var(--ink-rgb)), color-mix(in oklab, rgb(var(--ink-rgb)) 78%, var(--light-paper)));
-}
-.sec--record ::selection { background: var(--light-accent); color: var(--light-paper) }
-.sec--record .shead__lede { color: rgb(var(--ink-rgb) / .74) }
-.rec__list {
-  grid-column: 5 / span 8; list-style: none; border-bottom: 1px solid rgb(var(--ink-rgb) / .22);
-  display: grid; grid-template-columns: 2.2rem max-content minmax(0, 1fr); column-gap: var(--gutter);
-}
-.rec__row { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; padding: 18px 0 20px }
-.rec__rule { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgb(var(--ink-rgb) / .22); transform-origin: 0 50% }
-.rec__idx { color: var(--muted); padding-top: .5em }
-.rec__nummask { display: block; overflow: hidden; padding-bottom: .05em }
-.rec__num {
-  display: block; font-family: var(--f-mark); font-size: clamp(2.2rem, 3.5vw, 3.4rem); line-height: .92; letter-spacing: -.025em;
-  color: var(--ink); white-space: nowrap;
-}
-.rec__body { display: grid; gap: 8px; padding-top: .1em }
-.rec__text { font-size: clamp(.98rem, .92rem + .2vw, 1.08rem); line-height: 1.5; max-width: 46ch }
-.rec__era { color: var(--accent) }
-
 /* ---- footer: Interactive Era-Portal sign-off, dark-backdrop URJA portal & colophon ------------------------------- */
 .foot { position: relative; padding-top: calc(var(--header, 64px) + 4px); background: #0B0908; color: var(--paper); border-top: 1px solid rgb(var(--paper-rgb) / .1); overflow: clip }
 .foot__ticker {
@@ -955,36 +806,6 @@
   .seg--fixture .seg__sub { font-size: .75rem; letter-spacing: .04em }
   .seg__opt { padding: 6px 10px }
 
-  .sec--pass { min-height: 0 }
-  .pass { grid-template-columns: 1fr }
-  .pass__copy, .pass__stage { grid-column: 1 }
-  .pass__copy { display: contents }
-  .pass__copy > .shead { order: 1 }
-  .pass__stage { order: 2; gap: 10px }
-  .pass__form { order: 3 }
-  .scard { aspect-ratio: auto; grid-template-columns: 1fr; grid-template-rows: auto 1fr }
-  .scard__stub { border-right: 0; border-bottom: 3px dotted rgb(17 22 15 / .3); padding: 10px 0 }
-  .scard__stub span { writing-mode: horizontal-tb; rotate: 0deg; font-size: max(.75rem, 2.6cqw) }
-  .scard__body { gap: 4cqw; padding: 5cqw 6cqw 5cqw }
-  .scard__kind { display: none }
-  .scard__brand { font-size: 5.4cqw }
-  .scard__logo { height: 7cqw }
-  .scard__mark { width: 6.4cqw; height: 6.4cqw }
-  .scard__k { font-size: max(.75rem, 2.8cqw) } .scard__v { font-size: 8.4cqw }
-  .scard__grid { grid-template-columns: repeat(2, 1fr); gap: 5cqw 10cqw; padding: 2cqw 8cqw }
-  .stamp__slot { font-size: 4.6cqw } .stamp__slot span { font-size: max(.75rem, 3.4cqw) }
-  .scard__foot { font-size: max(.75rem, 2.8cqw) } .scard__progress i { width: 4cqw; height: 1.6cqw }
-  .scard__done { top: auto; bottom: 16%; right: 50%; translate: 50% 0; font-size: 8cqw }
-  .pass__hint { font-size: .78rem }
-
-  .rec { grid-template-columns: 1fr; row-gap: 28px }
-  .rec__aside { grid-column: 1; position: static }
-  .rec__list { grid-column: 1; grid-template-columns: 2.2rem minmax(0, 1fr) }
-  .rec__row { row-gap: 10px; padding: 16px 0 18px }
-  .rec__body { grid-column: 2 }
-  .rec__text { color: rgb(var(--ink-rgb) / .88) }
-  .rec__num { font-size: clamp(2.1rem, 11vw, 3.2rem) }
-
   .foot__cols { grid-template-columns: 1fr }
   .credit { grid-template-columns: 4.6rem minmax(0, 1fr) }
 }
@@ -1019,9 +840,6 @@
   .switch__knob { forced-color-adjust: none; background: ButtonText; box-shadow: none }
   .switch.is-on { forced-color-adjust: none; background: Highlight; border-color: Highlight; box-shadow: none }
   .switch.is-on .switch__knob { background: HighlightText }
-  .live__dot { forced-color-adjust: none; background: CanvasText }
-  .live__dot::after { box-shadow: none; border: 1px solid CanvasText }
-  .rec__rule { forced-color-adjust: none; background: CanvasText }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1085,7 +903,6 @@
 .sec--desk { --accent-rgb: var(--c-blue); --accent: rgb(var(--accent-rgb)) }
 .sec--campus { --accent-rgb: var(--c-clay); --accent: rgb(var(--accent-rgb)) }
 .sec--predict { --accent-rgb: var(--c-gold); --accent: rgb(var(--accent-rgb)) }
-.sec--pass { --accent-rgb: var(--c-indigo); --accent: rgb(var(--accent-rgb)) }
 .sec--relive { --accent-rgb: var(--c-rose); --accent: rgb(var(--accent-rgb)) }
 .foot { --accent-rgb: var(--c-gold); --accent: rgb(var(--accent-rgb)) }
 .foot__mark path:nth-child(1) { fill: rgb(var(--c-clay)) }

@@ -1,8 +1,60 @@
-// Multi-sport sample scorecards driven strictly by repo/sheet fixtures and matched gallery thumbnails.
-import { useState } from 'react'
+// ESPN / Olympic Broadcast Command Board:
+// - Full-width horizontal Broadcast Tab Bar (uppercase IBM Plex Mono, razor 2px bottom indicator)
+// - Asymmetric 2-column laptop layout: Left Hero Broadcast Stage (~64%) + Right "All Arenas" Switcher Rail (~36%)
+// - Zero random thumbnails, zero pulsing dots, zero repeated "Sample Data" badges.
+import { useMemo, useState } from 'react'
 import { SCORECARDS, type SportScorecard } from '../data/scorecards'
-import { photoMeta } from '../site/data'
 import './scorecard.css'
+
+type RailFilter = 'all' | 'live' | 'final'
+
+function numericScore(raw: string): number | null {
+  const m = raw.match(/[\d.]+/)
+  return m ? parseFloat(m[0]) : null
+}
+
+function leaderSide(card: SportScorecard): 'home' | 'away' | 'tie' {
+  const h = numericScore(card.home.score)
+  const a = numericScore(card.away.score)
+  if (h === null || a === null || h === a) return 'tie'
+  // Lower time wins in track events (e.g. 10.84s vs 11.02s)
+  if (card.sportId === 'athletics') return h < a ? 'home' : 'away'
+  return h > a ? 'home' : 'away'
+}
+
+function clockMeta(card: SportScorecard): string {
+  const b = card.breakdown
+  if (b.kind === 'cricket') return `${b.runRate} · ${b.reqRate}`
+  if (b.kind === 'field' || b.kind === 'kabaddi' || b.kind === 'basketball') return b.clock
+  if (b.kind === 'sets') return b.format
+  return b.eventTitle
+}
+
+function statusBadgeText(status: SportScorecard['status']): string {
+  if (status === 'live') return 'LIVE'
+  if (status === 'final') return 'FINAL'
+  return 'UPCOMING'
+}
+
+function SplitStat({ label, home, away }: { label: string; home: string | number; away: string | number }) {
+  const hn = numericScore(String(home)) ?? 0
+  const an = numericScore(String(away)) ?? 0
+  const total = hn + an
+  const pct = total > 0 ? Math.max(8, Math.min(92, (hn / total) * 100)) : 50
+  const lead = hn > an ? 'home' : an > hn ? 'away' : 'tie'
+  return (
+    <div className="sc-stat">
+      <span className="sc-stat__k">{label}</span>
+      <div className="sc-stat__vals">
+        <span className={'sc-stat__n' + (lead === 'home' ? ' is-lead' : '')}>{home}</span>
+        <span className={'sc-stat__n' + (lead === 'away' ? ' is-lead' : '')}>{away}</span>
+      </div>
+      <div className="sc-stat__bar" aria-hidden="true">
+        <span className="sc-stat__fill" style={{ width: `${pct.toFixed(1)}%` }} />
+      </div>
+    </div>
+  )
+}
 
 function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boolean }) {
   const b = card.breakdown
@@ -10,9 +62,26 @@ function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boo
   if (b.kind === 'cricket') {
     const batters = expanded ? b.batters : b.batters.slice(0, 2)
     return (
-      <div className="scboard__detail">
-        <div className="scboard__table-wrap">
-          <table className="scboard__table" aria-label="Batting and bowling scorecard">
+      <div className="sc-matrix sc-matrix--stack">
+        <div className="sc-balls" aria-label="Last over balls">
+          <span className="sc-balls__k">Last Over</span>
+          <div className="sc-balls__row">
+            {b.recentBalls.map((ball, i) => (
+              <span
+                key={i}
+                className={
+                  'sc-ball' +
+                  (ball === 'W' ? ' is-w' : ball === '6' ? ' is-6' : ball === '4' ? ' is-4' : '')
+                }
+              >
+                {ball}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="sc-twrap">
+          <table className="sc-table" aria-label="Batting scorecard">
             <thead>
               <tr>
                 <th>Batter</th>
@@ -26,8 +95,8 @@ function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boo
             <tbody>
               {batters.map(bt => (
                 <tr key={bt.name}>
-                  <td className="is-strong">{bt.name}{bt.onStrike ? ' *' : ''}</td>
-                  <td className="is-num is-strong">{bt.r}</td>
+                  <td className="is-name">{bt.name}{bt.onStrike ? ' *' : ''}</td>
+                  <td className="is-num is-em">{bt.r}</td>
                   <td className="is-num">{bt.b}</td>
                   <td className="is-num">{bt.fours}</td>
                   <td className="is-num">{bt.sixes}</td>
@@ -37,8 +106,9 @@ function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boo
             </tbody>
           </table>
         </div>
-        <div className="scboard__table-wrap">
-          <table className="scboard__table" aria-label="Current bowler">
+
+        <div className="sc-twrap">
+          <table className="sc-table" aria-label="Current bowler">
             <thead>
               <tr>
                 <th>Bowler</th>
@@ -51,85 +121,50 @@ function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boo
             </thead>
             <tbody>
               <tr>
-                <td className="is-strong">{b.bowler.name}</td>
+                <td className="is-name">{b.bowler.name}</td>
                 <td className="is-num">{b.bowler.o}</td>
                 <td className="is-num">{b.bowler.m}</td>
                 <td className="is-num">{b.bowler.r}</td>
-                <td className="is-num is-strong">{b.bowler.w}</td>
+                <td className="is-num is-em">{b.bowler.w}</td>
                 <td className="is-num">{b.bowler.econ}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div className="scboard__balls" aria-label="Recent over balls">
-          <span className="scboard__balls-k">Last over</span>
-          {b.recentBalls.map((ball, i) => (
-            <span
-              key={i}
-              className={
-                'scboard__ball' +
-                (ball === 'W' ? ' is-w' : ball === '4' || ball === '6' ? ' is-b' : '')
-              }
-            >
-              {ball}
-            </span>
-          ))}
-        </div>
       </div>
     )
   }
 
-  if (b.kind === 'field') {
+  if (b.kind === 'kabaddi' || b.kind === 'field') {
     return (
-      <div className="scboard__detail">
-        <div className="scboard__metrics">
+      <div className="sc-matrix sc-matrix--stack">
+        <div className="sc-stats3">
           {b.stats.map(st => (
-            <div key={st.label} className="scboard__metric">
-              <span className="scboard__metric-k">{st.label}</span>
-              <span className="scboard__metric-v">
-                <span>{st.home}</span>
-                <span>{st.away}</span>
-              </span>
-            </div>
+            <SplitStat key={st.label} label={st.label} home={st.home} away={st.away} />
           ))}
         </div>
-        {b.scorers.length > 0 && (
-          <div className="scboard__scorers" aria-label="Goal scorers">
-            {b.scorers.map((g, i) => (
-              <span key={i} className="scboard__chip">
-                {g.side === 'home' ? card.home.short : card.away.short} · {g.player}
-                <strong>{g.time}</strong>
-              </span>
-            ))}
+        {b.kind === 'field' && b.scorers.length > 0 && (
+          <div className="sc-scorers" aria-label="Goal scorers">
+            <span className="sc-scorers__k">Scorers</span>
+            <p className="sc-scorers__list">
+              {b.scorers.map((g, i) => (
+                <span key={i} className="sc-scorer">
+                  {g.player} <strong>{g.time}</strong>
+                  {i < b.scorers.length - 1 ? <span className="sc-scorer__sep" aria-hidden="true">·</span> : null}
+                </span>
+              ))}
+            </p>
           </div>
         )}
       </div>
     )
   }
 
-  if (b.kind === 'kabaddi') {
-    return (
-      <div className="scboard__detail">
-        <div className="scboard__metrics">
-          {b.stats.map(st => (
-            <div key={st.label} className="scboard__metric">
-              <span className="scboard__metric-k">{st.label}</span>
-              <span className="scboard__metric-v">
-                <span>{st.home}</span>
-                <span>{st.away}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
   if (b.kind === 'basketball') {
     return (
-      <div className="scboard__detail">
-        <div className="scboard__table-wrap">
-          <table className="scboard__table" aria-label="Quarter-by-quarter score">
+      <div className="sc-matrix sc-matrix--stack">
+        <div className="sc-twrap">
+          <table className="sc-table" aria-label="Quarter-by-quarter score">
             <thead>
               <tr>
                 <th>Team</th>
@@ -139,25 +174,32 @@ function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boo
             </thead>
             <tbody>
               <tr>
-                <td className="is-strong">{card.home.name}</td>
-                {b.quarters.map(q => <td key={q.label} className="is-num">{q.home}</td>)}
-                <td className="is-num is-strong">{card.home.score}</td>
+                <td className="is-name">{card.home.name}</td>
+                {b.quarters.map(q => (
+                  <td key={q.label} className={'is-num' + (q.home > q.away ? ' is-win' : '')}>{q.home}</td>
+                ))}
+                <td className="is-num is-em">{card.home.score}</td>
               </tr>
               <tr>
-                <td className="is-strong">{card.away.name}</td>
-                {b.quarters.map(q => <td key={q.label} className="is-num">{q.away}</td>)}
-                <td className="is-num is-strong">{card.away.score}</td>
+                <td className="is-name">{card.away.name}</td>
+                {b.quarters.map(q => (
+                  <td key={q.label} className={'is-num' + (q.away > q.home ? ' is-win' : '')}>{q.away}</td>
+                ))}
+                <td className="is-num is-em">{card.away.score}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div className="scboard__scorers" aria-label="Top scorers">
-          {b.topScorers.map((p, i) => (
-            <span key={i} className="scboard__chip">
-              {p.side === 'home' ? card.home.short : card.away.short} · {p.player}
-              <strong>{p.stat}</strong>
-            </span>
-          ))}
+        <div className="sc-scorers" aria-label="Top scorers">
+          <span className="sc-scorers__k">Leaders</span>
+          <p className="sc-scorers__list">
+            {b.topScorers.map((p, i) => (
+              <span key={i} className="sc-scorer">
+                {p.player} <strong>{p.stat}</strong>
+                {i < b.topScorers.length - 1 ? <span className="sc-scorer__sep" aria-hidden="true">·</span> : null}
+              </span>
+            ))}
+          </p>
         </div>
       </div>
     )
@@ -165,9 +207,9 @@ function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boo
 
   if (b.kind === 'sets') {
     return (
-      <div className="scboard__detail">
-        <div className="scboard__table-wrap">
-          <table className="scboard__table" aria-label={`${card.sport} set-by-set score`}>
+      <div className="sc-matrix">
+        <div className="sc-twrap">
+          <table className="sc-table sc-table--sets" aria-label={`${card.sport} set-by-set score`}>
             <thead>
               <tr>
                 <th>Side</th>
@@ -177,14 +219,18 @@ function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boo
             </thead>
             <tbody>
               <tr>
-                <td className="is-strong">{card.home.name}</td>
-                {b.sets.map(s => <td key={s.label} className="is-num">{s.home}</td>)}
-                <td className="is-num is-strong">{card.home.score}</td>
+                <td className="is-name">{card.home.name}</td>
+                {b.sets.map(s => (
+                  <td key={s.label} className={'is-num' + (s.home > s.away ? ' is-win' : '')}>{s.home}</td>
+                ))}
+                <td className="is-num is-em">{card.home.score}</td>
               </tr>
               <tr>
-                <td className="is-strong">{card.away.name}</td>
-                {b.sets.map(s => <td key={s.label} className="is-num">{s.away}</td>)}
-                <td className="is-num is-strong">{card.away.score}</td>
+                <td className="is-name">{card.away.name}</td>
+                {b.sets.map(s => (
+                  <td key={s.label} className={'is-num' + (s.away > s.home ? ' is-win' : '')}>{s.away}</td>
+                ))}
+                <td className="is-num is-em">{card.away.score}</td>
               </tr>
             </tbody>
           </table>
@@ -194,12 +240,12 @@ function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boo
   }
 
   return (
-    <div className="scboard__detail">
-      <div className="scboard__table-wrap">
-        <table className="scboard__table" aria-label={`${b.eventTitle} standings`}>
+    <div className="sc-matrix">
+      <div className="sc-twrap">
+        <table className="sc-table" aria-label={`${b.eventTitle} standings`}>
           <thead>
             <tr>
-              <th>#</th>
+              <th>Rank</th>
               <th>Athlete / Side</th>
               <th>Institution</th>
               <th className="is-num">{b.unitLabel}</th>
@@ -209,11 +255,11 @@ function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boo
           <tbody>
             {b.rows.map(r => (
               <tr key={`${r.rank}-${r.participant}`}>
-                <td>{String(r.rank).padStart(2, '0')}</td>
-                <td className="is-strong">{r.participant}</td>
+                <td className={'is-rank' + (r.rank === 1 ? ' is-win' : '')}>{r.rank}</td>
+                <td className="is-name">{r.participant}</td>
                 <td>{r.team}</td>
-                <td className="is-num is-strong">{r.mark}</td>
-                <td className="is-num">{r.note ?? '—'}</td>
+                <td className={'is-num is-em' + (r.rank === 1 ? ' is-win' : '')}>{r.mark}</td>
+                <td className="is-num is-muted">{r.note ?? '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -228,21 +274,29 @@ export function ScorecardBoard({ initialSportId }: { initialSportId?: string }) 
     ? (SCORECARDS.find(c => c.sportId === initialSportId)?.id ?? SCORECARDS[0].id)
     : SCORECARDS[0].id
   const [activeId, setActiveId] = useState(startId)
+  const [railFilter, setRailFilter] = useState<RailFilter>('all')
   const [expanded, setExpanded] = useState(false)
 
   const card = SCORECARDS.find(c => c.id === activeId) ?? SCORECARDS[0]
-  const thumb = card.photoId ? photoMeta(card.photoId) : null
+  const lead = leaderSide(card)
+  const wideScore = card.home.score.length > 3 || card.away.score.length > 3
+
+  const liveCount = useMemo(() => SCORECARDS.filter(s => s.status === 'live').length, [])
+  const railRows = useMemo(() => {
+    if (railFilter === 'live') return SCORECARDS.filter(s => s.status === 'live')
+    if (railFilter === 'final') return SCORECARDS.filter(s => s.status === 'final')
+    return SCORECARDS
+  }, [railFilter])
+
+  const pickSport = (id: string) => {
+    setActiveId(id)
+    setExpanded(false)
+  }
 
   return (
-    <div className="scboard" aria-label="Multi-sport sample scorecards">
-      <div className="scboard__bar">
-        <div className="scboard__bar-l">
-          <h3 className="scboard__title">Multi-Sport Scorecards</h3>
-          <span className="scboard__badge">Sample · Demo Data</span>
-        </div>
-      </div>
-
-      <div className="scboard__tabs" role="tablist" aria-label="Choose sport scorecard">
+    <div className="scboard" aria-label="Multi-sport scoreboard">
+      {/* Architectural Sport Navigation Ribbon */}
+      <div className="sc-tabs" role="tablist" aria-label="Select sport">
         {SCORECARDS.map(item => {
           const on = item.id === card.id
           return (
@@ -251,94 +305,158 @@ export function ScorecardBoard({ initialSportId }: { initialSportId?: string }) 
               type="button"
               role="tab"
               aria-selected={on}
-              className={`scboard__tab scboard__tab--${item.accent}` + (on ? ' is-on' : '')}
-              onClick={() => setActiveId(item.id)}
+              className={'sc-tab' + (on ? ' is-on' : '')}
+              onClick={() => pickSport(item.id)}
             >
-              {item.status === 'live' && <span className="scboard__tab-dot" aria-hidden="true" />}
               <span>{item.sport}</span>
+              {item.status === 'live' && <span className="sc-tab__live" aria-label="live">LIVE</span>}
             </button>
           )
         })}
       </div>
 
-      <article className="scboard__card" data-accent={card.accent} role="tabpanel" aria-label={`${card.sport} scorecard`}>
-        <div className="scboard__head">
-          <div>
-            <div className="scboard__meta">
-              <span className={'scboard__pill' + (card.status === 'live' ? ' is-live' : '')}>
-                {card.status === 'live' ? '● Live · Sample' : 'Sample · Demo Data'}
+      {/* Asymmetric 2-Column Broadcast Layout */}
+      <div className="sc-grid">
+        <article
+          className={'sc-hero' + (card.status === 'live' ? ' is-live' : '')}
+          role="tabpanel"
+          aria-label={`${card.sport} scoreboard`}
+        >
+          <div className="sc-meta">
+            <div className="sc-meta__l">
+              <span className={'sc-badge is-' + card.status}>
+                {statusBadgeText(card.status)}
               </span>
-              <span>{card.sport}</span>
-              <span>{card.stage}</span>
-              <span>{card.time}</span>
-              <span>{card.venue}</span>
+              <span className="sc-meta__txt">
+                {card.sport} · {card.stage} · {card.venue}
+              </span>
             </div>
-
-            <div className="scboard__matchup">
-              <div className="scboard__side">
-                <span className="scboard__team">{card.home.name}</span>
-                {card.home.sub && <span className="scboard__sub">{card.home.sub}</span>}
-              </div>
-
-              <div className="scboard__scorepair" aria-label={`${card.home.name} ${card.home.score}, ${card.away.name} ${card.away.score}`}>
-                <span>{card.home.score}</span>
-                <span className="scboard__dash" aria-hidden="true">–</span>
-                <span>{card.away.score}</span>
-              </div>
-
-              <div className="scboard__side scboard__side--away">
-                <span className="scboard__team">{card.away.name}</span>
-                {card.away.sub && <span className="scboard__sub">{card.away.sub}</span>}
-              </div>
-            </div>
-
-            <p className="scboard__summary">{card.summary}</p>
+            <span className="sc-meta__clock">{clockMeta(card)}</span>
           </div>
 
-          {thumb && (
-            <div className="scboard__thumb">
-              <img
-                src={thumb.sm}
-                width={thumb.smWidth}
-                height={thumb.smHeight}
-                alt={thumb.alt}
-                loading="lazy"
-                decoding="async"
-              />
+          <div className={'sc-stage' + (wideScore ? ' is-wide' : '')}>
+            <div className="sc-team sc-team--home">
+              <span className="sc-team__name">{card.home.name}</span>
+              {card.home.sub && <span className="sc-team__sub">{card.home.sub}</span>}
+            </div>
+
+            <div className={'sc-scoreline' + (wideScore ? ' is-wide' : '')} aria-label={`${card.home.name} ${card.home.score}, ${card.away.name} ${card.away.score}`}>
+              <span className={'sc-score' + (lead === 'away' ? ' is-trail' : lead === 'home' ? ' is-lead' : '')}>
+                {card.home.score}
+              </span>
+              <span className="sc-score__sep" aria-hidden="true">–</span>
+              <span className={'sc-score' + (lead === 'home' ? ' is-trail' : lead === 'away' ? ' is-lead' : '')}>
+                {card.away.score}
+              </span>
+            </div>
+
+            <div className="sc-team sc-team--away">
+              <span className="sc-team__name">{card.away.name}</span>
+              {card.away.sub && <span className="sc-team__sub">{card.away.sub}</span>}
+            </div>
+          </div>
+
+          <BreakdownView card={card} expanded={expanded} />
+
+          <div className="sc-foot">
+            <p className="sc-foot__note">{card.summary}</p>
+            <button
+              type="button"
+              className="sc-expand"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(e => !e)}
+            >
+              {expanded ? 'Hide Schedule ↑' : 'Full Scorecard ▾'}
+            </button>
+          </div>
+
+          {expanded && (
+            <div className="sc-drawer">
+              <h3 className="sc-drawer__h">{card.sport} Schedule · {card.venue}</h3>
+              <ul className="sc-fxlist">
+                {card.fixtures.map((fx, i) => (
+                  <li key={i} className="sc-fxrow">
+                    <span className="sc-fxrow__when">{fx.day} · {fx.time}</span>
+                    <span className="sc-fxrow__match">{fx.match}</span>
+                    <span className="sc-fxrow__venue">{fx.stage} · {fx.venue}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
-        </div>
+        </article>
 
-        <BreakdownView card={card} expanded={expanded} />
-
-        <div className="scboard__foot">
-          <span className="scboard__sub">{card.fixtures.length} fixture slot{card.fixtures.length === 1 ? '' : 's'} from URJA schedule · Sample Data</span>
-          <button
-            type="button"
-            className="scboard__expand"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(e => !e)}
-          >
-            {expanded ? 'Hide full scorecard ↑' : 'Full scorecard ▾'}
-          </button>
-        </div>
-
-        {expanded && (
-          <div className="scboard__drawer">
-            <h4 className="scboard__drawer-h">{card.sport} Fixtures &amp; Schedule ({card.venue})</h4>
-            <ul className="scboard__fxlist">
-              {card.fixtures.map((fx, i) => (
-                <li key={i} className="scboard__fxitem">
-                  <span className="scboard__fxday">{fx.day}</span>
-                  <span className="scboard__fxtime">{fx.time}</span>
-                  <span className="scboard__fxmatch">{fx.match}</span>
-                  <span className="scboard__fxvenue">{fx.stage} · {fx.venue}</span>
-                </li>
+        {/* Right Column: Around The Grounds Live Multi-Sport Switcher Rail */}
+        <aside className="sc-rail" aria-label="All arenas scoreboard switcher">
+          <div className="sc-rail__head">
+            <div className="sc-rail__title-row">
+              <h3 className="sc-rail__title">All Arenas</h3>
+              <span className="sc-rail__count">{SCORECARDS.length} Sports</span>
+            </div>
+            <div className="sc-rail__filters" role="group" aria-label="Filter arenas">
+              {([
+                ['all', 'All'],
+                ['live', `Live (${liveCount})`],
+                ['final', 'Final'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={'sc-rfilt' + (railFilter === key ? ' is-on' : '')}
+                  aria-pressed={railFilter === key}
+                  onClick={() => setRailFilter(key)}
+                >
+                  {label}
+                </button>
               ))}
-            </ul>
+            </div>
           </div>
-        )}
-      </article>
+
+          <div className="sc-rail__body">
+            <div
+              className="sc-rail__list"
+              data-lenis-prevent=""
+              data-lenis-prevent-wheel=""
+              data-lenis-prevent-touch=""
+              onWheel={e => e.stopPropagation()}
+              onTouchMove={e => e.stopPropagation()}
+            >
+              {railRows.map(item => {
+                const on = item.id === card.id
+                const rowLead = leaderSide(item)
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={'sc-row' + (on ? ' is-on' : '')}
+                    aria-pressed={on}
+                    onClick={() => pickSport(item.id)}
+                  >
+                    <div className="sc-row__top">
+                      <span className="sc-row__sport">{item.sport}</span>
+                      <span className={'sc-row__state is-' + item.status}>
+                        {statusBadgeText(item.status)}
+                      </span>
+                    </div>
+                    <div className="sc-row__body">
+                      <span className="sc-row__teams">
+                        <span className={rowLead === 'home' ? 'is-lead' : undefined}>{item.home.short}</span>
+                        <span className="sc-row__vs">v</span>
+                        <span className={rowLead === 'away' ? 'is-lead' : undefined}>{item.away.short}</span>
+                      </span>
+                      <span className="sc-row__score">
+                        <span className={rowLead === 'away' ? 'is-trail' : undefined}>{item.home.score}</span>
+                        <span className="sc-row__sep">–</span>
+                        <span className={rowLead === 'home' ? 'is-trail' : undefined}>{item.away.score}</span>
+                      </span>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
   )
 }

@@ -29,7 +29,6 @@ const ROUTE_META: Record<string, { title: string; accent: string; home?: boolean
   '/live': { title: 'LIVE HUB', accent: '#5B9BF2' },
   '/campus': { title: 'TIET GROUNDS', accent: '#D9733B', home: true },
   '/predictions': { title: 'PREDICTIONS', accent: '#E3AC4F', home: true },
-  '/goodies': { title: 'FEST PASS', accent: '#7C7FE6', home: true },
 }
 
 function metaForHref(href: string) {

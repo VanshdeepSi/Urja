@@ -1,8 +1,8 @@
 // Clean URLs on static hosting: inner pages serve site.html; deep festival routes (/predictions,
-// /checkin, /goodies, /campus) serve index.html so Header.tsx scrolls smoothly to that section.
+// /checkin, /campus) serve index.html so Header.tsx scrolls smoothly to that section.
 import fs from 'node:fs'
 const PAGES = ['live', 'sports', 'schedule', 'map', 'gallery', 'faq', 'contact', 'login', 'privacy']
-const HOME_ROUTES = ['predictions', 'checkin', 'check-in', 'goodies', 'campus']
+const HOME_ROUTES = ['predictions', 'checkin', 'check-in', 'campus']
 const siteSrc = fs.readFileSync('dist/site.html', 'utf8')
 const homeSrc = fs.readFileSync('dist/index.html', 'utf8')
 // each page names itself as canonical (site.html carries /sports as a placeholder)

@@ -21,7 +21,7 @@ import { ThemeSwitch } from './ThemeSwitch'
 import { LIVE_HUB, LOGIN, SPORTS_PAGE } from '../site/data'
 import { useSession } from '../site/auth'
 
-/** Fallback inline emblem (still used on stamp card canvas/SVG marks). */
+/** Fallback inline emblem. */
 export function Mark({ className = '', title }: { className?: string; title?: string }) {
   return (
     <svg className={'mark ' + className} viewBox="0 0 32 32" fill="currentColor" aria-hidden={title ? undefined : true}
@@ -80,12 +80,11 @@ function focusTargetFor(id: string): HTMLElement | null {
   return sec?.querySelector<HTMLElement>('[data-focus-target]') ?? null
 }
 
-const OWN = new Set(['match-desk', 'campus', 'predict', 'pass', 'record', 'relive', 'credits'])
+const OWN = new Set(['match-desk', 'campus', 'predict', 'relive', 'credits'])
 const PATH_TARGET: Record<string, string> = {
   '/predictions': 'predict',
   '/checkin': 'predict',
   '/check-in': 'predict',
-  '/goodies': 'pass',
   '/campus': 'campus',
 }
 
@@ -94,8 +93,6 @@ const NAV = [
   { id: 'match-desk', label: 'Match desk', n: '02' },
   { id: 'campus', label: 'Grounds', n: '03' },
   { id: 'predict', label: 'Predict', n: '04' },
-  { id: 'pass', label: 'Fest pass', n: '05' },
-  { id: 'record', label: 'Record', n: '06' },
 ] as const
 
 const PAGE_TABS: readonly { href: string; label: string; hash?: string; current?: boolean }[] = [
@@ -468,10 +465,10 @@ export function Header() {
             <p className="menu__k menu__k--sub" id="menu-onpage" ref={el => { items.current[8] = el }}>On This Page</p>
             <ol className="menu__list menu__list--sub">
               {[
-                { href: '#match-desk', label: 'Live Match Desk', hash: 'match-desk' },
+                { href: '#match-desk', label: 'Live Scoreboard', hash: 'match-desk' },
                 { href: '#campus', label: 'TIET Grounds', hash: 'campus' },
                 { href: '#predict', label: 'Predictions & Check-In', hash: 'predict' },
-                { href: '#pass', label: 'Fest Pass & Goodies', hash: 'pass' },
+                { href: '#relive', label: 'Gallery Filmstrip', hash: 'relive' },
               ].map((t, i) => (
                 <li key={t.label} ref={el => { items.current[i + 9] = el }}>
                   <a href={t.href} onClick={go(t.hash)}>
@@ -482,7 +479,7 @@ export function Header() {
             </ol>
           </nav>
           <p className="menu__note" ref={el => { items.current[13] = el }}>
-            URJA 2027 · Thapar Institute, Patiala<br />Fixtures, picks and the pass are sample data · demo
+            URJA 2027 · Thapar Institute, Patiala<br />Scores, fixtures and picks are demo data.
           </p>
         </dialog>
       </header>

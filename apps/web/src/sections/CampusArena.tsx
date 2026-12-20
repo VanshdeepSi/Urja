@@ -3,7 +3,7 @@
 import { handleRouteClick } from '../chrome/routeTransition'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SPORTS, photoMeta, SPORTS_PAGE, sportHref, type Sport } from '../site/data'
-import { SectionHead } from './Record'
+import { SectionHead } from './reveal'
 import { CampusBlueprint, CAMPUS_VENUES, venueForSport, type VenueId } from './CampusBlueprint'
 
 type ArenaFilter = 'all' | 'outdoor' | 'indoor' | 'madness'

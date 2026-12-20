@@ -281,24 +281,45 @@ export default function LiveHub() {
   return (
     <div className="wrap lh">
       <header className="lh-head">
-        <h1>Live Hub</h1>
-        {import.meta.env.DEV && <p>Demo feed</p>}
+        <div className="lh-head__l">
+          <h1>Live Hub</h1>
+          <p className="lh-head__sub">Broadcast scores across every URJA arena</p>
+        </div>
+        <span className="lh-head__tag">Demo Feed</span>
       </header>
 
-      {stale && (
-        <div className="lh-feed">
-          <p role="status">{fixtures ? 'Connection lost. Showing the last available scores.' : 'The match feed is temporarily unavailable.'}</p>
-          <button type="button" className="btn btn--ghost" onClick={retry}>Retry</button>
+      {(stale || streams.length === 0) && (
+        <div className="lh-status-bar" role="status">
+          <span className="lh-status-bar__msg">
+            {stale
+              ? (fixtures ? 'Live feed connection lost — showing last available scores.' : 'External stream feed offline — showing broadcast demo scoreboard.')
+              : (fixtures ? 'No live video streams active right now — broadcast scoreboard active below.' : 'Connecting to live stream feed…')}
+          </span>
+          {stale && (
+            <button type="button" className="lh-status-bar__btn" onClick={retry}>Retry</button>
+          )}
         </div>
       )}
-      <div className="lh-main">
-        <section className="lh-streams" aria-labelledby="streams-heading">
-          <div className="lh-section-head">
-            <h2 id="streams-heading">Streams</h2>
-            <a className="lh-jump" href="#match-scorecard">Scorecard <span aria-hidden="true">↓</span></a>
-          </div>
-          {streams.length ? (
-            <>
+
+      <section className="lh-board" aria-label="Broadcast scoreboard">
+        <ScorecardBoard />
+      </section>
+
+      {match && (
+        <section id="match-scorecard" className="lh-api-card" aria-labelledby="scorecard-heading">
+          <h2 id="scorecard-heading" ref={scoreHeading} tabIndex={-1}>Selected Live Fixture</h2>
+          <Scorecard match={match} sport={sportName(match.sportId)} />
+          <CopyMatchLink key={match.id} id={match.id} />
+        </section>
+      )}
+
+      {(streams.length > 0 || rows.length > 0) && (
+        <div className="lh-extra">
+          {streams.length > 0 && (
+            <section className="lh-streams" aria-labelledby="streams-heading">
+              <div className="lh-section-head">
+                <h2 id="streams-heading">Streams</h2>
+              </div>
               <div className="lh-grid">
                 {streams.slice(0, streamLimit).map(({ match: fixture, source }) => (
                   <StreamCard key={`${fixture.id}:${source?.url ?? ''}`} match={fixture} sport={sportName(fixture.sportId)} source={source}
@@ -307,50 +328,40 @@ export default function LiveHub() {
               </div>
               {streams.length > streamLimit && <button type="button" className="lh-more"
                 onClick={() => setStreamLimit(n => n + STREAMS_PER_BATCH)}>Show more streams</button>}
-            </>
-          ) : <p className="lh-matches__empty" role="status">{fixtures ? 'Streams will appear when fixtures are available.' : stale ? 'Streams are unavailable.' : 'Loading fixtures…'}</p>}
-        </section>
+            </section>
+          )}
 
-        <section id="match-scorecard" aria-labelledby="scorecard-heading">
-          <h2 id="scorecard-heading" ref={scoreHeading} tabIndex={-1}>Scorecard</h2>
-          {match
-            ? <>
-                <Scorecard match={match} sport={sportName(match.sportId)} />
-                <CopyMatchLink key={match.id} id={match.id} />
-              </>
-            : <ScorecardBoard />}
-        </section>
-
-        <section className="lh-matches" aria-labelledby="matches-heading">
-          <div className="lh-matches__head">
-            <h2 id="matches-heading">Matches</h2>
-            <div className="lh-filters" role="group" aria-label="Filter matches">
-              {CATEGORIES.map(c => (
-                <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setFilter(c.id)}>
-                  {c.label}{c.id === 'live' && live.length > 0 && <span>{live.length}</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-          {rows.length ? (
-            <ul className="lh-list">
-              {rows.map(row => (
-                <li key={row.id}>
-                  <a href={matchHref(row.id)} aria-current={match?.id === row.id || undefined} onClick={e => showScorecard(e, row.id)}>
-                    <span className="lh-list__name">
-                      <strong>{matchTitle(row, sportName(row.sportId))}</strong>
-                      <span>{[row.home && row.away ? sportName(row.sportId) : null, row.venue].filter(Boolean).join(' · ')}</span>
-                    </span>
-                    {hasScore(row) ? <span className="lh-list__score">{row.homeScore} – {row.awayScore}</span>
-                      : row.status === 'scheduled' ? <time dateTime={row.startsAt}>{displayDate.format(new Date(row.startsAt))} IST</time> : <span>—</span>}
-                    <span className="lh-list__arrow" aria-hidden="true">→</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="lh-matches__empty" role="status">{fixtures ? CATEGORIES.find(c => c.id === category)?.empty : stale ? 'Fixtures are unavailable.' : 'Loading fixtures…'}</p>}
-        </section>
-      </div>
+          {rows.length > 0 && (
+            <section className="lh-matches" aria-labelledby="matches-heading">
+              <div className="lh-matches__head">
+                <h2 id="matches-heading">Feed Fixtures</h2>
+                <div className="lh-filters" role="group" aria-label="Filter matches">
+                  {CATEGORIES.map(c => (
+                    <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setFilter(c.id)}>
+                      {c.label}{c.id === 'live' && live.length > 0 && <span>{live.length}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <ul className="lh-list">
+                {rows.map(row => (
+                  <li key={row.id}>
+                    <a href={matchHref(row.id)} aria-current={match?.id === row.id || undefined} onClick={e => showScorecard(e, row.id)}>
+                      <span className="lh-list__name">
+                        <strong>{matchTitle(row, sportName(row.sportId))}</strong>
+                        <span>{[row.home && row.away ? sportName(row.sportId) : null, row.venue].filter(Boolean).join(' · ')}</span>
+                      </span>
+                      {hasScore(row) ? <span className="lh-list__score">{row.homeScore} – {row.awayScore}</span>
+                        : row.status === 'scheduled' ? <time dateTime={row.startsAt}>{displayDate.format(new Date(row.startsAt))} IST</time> : <span>—</span>}
+                      <span className="lh-list__arrow" aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
     </div>
   )
 }

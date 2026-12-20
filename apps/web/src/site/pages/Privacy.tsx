@@ -14,13 +14,13 @@ export default function Privacy() {
           <h2>What we collect</h2>
           <ul>
             <li><b>Your Google account basics</b> when you choose “Sign in with Google”: your name, email address and profile photo. We never see your Google password.</li>
-            <li><b>What you do on URJA</b>: the sports you register for (and team members you list), your match predictions, points, the stamps on your fest pass and any goodies you collect.</li>
+            <li><b>What you do on URJA</b>: the sports you register for (and team members you list), your match predictions and points.</li>
             <li><b>Messages</b> you send through the contact page: your name, email and message.</li>
           </ul>
           <p>We don’t use advertising trackers and we don’t sell or rent your information.</p>
           <h2>Why we use it</h2>
           <ul>
-            <li>To run the festival: registrations, fixtures, check-ins at the venue, points, the leaderboard and goodies.</li>
+            <li>To run the festival: registrations, fixtures, check-ins at the venue, points and the leaderboard.</li>
             <li>To recognise Thapar students, whose @thapar.edu address marks them automatically.</li>
             <li>To answer your messages and send festival updates you’d expect, such as registration confirmations.</li>
           </ul>

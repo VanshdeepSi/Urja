@@ -21,12 +21,10 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
   }
 
   const hubs: SpotlightItem[] = [
-    { id: 'hub-live', group: 'Hubs', title: 'Match Desk Demo', meta: 'Sample Kabaddi scores and fixtures', ...jump('match-desk', '/#match-desk') },
+    { id: 'hub-live', group: 'Hubs', title: 'Live Scoreboard', meta: 'Multi-sport scores, stats & schedules', ...jump('match-desk', '/#match-desk') },
     { id: 'hub-predict', group: 'Hubs', title: 'Predictions & Venue Check-In', meta: 'Back winner (+10), venue check-in (+5)', ...jump('predict', '/predictions') },
-    { id: 'hub-pass', group: 'Hubs', title: 'Fest Pass & Stamp Goodies', meta: 'Collect all 4 era stamps · Download pass PNG', ...jump('pass', '/goodies') },
     { id: 'hub-campus', group: 'Hubs', title: 'TIET Patiala Campus Arena', meta: 'Interactive campus grounds, courts & venues', ...jump('campus', '/campus') },
-    { id: 'hub-record', group: 'Hubs', title: 'On the Record · Indian Olympic History', meta: '1928–2024 verified milestones', ...jump('record', '/#record') },
-    { id: 'hub-relive', group: 'Hubs', title: 'Memories of URJA ’26 Gallery', meta: '40 campus frames · Lightbox viewer', ...jump('relive', '/#relive') },
+    { id: 'hub-relive', group: 'Hubs', title: 'Memories of URJA ’26 Gallery', meta: 'Campus frames & lightbox viewer', ...jump('relive', '/#relive') },
   ]
 
   const eras: SpotlightItem[] = ERAS.map(e => ({
@@ -223,9 +221,9 @@ export function ScorebugDock({
   if (!visible) return null
 
   const links = [
-    { id: 'match-desk', label: 'Match desk', c: 'clay' },
+    { id: 'match-desk', label: 'Scoreboard', c: 'clay' },
     { id: 'predict', label: 'Pick & check in', c: 'indigo' },
-    { id: 'pass', label: 'Fest pass', c: 'blue' },
+    { id: 'relive', label: 'Gallery', c: 'blue' },
     { id: 'campus', label: 'Grounds', c: 'gold' },
   ] as const
 
