@@ -12,10 +12,15 @@ type Pick = { fixtureId: string; winner: Side; margin: string | null; locked: bo
 type Match = { id: string; sportId: string; home: string | null; away: string | null; label: string }
 
 // Reuse the original festival schedule without publishing demo matches to the feed.
-const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)
+const previewSchedule: Record<string, string> = {
+  football: 'THAPAR vs GMC',
+  hockey: 'Falcons vs Titans',
+  cricket: 'THAPAR vs MU',
+  basketball: 'THAPAR vs PEC',
+  volleyball: 'THAPAR vs GMC',
+}
 const previewMatches: Match[] = SCORECARDS.flatMap(card => {
-  if (!['hockey', 'football', 'cricket', 'basketball', 'volleyball'].includes(card.sportId)) return []
-  const slot = card.fixtures.find(f => /^(THAPAR|Falcons) vs \w+$/i.test(f.match))
+  const slot = card.fixtures.find(f => f.match === previewSchedule[card.sportId])
   if (!slot) return []
   const [home, away] = slot.match.split(' vs ')
   return [{ id: 'preview-' + card.id, sportId: card.sportId, home, away,
@@ -104,7 +109,7 @@ function PickForm({ match, token, saved, refresh, previewSave }: {
             <div className="slip__actions">
               {token || previewSave ? <>
                 <button className="btn btn--accent" disabled={!winner || busy || !changed}>{saved ? 'Update pick' : 'Save pick'}</button>
-                {saved && <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => submit(true)}>Clear</button>}
+                <button type="button" className="btn btn--ghost" aria-hidden={!saved} disabled={busy || !saved} onClick={() => submit(true)}>Clear</button>
               </> : <a className="btn btn--accent" href="/login?next=predictions">Log in to play</a>}
             </div>
           </div>
@@ -118,15 +123,15 @@ function PickForm({ match, token, saved, refresh, previewSave }: {
 }
 
 export function Predictions({ selected, onSelect }: { selected: string; onSelect: (id: string) => void }) {
-  const { fixtures, stale } = useContext(HomeFixtures)
+  const { fixtures } = useContext(HomeFixtures)
+  const open = fixtures?.filter(pickable) ?? []
+  const preview = open.length === 0
   const session = useSession()
-  const me = useFeed<{ predictions: Pick[] }>(session ? 'me' : null, session?.token)
-  const open = fixtures?.filter(pickable)
-  const preview = localPreview && !open?.length
-  const choices = preview ? previewMatches : open?.map(f => ({
+  const me = useFeed<{ predictions: Pick[] }>(session && !preview ? 'me' : null, session?.token)
+  const choices = preview ? previewMatches : open.map(f => ({
     ...f, label: sportLabel(f.sportId) + ' · ' + f.home + ' vs ' + f.away + ' · ' + displayDate.format(Date.parse(f.startsAt)) + ' IST',
   }))
-  const match = choices?.find(f => f.id === selected) ?? choices?.[0]
+  const match = choices.find(f => f.id === selected) ?? choices[0]
   const saved = me.data?.predictions.find(p => p.fixtureId === match?.id)
   return (
     <section id="predict" className="sec sec--predict" aria-labelledby="predict-h">
@@ -138,14 +143,14 @@ export function Predictions({ selected, onSelect }: { selected: string; onSelect
         </header>
         {match ? <>
           <select className="pv__matches" aria-label="Fixture" value={match.id} onChange={e => onSelect(e.target.value)}>
-            {choices?.map(f => <option value={f.id} key={f.id}>{f.label}</option>)}
+            {choices.map(f => <option value={f.id} key={f.id}>{f.label}</option>)}
           </select>
           <div className="pv__trackline">{preview && <b>Preview fixtures</b>}<span>Winner +10</span><span>Winner &amp; margin +25</span></div>
           {preview ? <PreviewPick key={match.id} match={match} />
             : me.error ? <p role="alert">{me.error} <button className="btn btn--ghost" onClick={me.retry}>Retry</button></p>
             : session && !me.data ? <p>Loading your picks…</p>
             : <PickForm key={JSON.stringify([session?.user.id, match.id, saved])} match={match} token={session?.token} saved={saved} refresh={me.retry} />}
-        </> : <p>{fixtures ? 'No fixtures are open for predictions.' : stale ? 'Fixtures unavailable.' : 'Loading matches…'}</p>}
+        </> : <p>No fixtures are open for predictions.</p>}
       </div>
     </section>
   )

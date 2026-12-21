@@ -526,7 +526,8 @@
   .faceoff__cta > span[aria-hidden=true] { translate: 0 4px }
   .faceoff__cta > span:first-child[aria-hidden=true] { translate: 0 -4px }
   .pv__form .slip__actions .btn { transition: opacity .22s ease, transform .25s var(--pick-ease), background-color .22s ease }
-  .pv__form .slip__actions .btn--ghost { animation: pick-arrive .26s var(--pick-ease) backwards }
+  .pv__form .slip__actions .btn--ghost { transition: opacity .2s ease, translate .28s var(--pick-ease), visibility .2s }
+  .pv__form .slip__actions .btn--ghost[aria-hidden=true] { translate: 0 4px }
 }
 @media (prefers-reduced-motion: reduce) {
   .pv__form .faceoff__side, .pv__form .faceoff__side::before, .pv__form .faceoff__side::after,
@@ -574,6 +575,8 @@
 .slip .pred__odo { font-size: clamp(3.2rem, 4.6vw, 4.4rem); color: #11160f }
 .pred__of { font-family: var(--f-mono); font-size: var(--fs-mono); letter-spacing: .08em; color: rgb(17 22 15 / .58); text-transform: uppercase }
 .slip__actions { display: flex; gap: 10px; flex-wrap: wrap }
+.pv__form .slip__actions .btn--accent { min-width: 9em }
+.pv__form .slip__actions .btn--ghost[aria-hidden=true] { visibility: hidden; opacity: 0; pointer-events: none }
 .slip .btn--accent { background: #11160f; color: #f1ecdc }
 .slip .btn--accent:hover { background: #B5461F }
 .slip .btn--accent:active, .slip .btn--ghost:active { transform: scale(.97) }
