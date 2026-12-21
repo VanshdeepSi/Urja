@@ -64,7 +64,7 @@ export function Footer() {
     travelToId('top', { focus: first })
   }
 
-  const tickerText = '01 AADI \u00B7 02 VIRASAT \u00B7 03 UDAAN \u00B7 04 VIJAY \u00B7 THAPAR INSTITUTE, PATIALA \u00B7 URJA \u201927 \u00B7 '
+  const tickerText = 'AADI \u00B7 VIRASAT \u00B7 UDAAN \u00B7 VIJAY \u00B7 THAPAR INSTITUTE, PATIALA \u00B7 URJA \u201927 \u00B7 '
   const active = activeEra !== null ? ERA_LETTERS[activeEra] : null
 
   return (
