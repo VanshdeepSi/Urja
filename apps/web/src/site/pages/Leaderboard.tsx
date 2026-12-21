@@ -12,8 +12,8 @@ function Results(){
   const session=useSession()
   const fans=view==='leaderboard?limit=100'
   const colleges=view==='leaderboard/colleges'
-  const {data,error,retry}=useFeed<Board>(view,session?.token,30000)
-  const entries=data?.entries||[]
+  const {data}=useFeed<Board>(view,session?.token,30000)
+  const entries=Array.isArray(data?.entries)?data.entries:[]
   const rows=entries.map(e=>({
     name:e.displayName||e.college||'Independent',rank:e.rank,value:e.points,mine:e.isMe||e.isMine,
     dept:fans?e.college||'Independent':colleges?e.fans+' fans':e.won+' W · '+e.drawn+' D · '+e.lost+' L'
@@ -35,7 +35,6 @@ function Results(){
     </select>
     {fans||colleges?<a href="/predictions">Make a pick →</a>:<small>Win 3 · Draw 1 · Loss 0</small>}</div>
     {data?.me && <p>Your rank {data.me.rank||'—'} · {data.me.points} pts</p>}
-    {error && <button onClick={retry}>Rankings offline · Retry</button>}
     <Standings rows={rows.length?rows:sample} unit="Pts" demo={!rows.length}/>
   </>
 }
