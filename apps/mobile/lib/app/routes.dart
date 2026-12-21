@@ -10,9 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/keys.dart';
 import '../core/motion.dart';
 import '../core/tokens.dart';
-import '../data/auth_gate.dart';
 import '../data/store.dart';
-import '../features/auth/sign_in_sheet.dart';
 import '../features/home/photo_viewer.dart';
 import '../features/live/match_page.dart';
 import '../features/predict/leaderboard_page.dart';
@@ -31,17 +29,24 @@ import '../ui/sheet_scaffold.dart';
 abstract final class Routes {
   /// Set by UrjaApp.
   static late AppStore store;
-  static NavigatorState get _nav => rootNavigatorKey.currentState!;
   static Color get _accent => store.dock.tab.value.accent;
 
   /// Pushes a full-screen page (keeps the accent of the current tab).
   /// [dismissible] pages (DragDismiss) keep the page behind painted, so a drag reveals it.
-  static Future<T?> push<T>(Widget page, {String? name, bool dismissible = false}) =>
-      _nav.push<T>(UrjaPageRoute<T>(builder: (_) => page, accent: _accent, dismissible: dismissible, settings: RouteSettings(name: name)));
+  static Future<T?> push<T>(Widget page, {String? name, bool dismissible = false}) async {
+    if (!store.signedIn) return null;
+    return rootNavigatorKey.currentState?.push<T>(UrjaPageRoute<T>(
+      builder: (_) => page, accent: _accent, dismissible: dismissible, settings: RouteSettings(name: name),
+    ));
+  }
 
   /// Opens a sheet. [detents] are fractions of the screen height; the first is where it opens.
-  static Future<T?> sheet<T>(Widget content, {List<double> detents = const [.6, .92], String? name}) =>
-      _nav.push<T>(UrjaSheetRoute<T>(builder: (_) => content, detents: detents, accent: _accent, settings: RouteSettings(name: name)));
+  static Future<T?> sheet<T>(Widget content, {List<double> detents = const [.6, .92], String? name}) async {
+    if (!store.signedIn) return null;
+    return rootNavigatorKey.currentState?.push<T>(UrjaSheetRoute<T>(
+      builder: (_) => content, detents: detents, accent: _accent, settings: RouteSettings(name: name),
+    ));
+  }
 
   // ---- the app's routes ----
   static Future<void> openMatch(String fixtureId, {List<String>? channel}) =>
@@ -56,17 +61,11 @@ abstract final class Routes {
   static Future<void> openContact() => sheet(const ContactSheet(), detents: const [.92], name: 'contact');
   static Future<void> openPhoto(int index) => push(PhotoViewer(index: index), name: 'photo:$index', dismissible: true);
 
-  /// The pass (signed out: the gate with "Log in to show your pass").
-  static Future<void> openPass() async {
-    await AuthGate.require(rootNavigatorKey.currentContext!, reason: 'Log in to show your pass', action: () => push(const PassPage(), name: 'pass', dismissible: true));
-  }
-
-  /// The sign-in sheet. Resolves true when the user signed in.
-  static Future<bool> openSignIn({String? reason}) async =>
-      await sheet<bool>(SignInSheet(reason: reason), detents: const [.6], name: 'signin') ?? false;
+  static Future<void> openPass() => push(const PassPage(), name: 'pass', dismissible: true);
 
   /// Closes routes and sheets, then shows [tab]. [toNow]: scroll it to its top (Live: now).
   static void switchTab(AppTab tab, {bool toNow = false, bool haptic = true}) {
+    if (!store.signedIn) return;
     final nav = rootNavigatorKey.currentState;
     nav?.popUntil((r) => r.isFirst);
     final dock = store.dock;
@@ -103,9 +102,6 @@ abstract final class Routes {
         openPointsHistory();
       case 'settings':
         openSettings();
-      case 'signin':
-      case 'login':
-        openSignIn();
       case 'rules':
         openRules();
     }

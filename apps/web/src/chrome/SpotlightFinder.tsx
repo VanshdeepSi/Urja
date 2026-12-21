@@ -1,7 +1,7 @@
 // Shared ⌘K Fest Spotlight (works on both Home and inner pages) + Expandable Live Campus Scorebug & Torch Roar Dock.
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { HomeFixtures, sportLabel, matchHref } from '../site/fixtures'
 import { ERAS } from '../core/content'
-import { PRIMARY_LIVE_SCORECARD } from '../data/scorecards'
 import { SPORTS, ALSO, LIVE_HUB, LOGIN, SPORTS_PAGE, sportHref } from '../site/data'
 import './chrome-widgets.css'
 
@@ -21,8 +21,10 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
   }
 
   const hubs: SpotlightItem[] = [
-    { id: 'hub-live', group: 'Hubs', title: 'Live Scoreboard', meta: 'Multi-sport scores, stats & schedules', ...jump('match-desk', '/#match-desk') },
-    { id: 'hub-predict', group: 'Hubs', title: 'Predictions & Venue Check-In', meta: 'Back winner (+10), venue check-in (+5)', ...jump('predict', '/predictions') },
+    { id: 'hub-live', group: 'Hubs', title: 'Match desk', meta: 'Live scores and fixtures', ...jump('match-desk', '/#match-desk') },
+    { id: 'hub-predict', group: 'Hubs', title: 'Predictions', meta: 'Pick the winner and winning margin', ...jump('predict', '/predictions') },
+    { id: 'hub-pass', group: 'Hubs', title: 'Goodies', meta: 'Reserve merchandise · QR pass for pickup', href: '/goodies' },
+    { id: 'hub-rank', group: 'Hubs', title: 'Leaderboard', meta: 'Live Hub · Fan and college points', href: '/live#leaderboard' },
     { id: 'hub-campus', group: 'Hubs', title: 'TIET Patiala Campus Arena', meta: 'Interactive campus grounds, courts & venues', ...jump('campus', '/campus') },
     { id: 'hub-relive', group: 'Hubs', title: 'Memories of URJA ’26 Gallery', meta: 'Campus frames & lightbox viewer', ...jump('relive', '/#relive') },
   ]
@@ -58,7 +60,7 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
     { id: 'pg-login', group: 'Pages', title: LOGIN.label, meta: 'URJA account · Google login', href: LOGIN.href },
     { id: 'pg-gallery', group: 'Pages', title: 'Photo Archive', meta: 'Filterable URJA ’26 justified gallery', href: '/gallery' },
     { id: 'pg-live', group: 'Pages', title: LIVE_HUB.label, meta: 'Match streams and live scorecards', href: LIVE_HUB.href },
-    { id: 'pg-faq', group: 'Pages', title: 'FAQs & Participant Guide', meta: 'Eligibility, travel, stay & rules', href: '/faq' },
+    { id: 'pg-faq', group: 'Pages', title: 'FAQs & Participant Guide', meta: 'Eligibility, travel, stay & rules', href: '/contact#faq' },
     { id: 'pg-contact', group: 'Pages', title: 'Contact & Directions', meta: 'Thapar Institute, Patiala · Write to URJA', href: '/contact' },
   ]
 
@@ -149,7 +151,7 @@ export function SpotlightFinder({
             className="spot__input"
             value={query}
             onChange={e => { setQuery(e.target.value); setCursor(0) }}
-            placeholder="Jump to cricket, schedule, live score, check-in, pass…"
+            placeholder="Jump to cricket, schedule, live score, leaderboard, goodies…"
             autoComplete="off"
             spellCheck={false}
           />
@@ -178,7 +180,7 @@ export function SpotlightFinder({
           ))}
           {filtered.length === 0 && (
             <li className="spot__empty">
-              No festival match for “{query}”. Try “cricket”, “schedule”, “pass”, or “check-in”.
+              No festival match for “{query}”. Try “cricket”, “schedule”, “leaderboard”, or “goodies”.
             </li>
           )}
         </ul>
@@ -218,12 +220,13 @@ export function ScorebugDock({
     window.setTimeout(() => setSparking(false), 380)
   }
 
-  if (!visible) return null
+  const { featured: match, stale } = useContext(HomeFixtures)
+  if (!visible || stale || !match?.home || !match.away) return null
 
   const links = [
-    { id: 'match-desk', label: 'Scoreboard', c: 'clay' },
-    { id: 'predict', label: 'Pick & check in', c: 'indigo' },
-    { id: 'relive', label: 'Gallery', c: 'blue' },
+    { id: 'match-desk', label: 'Match desk', c: 'clay' },
+    { id: 'predict', label: 'Predictions', c: 'indigo' },
+    { id: 'pass', label: 'Goodies', c: 'blue' },
     { id: 'campus', label: 'Grounds', c: 'gold' },
   ] as const
 
@@ -232,17 +235,17 @@ export function ScorebugDock({
       {expanded && (
         <div className="dock__panel" id="dock-panel">
           <div className="dock__top">
-            <span className="dock__tag"><span className="dock__live">Live</span> {PRIMARY_LIVE_SCORECARD.sport} · sample</span>
+            <span className="dock__tag"><span className="dock__live">Live</span> {sportLabel(match.sportId)}</span>
             <button type="button" className="dock__min" onClick={() => setExpanded(false)} aria-label="Close live scores">
               <span aria-hidden="true">×</span>
             </button>
           </div>
-          <div className="dock__score" aria-label={`${PRIMARY_LIVE_SCORECARD.home.name} ${PRIMARY_LIVE_SCORECARD.home.score}, ${PRIMARY_LIVE_SCORECARD.away.name} ${PRIMARY_LIVE_SCORECARD.away.score}`}>
-            <span className="dock__team">{PRIMARY_LIVE_SCORECARD.home.name}</span>
-            <span className="dock__nums" aria-hidden="true">{PRIMARY_LIVE_SCORECARD.home.score}<i>–</i>{PRIMARY_LIVE_SCORECARD.away.score}</span>
-            <span className="dock__team dock__team--away">{PRIMARY_LIVE_SCORECARD.away.name}</span>
+          <div className="dock__score" aria-label={`${match.home} ${match.homeScore}, ${match.away} ${match.awayScore}`}>
+            <span className="dock__team">{match.home}</span>
+            <span className="dock__nums" aria-hidden="true">{match.homeScore}<i>–</i>{match.awayScore}</span>
+            <span className="dock__team dock__team--away">{match.away}</span>
           </div>
-          <p className="dock__venue">{PRIMARY_LIVE_SCORECARD.venue} · Thapar Institute</p>
+          <p className="dock__venue">{match.venue} · <a href={matchHref(match.id)}>Scorecard →</a></p>
           <div className="dock__links">
             {links.map(l => (
               <button key={l.id} type="button" className={'dock__act dock__act--' + l.c}
@@ -269,7 +272,7 @@ export function ScorebugDock({
       >
         <span className="dock__live">Live</span>
         <span className="dock__pill-txt">
-          <span className="dock__pill-team">{PRIMARY_LIVE_SCORECARD.home.name}</span> <b>{PRIMARY_LIVE_SCORECARD.home.score}<i>–</i>{PRIMARY_LIVE_SCORECARD.away.score}</b> <span className="dock__pill-team">{PRIMARY_LIVE_SCORECARD.away.name}</span>
+          <span className="dock__pill-team">{match.home}</span> <b>{match.homeScore}<i>–</i>{match.awayScore}</b> <span className="dock__pill-team">{match.away}</span>
         </span>
         <span className="dock__pill-act" aria-hidden="true">{expanded ? '×' : '↑'}</span>
       </button>

@@ -1,26 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-
-export function streamSource(value: string | null) {
-  if (!value) return null
-  let url: URL
-  try { url = new URL(value, import.meta.env.DEV ? location.origin : undefined) } catch { return null }
-  const localPreview = import.meta.env.DEV && url.protocol === 'http:' && url.origin === location.origin
-  if ((!localPreview && url.protocol !== 'https:') || url.username || url.password) return null
-
-  const [route, segment] = url.pathname.split('/').filter(Boolean)
-  const videoId = url.hostname === 'youtu.be' ? route
-    : ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'www.youtube-nocookie.com'].includes(url.hostname)
-      ? route === 'watch' ? url.searchParams.get('v') : ['live', 'embed'].includes(route) ? segment : null
-      : null
-  if (videoId && /^[\w-]{11}$/.test(videoId)) {
-    return { url: url.href, player: 'youtube', embed: `https://www.youtube-nocookie.com/embed/${videoId}` } as const
-  }
-  if (/\.m3u8$/i.test(url.pathname)) return { url: url.href, player: 'hls' } as const
-  if (/\.(mp4|webm)$/i.test(url.pathname)) return { url: url.href, player: 'video' } as const
-  return { url: url.href, player: 'external' } as const
-}
-
-export type StreamSource = NonNullable<ReturnType<typeof streamSource>>
+import type { StreamSource } from '../streams'
 
 function Video({ url, title, hls }: { url: string; title: string; hls: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -57,7 +36,7 @@ export function MatchStream({ source, title }: { source: Exclude<StreamSource, {
     <div className="lh-stream">
       <div className="lh-stream__frame">
         {source.player === 'youtube' ? (
-          <iframe src={source.embed} title={title} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          <iframe src={source.embed} title={title} referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
         ) : (
           <Video key={source.url} url={source.url} title={title} hls={source.player === 'hls'} />
         )}

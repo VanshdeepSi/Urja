@@ -1,28 +1,40 @@
-// The URJA logo as a decoded image, for painters (the dock's Home glyph, the pass stamps, the TV loader's ident).
-// Loaded once at boot; painters draw the word-mark fallback (nothing, or the old text) until it is ready.
+// The URJA crest and its ink rendering, decoded once for custom painters.
 import 'dart:ui' as ui;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Brand {
-  /// The full-colour logo (cream letters, clay-to-gold arrow).
+  static const crestAsset = 'assets/brand/urja27-crest.webp';
   static ui.Image? logo;
+  static ui.Image? _ink;
   static Future<void>? _loading;
   static final ready = ValueNotifier<bool>(false);
 
   static Future<void> load() => _loading ??= () async {
         try {
-          final data = await rootBundle.load('assets/brand/urja-logo.png');
-          final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-          logo = (await codec.getNextFrame()).image;
+          final images = await Future.wait([
+            _decode(crestAsset),
+            _decode('assets/brand/urja27-crest-ink.png'),
+          ]);
+          logo = images[0];
+          _ink = images[1];
           ready.value = true;
         } catch (_) {/* painters keep their fallback */}
       }();
 
-  /// The logo as a one-colour silhouette (letters and arrow together) in [color], fitted to [width] and centred on
-  /// [centre]. Returns false (and paints nothing) until the image has loaded.
-  static bool paintSilhouette(Canvas canvas, Offset centre, double width, Color color) {
-    final img = logo;
+  static Future<ui.Image> _decode(String asset) async {
+    final data = await rootBundle.load(asset);
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+    try {
+      return (await codec.getNextFrame()).image;
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  /// The one-colour crest fitted to [width] and centred on [centre].
+  static bool paintInk(Canvas canvas, Offset centre, double width, Color color) {
+    final img = _ink;
     if (img == null) return false;
     final h = width * img.height / img.width;
     final dst = Rect.fromCenter(center: centre, width: width, height: h);

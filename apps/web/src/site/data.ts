@@ -26,11 +26,11 @@ export const SPORTS_PAGE: Page = { id: 'sports', href: '/sports', label: 'Sports
 export const NAV: readonly Page[] = [
   { id: 'home', href: '/', label: 'Home' },
   LIVE_HUB,
+  { id: 'goodies', href: '/goodies', label: 'Goodies' },
   SPORTS_PAGE,
   { id: 'map', href: '/map', label: 'Campus Map' },
   { id: 'gallery', href: '/gallery', label: 'Gallery' },
-  { id: 'faq', href: '/faq', label: 'FAQs' },
-  { id: 'contact', href: '/contact', label: 'Contact' },
+  { id: 'contact', href: '/contact', label: 'Contact & FAQs' },
 ]
 export const LOGIN: Page = { id: 'login', href: '/login', label: 'Log in' }
 export const sportHref = (id: string) => `${SPORTS_PAGE.href}?sport=${encodeURIComponent(id)}`
@@ -111,5 +111,5 @@ export const FAQS: { q: string; a: string }[] = [
   { q: 'How can I take part?', a: 'Participation details for URJA 2027 are to be announced. Contact the organisers with questions about taking part.' },
   { q: 'Is accommodation or food provided?', a: 'Arrangements for outside participants are to be announced. At URJA ’26, food and stay timings for outside participants were shared in advance, so check the notice before you travel.' },
   { q: 'How do I reach Thapar Institute?', a: 'Patiala is connected by road and rail, and the campus is in the city. Travel to the venue is arranged by participants themselves.' },
-  { q: 'Who do I contact?', a: 'The URJA 2027 email and phone will be published here with the announcement. Until then, use the contact page.' },
+  { q: 'Who do I contact?', a: 'The URJA 2027 email and phone will be published here with the announcement.' },
 ]

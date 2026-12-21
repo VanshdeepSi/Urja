@@ -9,7 +9,7 @@ import 'odometer.dart';
 
 /// One side's score: rolls on change and flashes a 3 px bar in the side's colour (home clay, away blue) for 600 ms.
 class SideScore extends StatefulWidget {
-  const SideScore({super.key, required this.fixtureId, required this.side, TextStyle? style, this.color, this.flash = true}) : _style = style;
+  const SideScore({super.key, required this.fixtureId, required this.side, this._style, this.color, this.flash = true});
   final String fixtureId;
   final Side side;
   final TextStyle? _style;
@@ -60,7 +60,7 @@ class _SideScoreState extends State<SideScore> with SingleTickerProviderStateMix
 
 /// "21 – 18" with rolling digits. [separator] sits between the two scores.
 class LiveScore extends StatelessWidget {
-  const LiveScore({super.key, required this.fixtureId, TextStyle? style, this.separator = '–', this.gap = 10, this.dimLoser = false}) : _style = style;
+  const LiveScore({super.key, required this.fixtureId, this._style, this.separator = '–', this.gap = 10, this.dimLoser = false});
   final String fixtureId;
   final TextStyle? _style;
   TextStyle get style => _style ?? T.scoreM;

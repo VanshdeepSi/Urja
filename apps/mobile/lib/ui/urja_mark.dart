@@ -1,6 +1,7 @@
-// The URJA three-bar mark (the website's SVG: three slanted bars in a 32 grid) and the wordmark lockup.
+// The URJA crest and the three-bar fallback used by custom painters.
 import 'package:material_ui/material_ui.dart';
 import '../core/tokens.dart';
+import 'brand.dart';
 
 /// The three bars as paths in a 32×32 box (website: M6 24h5l5-12h-5z · M13 27h5l7-21h-5z · M20 23h5l5-13h-5z).
 List<Path> urjaBars([double scale = 1]) {
@@ -45,43 +46,24 @@ class _MarkPainter extends CustomPainter {
   bool shouldRepaint(_MarkPainter old) => old.colors != colors;
 }
 
-/// The URJA logo (the website's: italic "URJA" with the clay-to-gold arrow through it), as an image. [dark] picks the
-/// dark-ink letters for light surfaces; by default it follows the theme (paper letters in dark, ink letters in light).
 class UrjaLogo extends StatelessWidget {
-  const UrjaLogo({super.key, this.height = 30, this.dark});
+  const UrjaLogo({super.key, this.height = 30});
   final double height;
-  final bool? dark;
-  static const aspect = 520 / 210;
+
   @override
-  Widget build(BuildContext context) {
-    final ink = dark ?? !C.isDark;
-    return Image.asset(ink ? 'assets/brand/urja-logo-dark.png' : 'assets/brand/urja-logo.png',
-        height: height, width: height * aspect, fit: BoxFit.contain, filterQuality: FilterQuality.medium,
-        excludeFromSemantics: true);
-  }
+  Widget build(BuildContext context) => Image.asset(Brand.crestAsset,
+      height: height, width: height * 906 / 530, fit: BoxFit.contain, filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true);
 }
 
-/// The lockup, as the website's header draws it: the logo and a small muted "2027" after it. [size] is the old word
-/// size (the logo stands about 1.7× it).
 class UrjaWordmark extends StatelessWidget {
-  const UrjaWordmark({super.key, this.size = 22, this.color, this.year = true});
-  final double size;
-  /// Colour of "2027" (the logo keeps its own colours).
-  final Color? color;
-  /// Show "2027" after the logo.
-  final bool year;
+  const UrjaWordmark({super.key, required this.height});
+  final double height;
 
   @override
   Widget build(BuildContext context) => Semantics(
         label: 'URJA 2027',
         excludeSemantics: true,
-        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
-          UrjaLogo(height: size * 1.7),
-          if (year) ...[
-            SizedBox(width: size * 6 / 19),
-            Text('2027', textScaler: TextScaler.noScaling,
-                style: TextStyle(fontFamily: 'PlexMono', fontWeight: FontWeight.w500, fontSize: size * .64, height: 1, color: color ?? C.muted, letterSpacing: size * .064)),
-          ],
-        ]),
+        child: UrjaLogo(height: height),
       );
 }

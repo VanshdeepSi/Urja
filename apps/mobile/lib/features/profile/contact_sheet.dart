@@ -1,6 +1,7 @@
 // ContactSheet (APP_DESIGN.md §6.6) → POST /v1/messages, prefilled. Signed in, the reply address is your account's
 // (shown masked); signed out, you type one. A topic chip, the message, Send. The name is remembered on this device.
 import 'package:material_ui/material_ui.dart';
+import '../../app/site_links.dart';
 import '../../core/format.dart';
 import '../../core/haptics.dart';
 import '../../core/motion.dart';
@@ -109,7 +110,7 @@ class _ContactSheetState extends State<ContactSheet> {
   Widget build(BuildContext context) {
     final reduced = Motion.of(context).reduced;
     return SheetScaffold(
-      title: _sent ? 'Message sent' : 'Contact organisers',
+      title: _sent ? 'Message sent' : 'Contact & FAQs',
       subtitle: _sent ? null : 'Questions about entries, your pass or results.',
       padding: footerSheetPadding,
       footer: FadingFooter(
@@ -150,6 +151,8 @@ class _ContactSheetState extends State<ContactSheet> {
     final e = _tried ? _errors : (name: null, email: null, body: null);
     final account = _accountEmail;
     return Column(key: const ValueKey('form'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      UButton.secondary('Read festival FAQs', onPressed: SiteLinks.faq),
+      const SizedBox(height: 16),
       _Label('Topic'),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [

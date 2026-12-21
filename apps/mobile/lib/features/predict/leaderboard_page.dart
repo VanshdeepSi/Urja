@@ -1,8 +1,5 @@
-// Fans ranked by points earned, optionally filtered to the signed-in user’s college.
-// "Updated 0:12" shows the board’s fetch age, with the ticking number in mono. The top 3 rows are 88 tall with
-// the rank in scoreL (gold, paper, clay); the rest are 64: rank (mono), name (body), college (bodyS muted), points
-// (scoreS). My row is ink3 with a 3 px indigo bar, and is pinned above the inset while it is off screen. Signed out, the
-// pinned row reads "Your name here · Log in" and opens the gate. Pull to refresh re-tunes the board.
+// Fan rankings, college totals and the optional filter for fans from your college.
+// The fan view pins your rank when your row scrolls out of sight.
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
@@ -18,6 +15,8 @@ import '../../ui/pressable.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/tune_refresh.dart';
 
+enum _Ranking { fans, colleges, mine }
+
 class LeaderboardPage extends StatefulWidget {
   const LeaderboardPage({super.key});
 
@@ -30,7 +29,10 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   final _scroll = ScrollController();
   final _myKey = GlobalKey();
   Leaderboard? _board;
-  bool _mineOnly = false;
+  _Ranking _ranking = _Ranking.fans;
+  bool get _mineOnly => _ranking == _Ranking.mine;
+  bool get _colleges => _ranking == _Ranking.colleges;
+  Timer? _poll;
   int _loadGen = 0;
 
   /// When this client last fetched the board (the "Updated" age): the server's updatedAt is the last award, which reads
@@ -46,12 +48,19 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     _token = _store.session.value.token;
     _store.session.addListener(_onSession);
     _scroll.addListener(_checkPin);
+    _poll = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!_loading && (ModalRoute.of(context)?.isCurrent ?? false) &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        unawaited(_load());
+      }
+    });
     unawaited(_load());
   }
 
   @override
   void dispose() {
     _store.session.removeListener(_onSession);
+    _poll?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -61,7 +70,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     final t = _store.session.value.token;
     if (t == _token) return;
     _token = t;
-    if (!_store.signedIn) _mineOnly = false;
+    if (!_store.signedIn) _ranking = _Ranking.fans;
     unawaited(_load());
   }
 
@@ -71,7 +80,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     final gen = ++_loadGen;
     try {
       // Use a distinct URL for signed-in users so a cached anonymous response cannot omit their rank.
-      final b = await _store.api.leaderboard(limit: _store.signedIn ? 100 : 99, college: _mineOnly ? _myCollege : null);
+      final b = _colleges
+          ? await _store.api.collegeLeaderboard()
+          : await _store.api.leaderboard(limit: _store.signedIn ? 100 : 99, college: _mineOnly ? _myCollege : null);
       if (!mounted || gen != _loadGen) return;
       _board = b;
       setState(() {
@@ -90,6 +101,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   void _reload(VoidCallback change) {
     setState(() {
       change();
+      _board = null;
+      _fetchedAt = null;
+      _pinned = false;
       _loading = true;
     });
     unawaited(_load());
@@ -100,7 +114,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     if (!mounted) return;
     final b = _board;
     var pin = false;
-    if (b != null) {
+    if (b != null && !_colleges) {
       final box = _myKey.currentContext?.findRenderObject() as RenderBox?;
       if (box == null || !box.attached) {
         pin = true; // not in the list (signed out, not ranked, or past the limit)
@@ -117,12 +131,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   /// The pinned row's solid base (12 below the row, the 64 px row, 12 above it) and the fade above that.
   static const double _pinBase = 12 + 64 + 12, _pinFade = 28;
 
-  Future<void> _signIn() async {
-    final ok = await Routes.openSignIn(reason: 'Log in to join the leaderboard');
-    if (ok) await _load();
-  }
-
   String get _subtitle {
+    if (_colleges) return 'Total points earned by each college’s fans';
     final total = _board?.total;
     if (total == null) return 'Points earned from calls and check-ins';
     return '$total ${total == 1 ? 'fan' : 'fans'}${_mineOnly ? ' from your college' : ' on the board'}';
@@ -146,7 +156,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         SliverToBoxAdapter(
           child: EmptyState(
             era: Era.aadi,
-            message: _mineOnly ? 'Nobody from your college has points yet. Be the first.' : 'Nobody has points yet. Calls that come good put you on the board.',
+            message: _colleges ? 'College rankings will appear when fans earn points.' : _mineOnly ? 'Nobody from your college has points yet. Be the first.' : 'Nobody has points yet. Calls that come good put you on the board.',
             actionLabel: 'Make a call',
             onAction: () => Routes.switchTab(AppTab.predict),
           ),
@@ -169,9 +179,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final b = _board;
-    final signedIn = _store.signedIn;
     final mine = b?.entries.where((e) => e.isMe).firstOrNull;
-    final pinOn = _pinned && b != null;
+    final pinOn = !_colleges && _pinned && b != null;
     return Stack(children: [
       TuneRefresh(
         onRefresh: _load,
@@ -189,13 +198,11 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                   subtitle: _subtitle,
                   fetchedAt: _fetchedAt,
                   top: mq.padding.top,
-                  filters: signedIn && _myCollege != null
-                      ? _Chips(
-                          options: const ['Everyone', 'My college'],
-                          selected: _mineOnly ? 1 : 0,
-                          onSelect: (i) => _reload(() => _mineOnly = i == 1),
-                        )
-                      : null,
+                  filters: _Chips(
+                    options: ['Fans', 'College fans', if (_myCollege != null) 'My college'],
+                    selected: _ranking.index,
+                    onSelect: (i) => _reload(() => _ranking = _Ranking.values[i]),
+                  ),
                   columns: b?.entries.isNotEmpty == true ? const _Columns() : null,
                 ),
               ),
@@ -249,9 +256,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               child: _PinnedRow(
                 board: b,
                 mine: mine,
-                signedIn: signedIn,
                 me: _store.me.value,
-                onSignIn: _signIn,
                 onJump: () {
                   final ctx = _myKey.currentContext;
                   if (ctx != null) {
@@ -370,7 +375,7 @@ class _Chips extends StatelessWidget {
 
 /// "Updated 0:12": the words in bodyS muted, only the ticking age in mono (Law 2); past an hour, plain words.
 class _Updated extends StatelessWidget {
-  _Updated({required this.at});
+  const _Updated({required this.at});
   final DateTime at;
   @override
   Widget build(BuildContext context) => EverySecond(builder: (context, _) {
@@ -393,7 +398,7 @@ class _Updated extends StatelessWidget {
 }
 
 class _LeaderRow extends StatelessWidget {
-  _LeaderRow({super.key, required this.entry});
+  const _LeaderRow({super.key, required this.entry});
   final LeaderEntry entry;
 
   static List<Color> get _podium => [C.gold, C.paper, C.clay];
@@ -402,7 +407,9 @@ class _LeaderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = entry;
     final top = e.rank <= 3;
-    final name = e.isMe ? '${e.displayName} (you)' : e.displayName;
+    final name = e.isMe && e.fans == null ? '${e.displayName} (you)' : e.displayName;
+    final detail = e.fans == null ? e.college
+        : '${e.fans} ${e.fans == 1 ? 'fan' : 'fans'}${e.isMe ? ' · Your college' : ''}';
     final row = Row(children: [
       SizedBox(
         width: top ? 56 : 44,
@@ -412,13 +419,15 @@ class _LeaderRow extends StatelessWidget {
       ),
       Expanded(
         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          top
-              ? FixedText(name, style: T.displayS, maxLines: 1, overflow: TextOverflow.ellipsis)
-              : Text(name, style: e.isMe ? T.bodyStrong : T.body, maxLines: 1, overflow: TextOverflow.ellipsis),
-          if (e.college != null) ...[
+          if (e.fans != null)
+            Text(name, style: T.bodyStrong)
+          else if (top)
+            FixedText(name, style: T.displayS, maxLines: 1, overflow: TextOverflow.ellipsis)
+          else
+            Text(name, style: e.isMe ? T.bodyStrong : T.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+          if (detail != null) ...[
             const SizedBox(height: 2),
-            // the whole name, on two lines when it needs them (the row grows): a clipped college tells nobody apart
-            Text(e.college!, style: T.bodyS.copyWith(color: C.muted, height: 1.25), maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(detail, style: T.bodyS.copyWith(color: C.muted, height: 1.25), maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ]),
       ),
@@ -427,7 +436,7 @@ class _LeaderRow extends StatelessWidget {
       FixedText('${e.points}', style: (top ? T.scoreM : T.scoreS).copyWith(color: e.isMe ? C.indigo : C.paper)),
     ]);
     return Semantics(
-      label: '${Fmt.ordinal(e.rank)}, ${e.isMe ? 'you, ' : ''}${e.displayName}${e.college == null ? '' : ', ${e.college}'}, ${Fmt.pts(e.points)}',
+      label: '${Fmt.ordinal(e.rank)}, $name${detail == null ? '' : ', $detail'}, ${Fmt.pts(e.points)}',
       excludeSemantics: true,
       child: Container(
         constraints: BoxConstraints(minHeight: top ? 88 : 64),
@@ -443,12 +452,11 @@ class _LeaderRow extends StatelessWidget {
 }
 
 class _PinnedRow extends StatelessWidget {
-  const _PinnedRow({required this.board, required this.mine, required this.signedIn, required this.me, required this.onSignIn, required this.onJump});
+  const _PinnedRow({required this.board, required this.mine, required this.me, required this.onJump});
   final Leaderboard? board;
   final LeaderEntry? mine;
-  final bool signedIn;
   final Me? me;
-  final VoidCallback onSignIn, onJump;
+  final VoidCallback onJump;
 
   @override
   Widget build(BuildContext context) {
@@ -456,12 +464,7 @@ class _PinnedRow extends StatelessWidget {
     final String lead, sub;
     final Widget trailing;
     final VoidCallback onTap;
-    if (!signedIn) {
-      lead = 'Your name here';
-      sub = 'Log in to make calls and climb';
-      trailing = Text('Log in', style: T.label.copyWith(color: C.indigo));
-      onTap = onSignIn;
-    } else if (b?.myRank != null) {
+    if (b?.myRank != null) {
       final name = mine?.displayName ?? me?.user.displayName ?? 'You';
       lead = '$name (you)';
       // the rank sits in the column on the left; the second line says what it takes to climb
@@ -489,7 +492,7 @@ class _PinnedRow extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       scale: .98,
-      semanticLabel: signedIn && b?.myRank != null ? '${Fmt.ordinal(b!.myRank!)} of ${b.total}, $lead. $sub' : '$lead. $sub',
+      semanticLabel: b?.myRank != null ? '${Fmt.ordinal(b!.myRank!)} of ${b.total}, $lead. $sub' : '$lead. $sub',
       excludeSemantics: true,
       child: Container(
         height: 64,
@@ -501,11 +504,11 @@ class _PinnedRow extends StatelessWidget {
             child: Row(children: [
               SizedBox(
                 width: 44,
-                child: Text(b?.myRank == null || !signedIn ? '–' : '${b!.myRank}', style: T.mono.copyWith(color: C.indigo)),
+                child: Text(b?.myRank == null ? '–' : '${b!.myRank}', style: T.mono.copyWith(color: C.indigo)),
               ),
               Expanded(
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(lead, style: T.bodyStrong.copyWith(color: signedIn ? C.paper : C.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(lead, style: T.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
                   Text(sub, style: T.bodyS.copyWith(color: C.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ]),
               ),

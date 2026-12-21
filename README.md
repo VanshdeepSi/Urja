@@ -19,7 +19,7 @@ cd apps/api && npm install && npm run db:migrate:local && npm run db:seed:local 
 cd apps/web && npm install && npm run dev
 
 # app (web build for development; Android needs the Android SDK, iOS needs macOS or CI)
-cd apps/mobile && flutter pub get && flutter run -d chrome --dart-define=URJA_API=http://127.0.0.1:8787
+cd apps/mobile && flutter pub get && flutter run -d chrome --dart-define=URJA_API=http://127.0.0.1:8787 --dart-define=URJA_DEV_LOGIN=true
 ```
 
 College teams come from confirmed team registrations (`PATCH /v1/admin/registrations/{id}` with `status: confirmed`) or from
@@ -36,3 +36,6 @@ The contract lives at `GET /v1/openapi.json`. Refresh `packages/contract/openapi
 - API: `cd apps/api && npm run deploy:prod`. This is Cloudflare Worker `urja-api` at https://api.urja.athrv.dev, with D1 database `urja-prod`.
   Schema changes go in `apps/api/migrations/` and are applied with `npm run db:migrate:prod`. Seed data lives in `apps/api/seeds/`, never in
   `migrations/`. `SESSION_SECRET` is a Cloudflare secret. `GOOGLE_CLIENT_IDS` is set under `env.production.vars` in `wrangler.jsonc`.
+- For the app preview, build with `cd apps/mobile && flutter build web --release --no-web-resources-cdn --dart-define=URJA_WEB_PREVIEW=true`, then run
+  `npx wrangler deploy --env preview` from `apps/api`. The Worker at https://app.urja.athrv.dev serves the Flutter build and its API from the same origin.
+  It uses the `urja-app-preview` D1 database, seeded from `apps/api/seeds/dev.sql`, and its own `SESSION_SECRET`. Browser visitors open a demo session with sample data.

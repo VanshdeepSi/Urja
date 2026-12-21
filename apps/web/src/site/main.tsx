@@ -1,4 +1,4 @@
-// Inner pages of the URJA 2027 site (/live, /sports, /map, /gallery, /faq, /contact, /login). Lightweight: no 3D, no
+// Inner pages of the URJA 2027 site (/live, /sports, /map, /gallery, /contact, /login). Lightweight: no 3D, no
 // smooth-scroll engine. Each page is a lazy chunk; the shell (header, footer) is shared.
 import '../styles/tokens.css'
 import '../styles/base.css'
@@ -11,12 +11,13 @@ import { SiteFooter } from './SiteFooter'
 import { playArrivalWipe } from '../chrome/routeTransition'
 
 const PAGES: Record<string, { title: string; C: React.LazyExoticComponent<() => React.JSX.Element> }> = {
+  goodies: { title: 'Goodies', C: lazy(() => import('./pages/Goodies')) },
+  admin: { title: 'Admin dashboard', C: lazy(() => import('./pages/Admin')) },
   live: { title: 'Live Hub', C: lazy(() => import('./pages/LiveHub')) },
   sports: { title: 'Sports', C: lazy(() => import('./pages/Sports')) },
   map: { title: 'Campus Map', C: lazy(() => import('./pages/Map')) },
   gallery: { title: 'Gallery', C: lazy(() => import('./pages/Gallery')) },
-  faq: { title: 'FAQs', C: lazy(() => import('./pages/Faq')) },
-  contact: { title: 'Contact', C: lazy(() => import('./pages/Contact')) },
+  contact: { title: 'Contact & FAQs', C: lazy(() => import('./pages/Contact')) },
   login: { title: 'Log in', C: lazy(() => import('./pages/Login')) },
   privacy: { title: 'Privacy', C: lazy(() => import('./pages/Privacy')) },
 }

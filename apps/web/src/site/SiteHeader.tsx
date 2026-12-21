@@ -1,4 +1,4 @@
-// Shared header for inner pages (/live, /sports, /map, /gallery, /faq, /contact, /login, /privacy):
+// Shared header for inner pages (/live, /sports, /map, /gallery, /contact, /login, /privacy):
 // Approved Concept 1 URJA logo, unified page-level navigation matching Home,
 // ⌘K Spotlight quick finder, account link.
 import { handleRouteClick } from '../chrome/routeTransition'

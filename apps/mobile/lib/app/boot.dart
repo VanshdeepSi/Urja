@@ -21,10 +21,8 @@ enum IntroMode { full, quick, none, reduced }
 const introVersion = '2027.1';
 
 class BootController extends ChangeNotifier {
-  BootController(this.store, {QaParams? qa, this.stallAfter = const Duration(seconds: 6), this.weakAfter = const Duration(seconds: 3), this.meGrace = const Duration(milliseconds: 2500)})
-      : qa = qa ?? QaParams.none;
+  BootController(this.store, {this.stallAfter = const Duration(seconds: 6), this.weakAfter = const Duration(seconds: 3), this.meGrace = const Duration(milliseconds: 2500)});
   final AppStore store;
-  final QaParams qa;
   final Duration stallAfter, weakAfter, meGrace;
 
   /// Tests turn this off (image decoding needs real async); the assets weight then counts as done.
@@ -33,16 +31,12 @@ class BootController extends ChangeNotifier {
   static const wPrefs = .05, wAssets = .30, wNet = .45, wMe = .10, wHome = .10;
 
   double _assets = 0, _net = 0, _me = 0, _home = 0;
-  bool weak = false, noSignal = false, _started = false, _netDone = false;
+  bool weak = false, noSignal = false, _started = false, _netDone = false, _disposed = false;
   /// All tasks satisfied (progress == 1).
   bool get done => progress >= .9999;
   double get progress => (wPrefs + _assets * wAssets + _net * wNet + _me * wMe + _home * wHome).clamp(0, 1);
 
-  Timer? _stallTimer, _weakTimer, _meTimer;
-
-  final _signIn = Completer<void>();
-  /// Completes once the QA `as=` sign-in (if any) has settled, so `open=` routes see the signed-in state.
-  Future<void> get qaSignInDone => _signIn.future;
+  Timer? _stallTimer, _weakTimer, _meTimer, _homeTimer;
 
   final _netReady = Completer<void>();
   /// Completes once the public data (sports, fixtures) has landed, or been given up on.
@@ -65,19 +59,11 @@ class BootController extends ChangeNotifier {
 
   /// Starts every task. [context] is used for precacheImage.
   Future<void> run(BuildContext context) async {
-    if (_started) return;
+    if (_started || _disposed) return;
     _started = true;
     _watchStall();
     unawaited(Noise.load());
     unawaited(Brand.load());
-    // QA: ?as=<email> signs in before boot
-    if (qa.signInAs != null) {
-      try {
-        await store.signInDev(qa.signInAs!, name: qa.signInAs == 'dev@thapar.edu' ? 'Aarav Mehta' : null);
-      } catch (_) {}
-    }
-    if (!_signIn.isCompleted) _signIn.complete();
-    if (!context.mounted) return;
     _home = store.homeReady.value ? 1 : 0;
     store.homeReady.addListener(_onHome);
     _runMe();
@@ -105,7 +91,7 @@ class BootController extends ChangeNotifier {
         _changed();
       }
     });
-    store.refreshMe().whenComplete(() {
+    store.refreshMeIfStale().whenComplete(() {
       _me = 1;
       _changed();
     });
@@ -121,9 +107,11 @@ class BootController extends ChangeNotifier {
         _changed();
       }
     }).then((_) {
+      if (_disposed || !store.signedIn) return;
       _netComplete();
       store.poller.start();
     }, onError: (Object e) {
+      if (_disposed || !store.signedIn) return;
       if (store.hasCache) {
         // satisfied from the cache; the offline notice tells the story
         weak = true;
@@ -143,7 +131,7 @@ class BootController extends ChangeNotifier {
     _net = 1;
     _changed();
     // Home marks itself ready; if it hasn't within 600 ms of data (e.g. a stub), count it done anyway
-    Timer(const Duration(milliseconds: 600), () {
+    _homeTimer = Timer(const Duration(milliseconds: 600), () {
       if (_home < 1) {
         _home = 1;
         _changed();
@@ -189,7 +177,7 @@ class BootController extends ChangeNotifier {
     // the first On Air / Next header, once the fixtures are known
     jobs.add(() async {
       final t0 = DateTime.now();
-      while (!_netDone && DateTime.now().difference(t0) < const Duration(seconds: 3)) {
+      while (!_disposed && !_netDone && DateTime.now().difference(t0) < const Duration(seconds: 3)) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
       final live = store.liveFixtures;
@@ -230,6 +218,7 @@ class BootController extends ChangeNotifier {
   int _stallTicks = 0; // 250 ms ticks without progress (timer-based, so tests can fake time)
 
   void _changed() {
+    if (_disposed) return;
     if (_net > _lastNet) {
       _lastNet = _net;
       _stallTicks = 0;
@@ -258,9 +247,11 @@ class BootController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _stallTimer?.cancel();
     _weakTimer?.cancel();
     _meTimer?.cancel();
+    _homeTimer?.cancel();
     store.homeReady.removeListener(_onHome);
     super.dispose();
   }

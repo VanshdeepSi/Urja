@@ -68,10 +68,11 @@ class _ShellState extends State<Shell> with TickerProviderStateMixin {
   void _startBoot({required bool replay}) {
     final reduced = store.settings.reducedFor(MediaQuery.disableAnimationsOf(context));
     _mode = BootController.decideMode(store, reduced: reduced, qa: replay ? QaParams.none : widget.qa, replay: replay);
-    final boot = _boot = BootController(store, qa: replay ? QaParams.none : widget.qa);
+    final boot = _boot = BootController(store);
     if (_mode == IntroMode.none) {
       _loaderVisible = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         boot.run(context);
         _enter(instant: true);
       });
@@ -82,7 +83,9 @@ class _ShellState extends State<Shell> with TickerProviderStateMixin {
         store.dock.reveal.value = 0;
         _reveal.value = 0;
       }
-      WidgetsBinding.instance.addPostFrameCallback((_) => boot.run(context));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) boot.run(context);
+      });
     }
   }
 
@@ -104,12 +107,9 @@ class _ShellState extends State<Shell> with TickerProviderStateMixin {
     final qa = widget.qa;
     if (qa.tab != null && qa.tab != store.dock.tab.value) store.dock.select(qa.tab!, haptic: false);
     if (qa.open != null) {
-      // after the `as=` sign-in has settled, so e.g. open=pass never races it into the sign-in gate
-      // ...and after the fixtures have landed (or 6 s), so e.g. open=match gets its channel list
+      // Wait for fixtures (or 6 s) so e.g. open=match gets its channel list.
       final boot = _boot;
-      final ready = boot == null
-          ? Future<void>.value()
-          : Future.wait([boot.qaSignInDone, boot.netReady]).timeout(const Duration(seconds: 6), onTimeout: () => const []);
+      final ready = boot?.netReady.timeout(const Duration(seconds: 6), onTimeout: () {}) ?? Future<void>.value();
       Future.wait([ready, Future<void>.delayed(Duration(milliseconds: instant ? 400 : 250))]).then((_) {
         if (mounted) Routes.openQa(qa.open!);
       });
@@ -157,6 +157,8 @@ class _ShellState extends State<Shell> with TickerProviderStateMixin {
   @override
   void dispose() {
     store.dock.tab.removeListener(_onTab);
+    store.dock.onLongPressLive = null;
+    store.dock.onLongPressProfile = null;
     store.resumeFlicks.removeListener(_onResumeFlick);
     store.introReplays.removeListener(_onReplay);
     _life.dispose();

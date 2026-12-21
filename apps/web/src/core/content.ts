@@ -1,4 +1,6 @@
-// Journey copy and festival demo fixtures. LIVE, FIXTURES and RULES are demo data for the match desk.
+// Journey copy and historical facts from BRIEF.md.
+// A number and its unit never split across a line break: they are joined by a literal no-break space (U+00A0), as in
+// the VIJAY record's '87.58 m' (it looks like a plain space here; keep it).
 export type EraId = 'aadi' | 'virasat' | 'udaan' | 'vijay'
 export interface Era { id: EraId; n: 1 | 2 | 3 | 4; name: string; subtitle: string; years: string; line: string; sports: string[]; marking: string
   label: string; backdrop: string; ctas: { label: string; href?: string; action?: 'throw' }[]
@@ -23,13 +25,8 @@ export const ERAS: Era[] = [
 ]
 export const COVER = { kicker: 'URJA 2027 · College sports festival', title: 'The Evolution of Indian Sports', backdrop: 'URJA',
   hint: { desktop: 'Scroll to explore', phone: 'Scroll to explore' } }
-export const LIVE = { home: 'Raiders', away: 'Bulls', score: [21, 18], venue: 'Indoor court', clip: '/media/kabaddi.mp4', poster: '/media/kabaddi.webp' }
-export const FIXTURES = {
-  today: [{ time: '15:30', sport: 'Hockey', stage: 'Semifinal', home: 'Falcons', away: 'Titans', venue: 'Main ground', predict: true },
-          { time: '16:15', sport: 'Kabaddi', stage: 'Group round', venue: 'Indoor court' },
-          { time: '17:30', sport: 'Athletics', stage: '4 × 100 m relay', venue: 'Athletics track' }],
-  tomorrow: [{ time: '10:00', sport: 'Chess', stage: 'Round 2', venue: 'Seminar hall' }] }
-export const RULES = { winner: 10, checkin: 5 }
+export const LIVE = { clip: '/media/kabaddi.mp4', poster: '/media/kabaddi.webp' }
+export const RULES = { winner: 10, margin: 15 }
 const CC = (v: string) => `https://creativecommons.org/licenses/by-sa/${v}/`, WM = 'https://commons.wikimedia.org/wiki/File:'
 export const CREDITS = [['AADI', 'Kushti.jpg', 'Artoffabhi', '4.0'], ['VIRASAT', 'Sadugudu sadugude.jpg', 'Arivazhagan89', '3.0'],
   ['UDAAN', '2015 CWC I v UAE 02-28 Kohli (10).JPG', 'Bahnfrend', '4.0'],

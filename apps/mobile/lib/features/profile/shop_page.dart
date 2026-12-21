@@ -1,12 +1,11 @@
 // ShopPage: the merch shop. Points only (the app never shows money or payment words): an item costs points, "Redeem"
 // reserves it, and it is collected at the merch desk by showing the pass. One of each per person.
-//   Header: back, "Merch shop", how it works.
+//   Header: back, "Goodies", how it works.
 //   Balance card: the spendable balance in gold (Odometer), what was earned and spent, and how to earn more.
-//   Items: a two-column grid. Each card has an era-coloured art tile (Sample badge while the organisers' list is a
+//   Items: a responsive photo grid. Each card has a product preview (Sample badge while the organisers' list is a
 //   sample), the name, a line of copy, the cost in points and one clear state:
-//     Redeem · N more pts · Fill your stamp card (2 of 4) · Reserved, collect at the desk (Cancel) · Collected · All gone.
+//     Redeem · N more pts · Venue check-ins (2 of 4) · Reserved, collect at the desk (Cancel) · Collected · All gone.
 //   Redeem asks once in a sheet ("Redeem the URJA cap for 120 pts? 30 left after."), then a toast; the balance rolls.
-// Signed out, the catalogue still shows; the balance card asks to log in.
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
@@ -18,7 +17,7 @@ import '../../core/type.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/store.dart';
-import '../../ui/brand.dart';
+import '../../data/auth.dart';
 import '../../ui/buttons.dart';
 import '../../ui/empty_state.dart';
 import '../../ui/odometer.dart';
@@ -88,24 +87,25 @@ class _ShopPageState extends State<ShopPage> {
   }
 
   Future<void> _redeem(ShopItem item) async {
-    if (!_store.signedIn) {
-      final ok = await Routes.openSignIn(reason: 'Log in to redeem your points');
-      if (ok) await _load();
-      return;
-    }
+    if (!_store.signedIn || _previewOnly(item) || _shop?.balance == null) return;
     final balance = _shop?.balance ?? 0;
     final go = await Routes.sheet<bool>(_ConfirmSheet(item: item, balance: balance), detents: const [.34], name: 'redeem:${item.id}');
-    if (go != true || !mounted) return;
+    if (go != true || !mounted || !_store.signedIn) return;
     setState(() => _busy.add(item.id));
     try {
-      _apply(await _store.api.redeem(item.id));
+      final result = await _store.api.redeem(item.id);
+      if (!mounted) {
+        if (_store.signedIn) unawaited(_store.refreshMe());
+        return;
+      }
+      _apply(result);
       Haptics.medium();
       Toast.show('Reserved. Show your pass at the merch desk to collect it.', icon: Icons.check_circle_rounded, iconColor: C.gold);
     } on ApiException catch (e) {
       Toast.show(switch (e.code) {
         'not_enough_points' => 'Not enough points for that yet.',
         'out_of_stock' => 'That one just ran out.',
-        'needs_stamps' => 'Fill all four stamps on your pass first.',
+        'needs_stamps' => 'Complete the required venue check-ins first.',
         'already_redeemed' => 'You already have one.',
         _ => "Couldn't reserve it. Try again.",
       }, icon: Icons.error_outline_rounded, iconColor: C.clay);
@@ -120,7 +120,12 @@ class _ShopPageState extends State<ShopPage> {
   Future<void> _cancel(ShopItem item) async {
     setState(() => _busy.add(item.id));
     try {
-      _apply(await _store.api.cancelRedeem(item.id));
+      final result = await _store.api.cancelRedeem(item.id);
+      if (!mounted) {
+        if (_store.signedIn) unawaited(_store.refreshMe());
+        return;
+      }
+      _apply(result);
       Toast.show('Cancelled. ${Fmt.pts(item.cost)} back.', icon: Icons.undo_rounded, iconColor: C.gold);
     } catch (_) {
       Toast.show("Couldn't cancel it. It may already be collected.", icon: Icons.error_outline_rounded, iconColor: C.clay);
@@ -134,7 +139,11 @@ class _ShopPageState extends State<ShopPage> {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final s = _shop;
-    final cols = mq.size.width >= 640 ? 3 : 2;
+    final scale = mq.textScaler.scale(14) / 14;
+    final cols = mq.size.width < 360 && scale > 1.15 ? 1 : (mq.size.width / 200).floor().clamp(2, 6);
+    final cardWidth = (mq.size.width - Sp.gutter * 2 - (cols - 1) * 12) / cols;
+    final hasActions = s?.items.any((it) => it.mine == Owned.reserved ||
+        (it.mine == null && s.balance != null && !_previewOnly(it) && !it.soldOut && (s.balance ?? 0) >= it.cost && (s.stamps ?? 0) >= it.needsStamps)) ?? false;
     return Accent(
       color: C.gold,
       child: TuneRefresh(
@@ -146,7 +155,7 @@ class _ShopPageState extends State<ShopPage> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(Sp.gutter, 8, Sp.gutter, 20),
-                child: _BalanceCard(shop: s, signedIn: _store.signedIn, me: _store.me.value),
+                child: _BalanceCard(shop: s, me: _store.me.value),
               ),
             ),
             if (s == null && _error == null)
@@ -159,7 +168,12 @@ class _ShopPageState extends State<ShopPage> {
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: Sp.gutter),
                 sliver: SliverGrid.builder(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 330),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cols,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    mainAxisExtent: cardWidth * .8 + (hasActions ? 215 : 170) * scale.clamp(1, 1.3),
+                  ),
                   itemCount: s.items.length,
                   itemBuilder: (context, i) => Entrance(
                     group: 'shop',
@@ -179,7 +193,7 @@ class _ShopPageState extends State<ShopPage> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(Sp.gutter + 4, 20, Sp.gutter + 4, mq.padding.bottom + 32),
-                child: Text('One of each per person. Reserved items wait at the merch desk until the fest ends; cancel any time before you collect it and the points come back.',
+                child: Text('Reserve one of each item. Cancel before pickup to get your points back. Photos show proposed designs.',
                     style: T.bodyS.copyWith(color: C.muted)),
               ),
             ),
@@ -213,7 +227,7 @@ class _Header extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Padding(padding: const EdgeInsets.only(left: 8), child: Semantics(header: true, child: FixedText('Merch shop', style: T.displayXL))),
+          Padding(padding: const EdgeInsets.only(left: 8), child: Semantics(header: true, child: FixedText('Goodies', style: T.displayXL))),
           const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.only(left: 8),
@@ -224,26 +238,12 @@ class _Header extends StatelessWidget {
 }
 
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.shop, required this.signedIn, required this.me});
+  const _BalanceCard({required this.shop, required this.me});
   final Shop? shop;
-  final bool signedIn;
   final Me? me;
   @override
   Widget build(BuildContext context) {
     final bg = C.isDark ? C.ink2 : Color.alphaBlend(D.gold.withValues(alpha: .13), C.ink2);
-    if (!signedIn) {
-      return Container(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-        decoration: ShapeDecoration(color: bg, shape: R.cardShape),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Your points live in your account', style: T.bodyStrong),
-          const SizedBox(height: 6),
-          Text('Log in to see what you can redeem. Calls that come good and check-ins at the venue earn points.', style: T.bodyS.copyWith(color: C.muted)),
-          const SizedBox(height: 16),
-          UButton.primary('Log in', onPressed: () => Routes.openSignIn(reason: 'Log in to redeem your points')),
-        ]),
-      );
-    }
     final bal = shop?.balance ?? me?.points ?? 0, earned = me?.earned ?? bal, spent = (earned - bal).clamp(0, 1 << 30);
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 16, 16),
@@ -253,11 +253,15 @@ class _BalanceCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('To spend', style: T.caption.copyWith(color: C.muted)),
             const SizedBox(height: 2),
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Odometer(bal, style: T.scoreL.copyWith(color: C.gold)),
-              const SizedBox(width: 8),
-              Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('pts', style: T.label.copyWith(color: C.gold))),
-            ]),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Odometer(bal, style: T.scoreL.copyWith(color: C.gold)),
+                const SizedBox(width: 8),
+                Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('pts', style: T.label.copyWith(color: C.gold))),
+              ]),
+            ),
             const SizedBox(height: 6),
             Text(spent > 0 ? '${Fmt.pts(earned)} earned · ${Fmt.pts(spent)} redeemed' : '${Fmt.pts(earned)} earned so far',
                 style: T.bodyS.copyWith(color: C.muted)),
@@ -269,17 +273,10 @@ class _BalanceCard extends StatelessWidget {
   }
 }
 
-/// The art tile's colour: the four era colours in turn, so the grid reads as the festival palette.
+/// Use the four era colours for fallback tiles.
 Color _tint(int i) => [C.clay, C.indigo, C.blue, C.gold][i % 4];
 
-IconData _iconFor(String key) => switch (key) {
-      'wristband' => Icons.watch_rounded,
-      'stickers' => Icons.auto_awesome_rounded,
-      'bottle' => Icons.local_drink_rounded,
-      'tee' => Icons.checkroom_rounded,
-      'tote' => Icons.work_outline_rounded,
-      _ => Icons.redeem_rounded,
-    };
+bool _previewOnly(ShopItem item) => item.sample && !webPreview && !devLogin;
 
 class _ItemCard extends StatelessWidget {
   const _ItemCard({required this.item, required this.index, required this.balance, required this.stamps, required this.busy, required this.onRedeem, required this.onCancel});
@@ -298,28 +295,31 @@ class _ItemCard extends StatelessWidget {
     final (String state, Color stateColor, Widget? action) = switch (it) {
       ShopItem(mine: Owned.collected) => ('Collected', C.muted, null),
       ShopItem(mine: Owned.reserved) => ('Reserved · collect at the desk', C.indigo, UButton.text('Cancel', onPressed: busy ? null : onCancel, color: C.muted, expand: true)),
+      _ when _previewOnly(it) => ('Coming soon', C.muted, null),
+      _ when balance == null => ('Sign in to reserve', C.muted, null),
       _ when it.soldOut => ('All gone', C.muted, null),
-      _ when needStamps => ('Fill your stamp card · ${stamps ?? 0} of ${it.needsStamps}', C.muted, null),
+      _ when needStamps => ('Check-ins · ${stamps ?? 0} of ${it.needsStamps}', C.muted, null),
       _ when balance != null && short > 0 => ('${Fmt.pts(short)} more to go', C.muted, null),
       _ => (it.stockLeft <= 10 ? 'Only ${it.stockLeft} left' : '${it.stockLeft} left', C.muted,
           UButton.secondary('Redeem', onPressed: busy ? null : onRedeem, busy: busy, color: C.paper, expand: true)),
     };
     return Semantics(
       container: true,
-      label: '${it.name}${it.sample ? ', sample item' : ''}, ${it.stampGoodie ? 'free with a full stamp card' : Fmt.pts(it.cost)}. $state',
+      label: '${it.name}${it.sample ? ', sample item' : ''}, ${it.stampGoodie ? 'free after venue check-ins' : Fmt.pts(it.cost)}. $state',
       child: Container(
         decoration: ShapeDecoration(color: C.ink2, shape: R.cardShape),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(height: 132, child: ClipRect(child: _Art(item: it, tint: tint))),
+          AspectRatio(aspectRatio: 5 / 4, child: _Art(item: it, tint: tint)),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(it.name, style: T.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                if (it.blurb != null) ...[
+                if (it.needsStamps > 0 || it.blurb != null) ...[
                   const SizedBox(height: 4),
-                  Text(it.blurb!, style: T.bodyS.copyWith(color: C.muted, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(it.needsStamps > 0 ? 'Check in at each era venue.' : it.blurb!,
+                      style: T.bodyS.copyWith(color: C.muted, height: 1.3), maxLines: action == null ? 3 : 2, overflow: TextOverflow.ellipsis),
                 ],
                 const Spacer(),
                 Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
@@ -344,29 +344,27 @@ class _ItemCard extends StatelessWidget {
   }
 }
 
-/// The item's art: a field in its era colour with soft rings, the item's glyph (the cap wears the URJA logo, as the
-/// real one is embroidered), and a "Sample" badge while the organisers' list is a sample.
+/// Photo previews from the same collection as the website. Unknown items keep a neutral gift icon.
 class _Art extends StatelessWidget {
   const _Art({required this.item, required this.tint});
   final ShopItem item;
   final Color tint;
+  static const photos = {'wristband', 'stickers', 'cap', 'bottle', 'tee', 'tote'};
+
   @override
   Widget build(BuildContext context) {
     final dim = item.soldOut || item.mine == Owned.collected;
+    final fallback = ColoredBox(
+      color: tint.withValues(alpha: .15),
+      child: Icon(Icons.redeem_rounded, size: 48, color: C.paper),
+    );
     return Stack(fit: StackFit.expand, children: [
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(center: const Alignment(-.3, -.4), radius: 1.2, colors: [tint.withValues(alpha: .38), tint.withValues(alpha: .14)]),
-        ),
-      ),
-      CustomPaint(painter: _Rings(tint)),
-      Center(
-        child: Opacity(
-          opacity: dim ? .45 : 1,
-          child: item.icon == 'cap'
-              ? SizedBox(width: 96, height: 40, child: CustomPaint(painter: _LogoPainter(C.isDark ? C.paper : D.ink)))
-              : Icon(_iconFor(item.icon), size: 52, color: C.isDark ? C.paper : D.ink),
-        ),
+      Opacity(
+        opacity: dim ? .55 : 1,
+        child: photos.contains(item.icon)
+            ? Image.asset('assets/goodies/${item.icon}.webp', fit: BoxFit.cover, excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => fallback)
+            : fallback,
       ),
       if (item.sample)
         Positioned(
@@ -393,34 +391,6 @@ class _Art extends StatelessWidget {
   }
 }
 
-class _Rings extends CustomPainter {
-  _Rings(this.tint);
-  final Color tint;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = tint.withValues(alpha: .35)
-      ..strokeWidth = 1.2;
-    final c = Offset(size.width * .78, size.height * .9);
-    for (var r = 40.0; r < size.width * 1.2; r += 26) {
-      canvas.drawCircle(c, r, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Rings old) => old.tint != tint;
-}
-
-class _LogoPainter extends CustomPainter {
-  _LogoPainter(this.color) : super(repaint: Brand.ready);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) => Brand.paintSilhouette(canvas, size.center(Offset.zero), size.width, color);
-  @override
-  bool shouldRepaint(_LogoPainter old) => old.color != color;
-}
-
 class _ConfirmSheet extends StatelessWidget {
   const _ConfirmSheet({required this.item, required this.balance});
   final ShopItem item;
@@ -431,7 +401,7 @@ class _ConfirmSheet extends StatelessWidget {
     return SheetScaffold(
       title: item.stampGoodie ? 'Claim the ${item.name}?' : 'Redeem the ${item.name}?',
       subtitle: item.stampGoodie
-          ? 'Your stamp card is full, so this one is free. Collect it at the merch desk by showing your pass.'
+          ? 'Your check-ins cover this item. Show your pass at the merch desk to collect it.'
           : 'Uses ${Fmt.pts(item.cost)} of your ${Fmt.pts(balance)}, leaving ${Fmt.pts(after)}. Collect it at the merch desk by showing your pass.',
       footer: Row(children: [
         Expanded(child: UButton.tonal('Not now', onPressed: () => Navigator.of(context).pop(false))),

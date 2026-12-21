@@ -85,3 +85,18 @@ export async function renderSignIn(el: HTMLElement) {
   el.replaceChildren()
   window.google!.accounts.id.renderButton(el, { theme: 'filled_black', shape: 'pill', size: 'large', text: 'continue_with', logo_alignment: 'left' })
 }
+
+export function canManage(role?: string) {
+  return role === 'admin' || role === 'organiser'
+}
+
+// Only used against the local development Worker.
+export async function localLogin(role: 'fan' | 'organiser') {
+  if (!import.meta.env.DEV) return
+  const response = await fetch(API_BASE + '/v1/auth/dev', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(role === 'fan' ? {} : { email: 'desk@example.invalid', name: 'Match desk', role }),
+  })
+  if (!response.ok) throw new Error('Development login unavailable')
+  setSession(await response.json())
+}

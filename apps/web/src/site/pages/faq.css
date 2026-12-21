@@ -1,5 +1,5 @@
-/* FAQs page */
-.fq-em { font-family: var(--f-serif); font-style: italic; font-size: 1.12em; color: var(--paper) }
+/* FAQs on the contact page */
+.fq { border-top: 1px solid var(--line) }
 .fq__grid { display: grid; grid-template-columns: minmax(280px, 4fr) 8fr; gap: clamp(32px, 6vw, 112px); align-items: start }
 .fq__sticky { position: sticky; top: calc(var(--header) + 32px); display: grid; gap: 28px }
 .fq__side .sect__h { font-size: clamp(3rem, 6vw, 6rem) }

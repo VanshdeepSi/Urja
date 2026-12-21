@@ -4,6 +4,7 @@
 // prefilled message to the fest address, and the copy says so.
 import { copyText } from '../clipboard'
 import { useEffect, useId, useRef, useState } from 'react'
+import Faq from './Faq'
 import { PageHero } from '../PageHero'
 import { FEST } from '../data'
 import { useReveal } from '../useReveal'
@@ -186,12 +187,23 @@ function MessageForm() {
 
 export default function Contact() {
   useReveal()
+  useEffect(() => {
+    // Direct links can arrive before the lazy page has mounted.
+    if (['#faq', '#contact', '#message'].includes(location.hash)) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
+    }
+  }, [])
   return (
     <>
-      <PageHero eyebrow="URJA 2027 · Contact" title={['Get in', 'touch']} photos={[1, 14]}
-        lede={<>Questions about participating, volunteering, sponsorship or the fest itself: the URJA team at {FEST.host} is a message away.</>} />
+      <PageHero title={['Contact', '& FAQs']} photos={[1, 14]}
+        lede="Find answers about participation, travel and accommodation, or get in touch with the URJA team.">
+        <nav className="ct-links" aria-label="Contact and FAQs">
+          <a className="ct-btn ct-btn--accent" href="#faq">Browse FAQs ↓</a>
+          <a className="ct-btn ct-btn--ghost" href="#contact">Contact details ↓</a>
+        </nav>
+      </PageHero>
 
-      <section className="sect ct" aria-labelledby="ct-h">
+      <section id="contact" className="sect ct" aria-labelledby="ct-h">
         <div className="wrap">
           <div className="sect__head">
             <div>
@@ -241,13 +253,14 @@ export default function Contact() {
               </div>
             </article>
 
-            <div className="ct-msg reveal" style={{ '--d': '80ms' } as React.CSSProperties}>
+            <div id="message" className="ct-msg reveal" style={{ '--d': '80ms' } as React.CSSProperties}>
               <h2 className="ct-msg__h">Write to <em>URJA</em></h2>
               <MessageForm />
             </div>
           </div>
         </div>
       </section>
+      <Faq />
     </>
   )
 }

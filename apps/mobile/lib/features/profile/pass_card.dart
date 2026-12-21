@@ -1,9 +1,9 @@
 // PassCard (APP_DESIGN.md §6.6): the printed URJA 2027 pass, 358×231 on `print` with grain, radius 16, a 56 px stub
 // with "URJA 2027 PASS" and a perforation between notches.
-//   Front: the name, the college and four 52 px stamp slots (collected stamps inked in the era colour, tilted).
+//   Front: the name, the college and the venue check-in count.
 //   Drag sideways: the card tilts in 3D (at most 10°) with a moving sheen and springs back on `snap`.
 //   Tap: it flips on Y (520 ms) to the back: the QR at 168, "Valid for 0:42" and a gold hairline countdown.
-//   Signed out: a blank pass ("Your name", dashed slots); a tap opens the gate.
+//   Signed out: a blank pass ("Your name"); a tap opens the gate.
 // The pass page opens out of the card (PassOrigin gives it the card's rect).
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -22,7 +22,6 @@ import '../../ui/pressable.dart';
 import '../../ui/shake.dart';
 import '../../ui/urja_mark.dart';
 import 'pass_token.dart';
-import 'stamp.dart';
 
 const passSize = Size(358, 231);
 const _stubW = 56.0, _notchR = 9.0;
@@ -166,7 +165,7 @@ class _Stub extends StatelessWidget {
         color: _stubPaper.withValues(alpha: .55),
         child: Column(children: [
           const SizedBox(height: 18),
-          const UrjaLogo(height: 20, dark: true),
+          const UrjaLogo(height: 26),
           Expanded(
             child: Center(
               child: RotatedBox(
@@ -198,13 +197,12 @@ class _PrintFrame extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------- faces
-/// The front face: stub, name, college, stamps. Also drawn by the pass page's opening morph.
+/// The front face: stub, name, college and check-ins. Also drawn by the pass page's opening morph.
 class PassFront extends StatelessWidget {
-  const PassFront({super.key, required this.name, this.college, required this.stamps, this.player, this.blank = false, this.hint = true});
+  const PassFront({super.key, required this.name, this.college, required this.checkIns, this.blank = false, this.hint = true});
   final String name;
   final String? college;
-  final List<Era> stamps;
-  final StampPlayer? player;
+  final int checkIns;
   final bool blank, hint;
 
   @override
@@ -243,10 +241,11 @@ class PassFront extends StatelessWidget {
                   if (hint) Padding(padding: const EdgeInsets.only(left: 8, top: 2), child: Icon(Icons.qr_code_2_rounded, size: 22, color: C.printInk.withValues(alpha: .5))),
                 ]),
                 const Spacer(),
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: StampRow(stamps: stamps, player: player, blank: blank),
-                ),
+                if (!blank) ...[
+                  Text('Venue check-ins · $checkIns of ${Era.values.length}', style: T.label.copyWith(color: C.printInk)),
+                  const SizedBox(height: 8),
+                  Text('Tap to show your QR code', style: T.bodyS.copyWith(color: C.printInk.withValues(alpha: .72))),
+                ],
               ]),
             ),
           ]),
@@ -407,16 +406,14 @@ class _PaperButton extends StatelessWidget {
 class PassCard extends StatefulWidget {
   const PassCard({super.key});
   @override
-  State<PassCard> createState() => PassCardState();
+  State<PassCard> createState() => _PassCardState();
 }
 
-class PassCardState extends State<PassCard> with TickerProviderStateMixin {
+class _PassCardState extends State<PassCard> with TickerProviderStateMixin {
   late final AppStore store = AppScope.of(context);
   late final _flip = AnimationController(vsync: this, duration: Dur.slower);
   late final _tiltX = AnimationController.unbounded(vsync: this);
   late final _tiltY = AnimationController.unbounded(vsync: this);
-  late final _dip = AnimationController.unbounded(vsync: this);
-  late final player = StampPlayer(vsync: this, onContact: (_) => _dip.animateWith(Spring.pop.sim(_dip.value, 0, velocity: 190)));
   PassTokens? _tokens;
   bool _watching = false, _init = false;
 
@@ -443,8 +440,6 @@ class PassCardState extends State<PassCard> with TickerProviderStateMixin {
     _flip.dispose();
     _tiltX.dispose();
     _tiltY.dispose();
-    _dip.dispose();
-    player.dispose();
     super.dispose();
   }
 
@@ -461,12 +456,6 @@ class PassCardState extends State<PassCard> with TickerProviderStateMixin {
     if (r.top < 0 || r.bottom > h - 90) return null;
     return r;
   }
-
-  /// Plays the stamp moments for [eras] (one at a time, 700 ms apart).
-  Future<void> playStamps(List<Era> eras) => player.play(eras, reduced: Motion.reducedOf(context));
-
-  /// Holds [eras] blank until [playStamps] inks them.
-  void holdStamps(List<Era> eras) => player.holdOnly(eras);
 
   void _onTab() {
     if (store.dock.tab.value != AppTab.profile && _flip.value > 0) {
@@ -491,7 +480,7 @@ class PassCardState extends State<PassCard> with TickerProviderStateMixin {
 
   void _tap() {
     if (!store.signedIn) {
-      Routes.openPass(); // the gate: "Log in to show your pass"
+      Routes.openPass();
       return;
     }
     Haptics.selection();
@@ -553,18 +542,17 @@ class PassCardState extends State<PassCard> with TickerProviderStateMixin {
         final front = PassFront(
           name: signedIn ? (user?.name ?? '') : 'Your name',
           college: signedIn ? user?.college : 'Log in to get your pass',
-          stamps: stamps,
-          player: player,
+          checkIns: stamps.length,
           blank: !signedIn,
           hint: signedIn,
         );
         // built once per data change, not per frame: the AnimatedBuilder below only transforms them
         final back = _PassBack(tokens: _tokens!);
         final sem = signedIn
-            ? 'Your pass. ${stamps.length} of 4 stamps. '
+            ? 'Your pass. ${stamps.length} of ${Era.values.length} venue check-ins. '
             : 'A blank pass. Log in to get your pass.';
         final card = AnimatedBuilder(
-          animation: Listenable.merge([_flip, _tiltX, _tiltY, _dip]),
+          animation: Listenable.merge([_flip, _tiltX, _tiltY]),
           builder: (context, _) {
             final f = _flip.value;
             final showBack = reduced ? f >= .5 : f > .5;
@@ -604,24 +592,21 @@ class PassCardState extends State<PassCard> with TickerProviderStateMixin {
                 ]),
               );
             }
-            return Transform.translate(
-              offset: Offset(0, _dip.value),
-              child: Semantics(
-                label: semantics,
-                button: true,
-                excludeSemantics: !showBack,
+            return Semantics(
+              label: semantics,
+              button: true,
+              excludeSemantics: !showBack,
+              onTap: _tap,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: _tap,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _tap,
-                  onTapDown: _press,
-                  onTapCancel: _release,
-                  onTapUp: (_) => _release(),
-                  onHorizontalDragUpdate: _panUpdate,
-                  onHorizontalDragEnd: _panEnd,
-                  onHorizontalDragCancel: () => _panEnd(DragEndDetails()),
-                  child: SizedBox.fromSize(size: passSize, child: face),
-                ),
+                onTapDown: _press,
+                onTapCancel: _release,
+                onTapUp: (_) => _release(),
+                onHorizontalDragUpdate: _panUpdate,
+                onHorizontalDragEnd: _panEnd,
+                onHorizontalDragCancel: () => _panEnd(DragEndDetails()),
+                child: SizedBox.fromSize(size: passSize, child: face),
               ),
             );
           },

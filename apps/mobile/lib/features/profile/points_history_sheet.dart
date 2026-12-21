@@ -48,12 +48,11 @@ List<PointsLine> pointsLines(List<PointsEntry> entries, {String Function(String 
       continue;
     }
     final what = switch (e.reason) {
-      'checkin' => 'check-in',
-      'stamp' => 'stamp',
+      'checkin' || 'stamp' => 'check-in',
       'redeem' => 'redeemed',
       _ => 'adjustment',
     };
-    out.add(PointsLine(delta: e.delta, title: e.refLabel ?? (e.reason == 'adjustment' ? 'From the organisers' : 'Points'), what: what, at: e.at));
+    out.add(PointsLine(delta: e.delta, title: e.refLabel?.replaceFirst(RegExp(r' stamp$'), ' check-in') ?? (e.reason == 'adjustment' ? 'From the organisers' : 'Points'), what: what, at: e.at));
   }
   return out;
 }
@@ -81,17 +80,6 @@ class _PointsHistorySheetState extends State<PointsHistorySheet> {
     return ListenableBuilder(
       listenable: Listenable.merge([store.points, store.me, store.session, store.meLoad]),
       builder: (context, _) {
-        if (!store.signedIn) {
-          return SheetScaffold(
-            title: 'Points',
-            child: EmptyState(
-              title: 'Log in to see your points',
-              message: 'Your calls, check-ins and points are saved to your account.',
-              actionLabel: 'Log in',
-              onAction: () => Routes.openSignIn(reason: 'Log in to see your points'),
-            ),
-          );
-        }
         final p = store.points.value;
         final total = p?.total ?? store.me.value?.points ?? 0;
         final lines = p == null
@@ -133,7 +121,7 @@ class _PointsHistorySheetState extends State<PointsHistorySheet> {
               SliverToBoxAdapter(
                 child: EmptyState(
                   title: 'No points yet',
-                  message: 'Call a winner on Predict for +10. Each era stamp on your pass is +5.',
+                  message: 'Call a winner on Predict for +10. Each venue check-in earns +5.',
                   actionLabel: 'Make a call',
                   onAction: () => Routes.switchTab(AppTab.predict),
                 ),

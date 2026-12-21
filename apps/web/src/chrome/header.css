@@ -135,7 +135,7 @@
   .hdr__spot-t, .hdr__kbd { display: none }
   .hdr__spot { padding: 0 10px }
 }
-@media (max-width: 960px) {
+@media (max-width: 1060px) {
   .hdr__nav, .hdr__cta { display: none }
   .hdr__menu { display: inline-flex }
 }

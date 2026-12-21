@@ -130,7 +130,7 @@ class PickService {
   PickState stateOf(String fixtureId) => _slot(fixtureId).notifier.value;
   bool hasPick(String fixtureId) => _slots[fixtureId]?.notifier.value.desired != null || _store.me.value?.predictionFor(fixtureId) != null;
 
-  // ---- user intents (call only when signed in; wrap with AuthGate.require otherwise) ----
+  // ---- user intents (call only when signed in) ----
 
   /// Pick a winner with no margin. Undo can still restore an earlier saved pick.
   void pick(String fixtureId, Side side) => _edit(fixtureId, Pick(side));

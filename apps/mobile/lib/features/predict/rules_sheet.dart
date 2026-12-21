@@ -13,7 +13,7 @@ class RulesSheet extends StatelessWidget {
         title: 'How scoring works',
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const _Points(points: '+10', title: 'Winner', body: 'Call the team that wins.'),
-          const _Points(points: '+5', title: 'Verified check-in', body: 'Get your pass stamped at each era of the fest.'),
+          const _Points(points: '+5', title: 'Verified check-in', body: 'Show your QR pass to a volunteer at each era venue.'),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(16),

@@ -1,15 +1,14 @@
 // Predict (indigo), APP_DESIGN.md §6.5.
-//   1. "Predict" with the gold points Odometer (tap: PointsHistorySheet). Signed out: "Log in".
+//   1. "Predict" with the gold points Odometer (tap: PointsHistorySheet).
 //   2. The rules line with "How scoring works" (RulesSheet).
 //   3. Just scored: picks scored since the last visit. Each "+N" stamp lands on `pop`, 700 ms apart, and the header
 //      counter rolls up as it lands. (Read store.unseenScored first, then store.markPointsSeen.)
 //   4. The FaceOffCard pager (viewportFraction .9) for every open fixture, with a segment rail ("2 of 7 called").
 //      A card that locks (kick-off, or a 409) plays the shutter, then the pager glides past it and retires it.
 //   5. Locked rows, 6. Results rows, 7. The leaderboard row ("You're #14 of 31").
-// Signed out everything is browsable; a half tap goes pending and opens the gate. Rose only on live scores.
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
@@ -17,9 +16,7 @@ import '../../core/format.dart';
 import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../core/type.dart';
-import '../../data/auth_gate.dart';
 import '../../data/models.dart';
-import '../../data/picks.dart';
 import '../../data/store.dart';
 import '../../ui/buttons.dart';
 import '../../ui/empty_state.dart';
@@ -59,14 +56,6 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
   final _fresh = <String>[]; // fixture ids, in play order
   /// Unseen ids whose fixture (or pick) hasn't arrived yet: they join [_fresh] once their card can render.
   final _waiting = <String>[];
-  /// "Just scored" always sits above the pager. Right after a sign-in from a gated pick on this page it waits until that
-  /// pick has settled (saved, its Undo window over, the thumb at rest), so it never shoves the card mid-flow.
-  /// Event-driven (no clock polling): the hold re-checks when one of the pager's pick states changes or the thumb has
-  /// been off the page for 1.2 s, and gives up after 8 s so a stuck request never hides the result.
-  bool _holding = false, _thumbRecent = false;
-  Timer? _holdCap, _thumbTimer;
-  final _heldOn = <ValueListenable<PickState>>[];
-  int _pagePointers = 0;
   final _landed = <String>{};
   final _playing = <String>{};
   final _freshKeys = <String, GlobalKey>{};
@@ -84,23 +73,18 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
     _wired = true;
     store.dock.tab.addListener(_onTab);
     store.unseenScored.addListener(_captureUnseen);
-    store.session.addListener(_onSession);
     for (final l in _promoters) {
       l.addListener(_promote);
     }
-    _sessionToken = store.session.value.token;
     if (store.dock.tab.value == AppTab.predict) WidgetsBinding.instance.addPostFrameCallback((_) => _opened());
   }
 
   @override
   void dispose() {
     _revealTimer?.cancel();
-    _stopHold();
-    _thumbTimer?.cancel();
     _glide.dispose();
     store.dock.tab.removeListener(_onTab);
     store.unseenScored.removeListener(_captureUnseen);
-    store.session.removeListener(_onSession);
     for (final l in _promoters) {
       l.removeListener(_promote);
     }
@@ -124,32 +108,6 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
         _playing.clear();
       });
     }
-  }
-
-  String? _sessionToken;
-
-  /// Only a real change of account resets the page (me refreshes re-set the session with the same token).
-  void _onSession() {
-    if (!mounted) return;
-    final token = store.session.value.token;
-    if (token == _sessionToken) return;
-    // signed in from a gated pick on this page (not a boot-time or Profile sign-in)
-    final signedInHere = _sessionToken == null && token != null && _visible &&
-        (AuthGate.hasPending || _ids.any((id) => store.picks.stateOf(id).pendingSide != null));
-    _sessionToken = token;
-    setState(() {
-      _fresh.clear();
-      _freshKeys.clear();
-      _waiting.clear();
-      _landed.clear();
-      _playing.clear();
-    });
-    if (signedInHere) {
-      _startHold();
-    } else {
-      _stopHold();
-    }
-    unawaited(_loadBoard(force: true));
   }
 
   Future<void> _opened() async {
@@ -192,7 +150,6 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
   /// here), so a stamp never plays over empty space. Ids that can't render once everything has loaded are dropped.
   void _promote() {
     if (!mounted || _waiting.isEmpty) return;
-    if (_holdFresh()) return; // a pick-state change, the thumb lifting or the 8 s cap calls back
     final me = store.me.value;
     final settled = store.publicLoad.value != Load.loading && store.meLoad.value != Load.loading;
     final ready = <String>[], dropped = <String>[];
@@ -211,45 +168,6 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
     });
     _schedule();
   }
-
-  /// True while a gated pick made just before sign-in is still in motion here (in flight, pending, or undoable) or the
-  /// thumb is on the page (or left it under 1.2 s ago).
-  bool _holdFresh() {
-    if (!_holding) return false;
-    final busy = AuthGate.hasPending ||
-        _ids.any((id) {
-          final s = store.picks.stateOf(id);
-          return s.inFlight || s.pendingSide != null || s.canUndo;
-        });
-    if (busy || _pagePointers > 0 || _thumbRecent) return true;
-    _stopHold();
-    return false;
-  }
-
-  void _startHold() {
-    _stopHold();
-    _holding = true;
-    for (final id in _ids) {
-      final l = store.picks.state(id)..addListener(_onHeldPick);
-      _heldOn.add(l);
-    }
-    _holdCap = Timer(const Duration(seconds: 8), () {
-      _stopHold();
-      _promote();
-    });
-  }
-
-  void _stopHold() {
-    _holding = false;
-    _holdCap?.cancel();
-    for (final l in _heldOn) {
-      l.removeListener(_onHeldPick);
-    }
-    _heldOn.clear();
-  }
-
-  /// Pick states change from taps and replies, never mid-build; still, promote on the next microtask to stay clear of it.
-  void _onHeldPick() => scheduleMicrotask(_promote);
 
   void _schedule() {
     if (!_visible || (_stampTimer?.isActive ?? false)) return;
@@ -452,17 +370,6 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
     if (i < cur && _pc.hasClients) _pc.jumpToPage(cur - 1);
   }
 
-  void _pageLift() {
-    _pagePointers = math.max(0, _pagePointers - 1);
-    if (!_holding) return;
-    _thumbRecent = true;
-    _thumbTimer?.cancel();
-    _thumbTimer = Timer(const Duration(milliseconds: 1200), () {
-      _thumbRecent = false;
-      _promote();
-    });
-  }
-
   Future<void> _refresh() async {
     await Future.wait([store.refreshAll(), _loadBoard(force: true)]);
   }
@@ -473,11 +380,8 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
     final top = MediaQuery.paddingOf(context).top;
     return Listener(
       onPointerDown: (_) {
-        _pagePointers++;
         if (_glide.isAnimating) _glide.stop();
       },
-      onPointerUp: (_) => _pageLift(),
-      onPointerCancel: (_) => _pageLift(),
       child: TabScroll(
       tab: AppTab.predict,
       builder: (context, controller) {
@@ -634,12 +538,11 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
   }
 
   Widget _header(double top, Me? me) {
-    final signedIn = store.signedIn;
     return Padding(
       padding: EdgeInsets.fromLTRB(Sp.gutter, top + 12, 8, 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(child: Semantics(header: true, child: FixedText('Predict', style: T.displayXL))),
-        if (signedIn && me != null)
+        if (me != null)
           Pressable(
             onTap: Routes.openPointsHistory,
             semanticLabel: 'Your points: ${me.points}. Open points history',
@@ -655,20 +558,8 @@ class _PredictPageState extends State<PredictPage> with SingleTickerProviderStat
               ]),
             ),
           )
-        else if (signedIn)
-          const SkeletonBlock(width: 72, height: 28)
         else
-          Pressable(
-            onTap: () => Routes.openSignIn(reason: 'Log in to keep your calls and points'),
-            semanticLabel: 'Log in',
-            excludeSemantics: true,
-            child: Container(
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
-              child: Text('Log in', style: T.label.copyWith(color: C.indigo, fontSize: 15)),
-            ),
-          ),
+          const SkeletonBlock(width: 72, height: 28),
       ]),
     );
   }

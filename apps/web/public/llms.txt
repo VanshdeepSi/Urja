@@ -3,17 +3,16 @@
 > URJA is the annual sports festival of Thapar Institute of Engineering & Technology, Patiala, Punjab. The 2027 edition explores **The Evolution of Indian Sports** across four eras: AADI, VIRASAT, UDAAN, and VIJAY.
 
 ## Canonical Routes
-- `/` — Interactive 3D lenticular stage (AADI, VIRASAT, UDAAN, VIJAY), Live Match Desk, Predictions, Fest Pass, On the Record, and Relive URJA '26
-- `/live` — Match streams, live scorecards, fixtures, and results
+- `/` — Interactive 3D lenticular stage (AADI, VIRASAT, UDAAN, VIJAY), Live Match Desk, Predictions, Goodies, On the Record, and Relive URJA '26
+- `/live` — Match streams, live scorecards, fixtures, results and fan rankings
 - `/sports` — The 11 sports at URJA 2027 (Cricket, Badminton, Volleyball, Football, Athletics, Basketball, Shooting, Powerlifting, Table Tennis, Chess, Tennis)
 - `/schedule` — URJA ’26 schedule archive
 - `/map` — Campus map of the sports venues
 - `/gallery` — URJA '26 photo archive & interactive lightbox
-- `/faq` — Frequently asked questions
-- `/contact` — Thapar Institute campus venue & contact form
+- `/contact` — Contact details, campus venue, message form and searchable FAQs
 - `/login` — Log in to URJA with Google
 - `/privacy` — Privacy notice
 
 ## Verified Notes
 - URJA 2027 dates, fees, and official schedule are to be announced.
-- Sample match desk fixtures, scores, predictions, and pass stamps on `/` are clearly marked as sample/demo data.
+- See /live#leaderboard for fan and college rankings and /goodies for merchandise.
