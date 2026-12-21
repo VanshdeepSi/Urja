@@ -7,6 +7,7 @@ export interface LiveStreamChannel {
   venue: string
   title: string
   videoId: string
+  startSeconds: number
   watchUrl: string
   isArchive?: boolean
 }
@@ -21,6 +22,7 @@ export const LIVE_STREAMS: readonly LiveStreamChannel[] = [
     venue: 'Indoor court',
     title: 'Raiders vs Bulls · Kabaddi Group Round',
     videoId: 'uvSrMQT5mUg',
+    startSeconds: 95,
     watchUrl: 'https://www.youtube.com/watch?v=uvSrMQT5mUg',
   },
   {
@@ -32,6 +34,7 @@ export const LIVE_STREAMS: readonly LiveStreamChannel[] = [
     venue: 'Synthetic Track + Football Ground',
     title: 'Thapar vs TU B · Football Live Feed',
     videoId: 'KBF2SATKHoA',
+    startSeconds: 22,
     watchUrl: 'https://www.youtube.com/watch?v=KBF2SATKHoA',
   },
   {
@@ -43,6 +46,7 @@ export const LIVE_STREAMS: readonly LiveStreamChannel[] = [
     venue: 'Main ground',
     title: 'Falcons vs TIET · Hockey Live Feed',
     videoId: '9Hli7sRTb30',
+    startSeconds: 180,
     watchUrl: 'https://www.youtube.com/watch?v=9Hli7sRTb30',
   },
   {
@@ -54,6 +58,7 @@ export const LIVE_STREAMS: readonly LiveStreamChannel[] = [
     venue: 'Thapar Institute, Patiala',
     title: 'Thapar University · URJA Official Broadcast Preview',
     videoId: 'azRcQD6otfw',
+    startSeconds: 15,
     watchUrl: 'https://www.youtube.com/watch?v=azRcQD6otfw',
     isArchive: true,
   },
@@ -66,6 +71,18 @@ export function streamForSport(sportId: string): LiveStreamChannel {
   return LIVE_STREAMS.find(s => s.sportId === sportId) ?? ARCHIVE_STREAM
 }
 
-export function youtubeEmbedUrl(videoId: string): string {
-  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1&color=white`
+export function youtubeEmbedUrl(videoId: string, startSeconds = 0): string {
+  const params = new URLSearchParams({
+    autoplay: '1',
+    mute: '1',
+    loop: '1',
+    playlist: videoId,
+    start: String(startSeconds),
+    controls: '1',
+    rel: '0',
+    modestbranding: '1',
+    playsinline: '1',
+    enablejsapi: '1',
+  })
+  return `https://www.youtube-nocookie.com/embed/${videoId}?${params.toString()}`
 }

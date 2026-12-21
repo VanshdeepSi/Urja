@@ -306,9 +306,12 @@ export default function LiveHub() {
   })
   const [manualStreamId, setManualStreamId] = useState<string | null>(null)
   const [expanded, setExpanded] = useState(false)
+  const [muted, setMuted] = useState(true)
+  const [frameLoaded, setFrameLoaded] = useState(false)
 
   const consoleRef = useRef<HTMLDivElement>(null)
   const ribbonRef = useRef<HTMLDivElement>(null)
+  const iframeRef = useRef<HTMLIFrameElement>(null)
 
   const card = useMemo(() => {
     return cards.find(c => c.id === selectedId)
@@ -335,15 +338,37 @@ export default function LiveHub() {
   const activeVideoId = usingApiYouTube
     ? apiStream.embed.split('/').pop()?.split('?')[0] ?? activeChannel.videoId
     : activeChannel.videoId
-  const activeEmbedUrl = usingApiYouTube
-    ? `${apiStream.embed}?rel=0&modestbranding=1&playsinline=1&color=white`
-    : youtubeEmbedUrl(activeChannel.videoId)
+  const activeStart = usingApiYouTube ? 0 : activeChannel.startSeconds
+  const activeEmbedUrl = youtubeEmbedUrl(activeVideoId, activeStart)
   const activeWatchUrl = usingApiYouTube ? apiStream.url : activeChannel.watchUrl
   const activeStreamTitle = usingApiYouTube
     ? `${card.home.name} vs ${card.away.name} · ${card.sport}`
     : activeChannel.title
   const isLiveBroadcast = !activeChannel.isArchive && (card.status === 'live' || activeChannel.sportId === card.sportId)
   const isPreviewForNonLiveSport = !usingApiYouTube && activeChannel.isArchive
+
+  useEffect(() => {
+    setMuted(true)
+    setFrameLoaded(false)
+  }, [activeVideoId])
+
+  const sendPlayerCommand = (func: string) => {
+    iframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func, args: [] }),
+      '*',
+    )
+  }
+
+  const toggleSound = () => {
+    if (muted) {
+      sendPlayerCommand('unMute')
+      sendPlayerCommand('playVideo')
+      setMuted(false)
+    } else {
+      sendPlayerCommand('mute')
+      setMuted(true)
+    }
+  }
 
   useEffect(() => {
     const ribbon = ribbonRef.current
@@ -430,25 +455,51 @@ export default function LiveHub() {
                   : `SAMPLE BROADCAST · ${activeChannel.label}`}
               </span>
             </div>
-            <a
-              className="lh-yt-link"
-              href={activeWatchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Open on YouTube ↗
-            </a>
+            <div className="lh-chrome__r">
+              <button
+                type="button"
+                className={'lh-sound' + (muted ? '' : ' is-on')}
+                aria-pressed={!muted}
+                onClick={toggleSound}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  {muted ? (
+                    <>
+                      <line x1="23" y1="9" x2="17" y2="15" />
+                      <line x1="17" y1="9" x2="23" y2="15" />
+                    </>
+                  ) : (
+                    <>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                    </>
+                  )}
+                </svg>
+                <span>{muted ? 'Muted · Tap for sound' : 'Sound on'}</span>
+              </button>
+              <a
+                className="lh-yt-link"
+                href={activeWatchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open on YouTube ↗
+              </a>
+            </div>
           </div>
 
           <div className="lh-player-wrap">
-            <div className="lh-player">
+            <div className={'lh-player' + (frameLoaded ? ' is-ready' : '')}>
               <iframe
+                ref={iframeRef}
                 key={activeVideoId}
                 src={activeEmbedUrl}
                 title={activeStreamTitle}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
+                onLoad={() => setFrameLoaded(true)}
                 style={{ width: '100%', height: '100%', border: 0, display: 'block' }}
               />
             </div>
