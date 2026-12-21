@@ -305,3 +305,6 @@ html.ev-locked { overflow: hidden }
   .mm__card.is-flipped .mm__back { opacity: 1 }
   @media (hover: hover) { .mm__card:hover .mm__back { opacity: 1 } }
 }
+
+.ev-card__media.ev-media { width:100%; aspect-ratio:16/9 }
+.ev-dlg__grab:has(img:is([alt="Shooting"],[alt="Powerlifting"])) { align-self:center; width:100%; height:auto; aspect-ratio:16/9 }

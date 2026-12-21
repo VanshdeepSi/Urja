@@ -26,12 +26,12 @@ export const pickable = (f: Fixture) => f.predictable && f.status === 'scheduled
 export const sportLabel = (id: string) => id.replaceAll('-', ' ').replace(/\b\w/g, c => c.toUpperCase())
 
 export function useFixtures() {
-  const { data: fixtures, error, retry } = useFeed<Fixture[]>('fixtures?include=cancelled', undefined, 10_000)
+  const { data: fixtures, error, retry, refreshing } = useFeed<Fixture[]>('fixtures?include=cancelled', undefined, 10_000)
   const live = fixtures?.filter(f => f.status === 'live')
   const featured = live?.find(f => f.home && f.away && streamSource(f.streamUrl)) ?? live?.find(f => f.home && f.away) ?? live?.[0]
-  return { fixtures, stale: Boolean(error), retry, featured }
+  return { fixtures, stale: Boolean(error), retry, refreshing, featured }
 }
 
 export const HomeFixtures = createContext<ReturnType<typeof useFixtures>>({
-  fixtures: undefined, stale: false, retry: () => {}, featured: undefined,
+  fixtures: undefined, stale: false, retry: () => {}, refreshing: false, featured: undefined,
 })

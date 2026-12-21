@@ -24,7 +24,7 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
     { id: 'hub-live', group: 'Hubs', title: 'Match desk', meta: 'Live scores and fixtures', ...jump('match-desk', '/#match-desk') },
     { id: 'hub-predict', group: 'Hubs', title: 'Predictions', meta: 'Pick the winner and winning margin', ...jump('predict', '/predictions') },
     { id: 'hub-pass', group: 'Hubs', title: 'Goodies', meta: 'Reserve merchandise · QR pass for pickup', href: '/goodies' },
-    { id: 'hub-rank', group: 'Hubs', title: 'Leaderboard', meta: 'Live Hub · Fan and college points', href: '/live#leaderboard' },
+    { id: 'hub-rank', group: 'Hubs', title: 'Leaderboard', meta: 'College, fan and activity rankings', href: '/leaderboard' },
     { id: 'hub-campus', group: 'Hubs', title: 'TIET Patiala Campus Arena', meta: 'Interactive campus grounds, courts & venues', ...jump('campus', '/campus') },
     { id: 'hub-relive', group: 'Hubs', title: 'Memories of URJA ’26 Gallery', meta: 'Campus frames & lightbox viewer', ...jump('relive', '/#relive') },
   ]
@@ -56,7 +56,7 @@ export function buildSpotlightItems(onHomeJump?: (target: string) => void): Spot
 
   const pages: SpotlightItem[] = [
     { id: 'pg-sports', group: 'Pages', title: SPORTS_PAGE.label, meta: `${SPORTS.length} sports at URJA 2027`, href: SPORTS_PAGE.href },
-    { id: 'pg-map', group: 'Pages', title: 'Campus Map · Architectural Blueprint', meta: 'Interactive TIET Patiala venue map & drawers', href: '/map' },
+    { id: 'pg-move', group: 'Pages', title: 'URJA Move', meta: 'Cycling, running and walking', href: '/move' },
     { id: 'pg-login', group: 'Pages', title: LOGIN.label, meta: 'URJA account · Google login', href: LOGIN.href },
     { id: 'pg-gallery', group: 'Pages', title: 'Photo Archive', meta: 'Filterable URJA ’26 justified gallery', href: '/gallery' },
     { id: 'pg-live', group: 'Pages', title: LIVE_HUB.label, meta: 'Match streams and live scorecards', href: LIVE_HUB.href },

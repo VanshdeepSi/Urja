@@ -1,0 +1,79 @@
+.meet {
+  padding-block: calc(var(--header) + 36px) 64px;
+  color:var(--paper);
+  font-variant-numeric:tabular-nums;
+  --rule:1px solid var(--line);
+  --surface:#14110f;
+}
+:root[data-theme=light] .meet { --surface:#fffdf9 }
+.meet :where(h1,h2,h3,dd,strong,.join,.lanes button) {
+  margin:0; font:800 clamp(1.65rem,2.6vw,2.8rem)/1 var(--f-display); text-transform:uppercase;
+}
+.meet h1 { font-size:clamp(3rem,7.8vw,8rem); line-height:.9; letter-spacing:-.015em }
+.meet h1 em { font-style:normal; color:var(--accent) }
+.meet :where(small,dt,thead,.standings td:last-child,.strip) {
+  font:500 .74rem/1.4 var(--f-mono); text-transform:uppercase; letter-spacing:.055em; color:var(--muted)
+}
+.meet h1 small { display:block; margin-top:12px; font-size:1rem; color:var(--accent) }
+.meet h3 { font-size:clamp(1.4rem,2.1vw,2.2rem); overflow-wrap:anywhere }
+.meet p { margin:10px 0; max-width:62ch; color:var(--muted); line-height:1.45 }
+.meet p:empty {display:none}
+:where(.meet) button,:where(.meet) a { cursor:pointer; color:inherit }
+:where(.meet) button { background:none; border:none; padding:10px 0 }
+.meet .join { background:var(--accent); color:var(--ink); padding:14px 24px; font-size:1.2rem; margin-top:8px; display:inline-block; text-decoration:none }
+.meet .join:hover {background:var(--paper)}
+.moveBand { display:grid; grid-template-columns:1fr 1fr; gap:4vw; align-items:center; padding-block:12px 28px; position:relative; isolation:isolate; overflow:hidden }
+.moveBand:before { content:''; z-index:-1; position:absolute; inset:0 0 0 auto; width:42%;
+  background:repeating-radial-gradient(ellipse at 100% 0%, transparent 0 9px,var(--accent) 10px,transparent 11px 14px);
+  mask-image:linear-gradient(220deg,#000,transparent 45%);opacity:.68 }
+.numbers,.podium { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 }
+.numbers { padding:20px 0; border-bottom:var(--rule) }
+.numbers div+div { border-left:var(--rule); padding-left:clamp(8px,1.5vw,24px) }
+.numbers dt { margin-bottom:6px }
+.moveBand .numbers { background:var(--ink); margin-top:10px; border-top:var(--rule) }
+.lanes,.rankLine,.strip { display:flex; align-items:center; gap:clamp(12px,2.2vw,38px); flex-wrap:wrap }
+.lanes { border-bottom:var(--rule); margin-top:24px }
+.lanes button { font-size:clamp(1.08rem,1.7vw,1.6rem); color:var(--muted); padding:14px 0; border-bottom:2px solid transparent }
+.lanes button[aria-pressed=true],.lanes button:hover { color:var(--accent); border-color:currentColor }
+.rankLine { justify-content:space-between; padding:28px 0 16px }
+.podium { grid-template-columns:1.25fr 1fr 1fr; background:var(--surface) }
+.podium article { --medal:#e3ac4f; padding:clamp(16px,2vw,32px); border-top:3px solid var(--medal); min-width:0 }
+.podium article:first-child { background:linear-gradient(115deg,#e3ac4f1c,transparent) }
+.podium article:nth-child(2) { --medal:#c7cdd6; border-left:var(--rule) }
+.podium article:nth-child(3) { --medal:#c87d4b; border-left:var(--rule) }
+.podium article>small:first-child:before { content:''; display:inline-block; width:10px; height:10px; background:var(--medal); border-radius:50%; margin-right:8px }
+.podium h3 { margin-top:14px }
+.podium strong { display:block; font-size:clamp(2rem,3.5vw,4rem); margin-bottom:6px }
+.podium article:first-child strong { color:var(--accent) }
+.standings { width:100%; border-collapse:collapse; text-align:left; overflow-wrap:anywhere }
+.standings :is(th,td) { padding:15px 8px; border-bottom:var(--rule) }
+.standings tbody th small { display:none }
+.standings td:nth-child(4) {font:700 1.45rem var(--f-display)}
+.standings tr.mine { color:var(--accent); background:rgb(var(--accent-rgb)/.1) }
+.meet :is(input,select) { min-width:0; max-width:100%; padding:11px; background:var(--surface); color:var(--paper); font:inherit; border:var(--rule) }
+.meet dialog { position:fixed; inset:0 0 0 auto; width:min(100%,510px); max-width:100%; margin:0; max-height:100dvh; height:100dvh; padding:0 24px 32px; border:0; background:var(--ink); color:var(--paper); overflow:auto; overscroll-behavior:contain }
+.meet dialog::backdrop { background:#080604ac }
+.meet dialog h3 { margin:22px 0 12px }
+.meet dialog :is(input,select) { display:block; width:100%; margin-top:6px }
+.meet dialog [role=alert]:not(:empty) { position:sticky; bottom:0; background:var(--surface); padding:12px; color:var(--accent) }
+.pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:14px 0}
+.drop { display:block; border:1px dashed var(--accent); padding:16px }
+@media(max-width:850px){
+  .moveBand { grid-template-columns:minmax(0,1fr); padding-bottom:0 }
+  .moveBand:before {height:100px}
+  .podium { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .podium article:first-child {grid-column:1/-1}
+  .podium p {font-size:.86rem; overflow-wrap:anywhere}
+  .numbers dt {font-size:.66rem; min-height:2.8em; padding-right:4px}
+  .numbers dd {font-size:clamp(1.2rem,5vw,2rem)}
+  .standings :is(th,td) { padding:12px 3px; font-size:.8rem }
+  .standings :is(th,td):nth-child(3) {display:none}
+  .standings tbody th small {display:block}
+  .standings small,.standings thead th {font-size:.62rem}
+  .standings td:nth-child(4) {font-size:1.1rem}
+  .meet .lanes {gap:14px}
+  .meet .lanes button {font-size:1rem}
+}
+
+.meet .standings td:last-child small {display:inline-block;border:var(--rule);padding:3px 5px}
+.meet .standings tr.mine small {color:inherit}

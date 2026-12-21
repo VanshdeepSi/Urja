@@ -20,6 +20,8 @@ const ROUTE_META: Record<string, { title: string; accent: string; home?: boolean
   '/': { title: 'URJA 2027', accent: '#E58A55', home: true },
   '/sports': { title: 'SPORTS', accent: '#E58A55' },
   '/schedule': { title: 'SPORTS', accent: '#E58A55' },
+  '/move': { title: 'MOVE', accent: '#D98A4E' },
+  '/leaderboard': { title: 'LEADERBOARD', accent: '#E3AC4F' },
   '/map': { title: 'CAMPUS MAP', accent: '#D9733B' },
   '/gallery': { title: 'GALLERY', accent: '#D9536A' },
   '/contact': { title: 'CONTACT & FAQS', accent: '#D9733B' },

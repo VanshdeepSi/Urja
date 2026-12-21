@@ -97,7 +97,6 @@
 }
 :root[data-theme='light'] body[data-page='map'] { --accent-rgb: var(--c-clay) }
 :root[data-theme='light'] body[data-page='gallery'] { --accent-rgb: var(--c-rose) }
-:root[data-theme='light'] body[data-page='live'] { --accent-rgb: var(--c-blue) }
 :root[data-theme='light'] body[data-page='faq'] { --accent-rgb: var(--c-gold) }
 :root[data-theme='light'] body[data-page='contact'] { --accent-rgb: var(--c-clay) }
 :root[data-theme='light'] body[data-page='login'] { --accent-rgb: var(--c-gold) }

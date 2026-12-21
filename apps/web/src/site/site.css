@@ -6,7 +6,7 @@
 @font-face { font-family: 'Archivo Black'; src: url(/fonts/ArchivoBlack.woff2) format('woff2'); font-weight: 400 900; font-display: swap }
 @font-face { font-family: 'IBM Plex Mono'; src: url(/fonts/PlexMono.woff2) format('woff2'); font-weight: 400 700; font-display: swap }
 :root {
-  --ink-rgb: 14 12 11; --paper-rgb: 243 236 222; --accent-rgb: 217 138 78;
+  --ink-rgb: 11 9 8; --paper-rgb: 243 234 219; --accent-rgb: 217 138 78;
   --ink: rgb(var(--ink-rgb)); --paper: rgb(var(--paper-rgb)); --accent: rgb(var(--accent-rgb));
   --clay: #C97A3D; --muted: color-mix(in oklab, var(--paper) 68%, var(--ink));
   --line: rgb(var(--paper-rgb) / .14);
@@ -113,7 +113,6 @@ body { background: var(--ink) }
 /* ---- page accents ---- */
 body[data-page='map'] { --accent-rgb: var(--c-clay) }
 body[data-page='gallery'] { --accent-rgb: var(--c-rose) }
-body[data-page='live'] { --accent-rgb: var(--c-blue) }
 body[data-page='contact'] { --accent-rgb: var(--c-clay) }
 body[data-page='login'] { --accent-rgb: var(--c-gold) }
 body[data-page] { --accent: rgb(var(--accent-rgb)) }
@@ -125,3 +124,5 @@ body[data-page] { --accent: rgb(var(--accent-rgb)) }
 .pv-doc p, .pv-doc li { color: rgb(var(--paper-rgb) / .82); line-height: 1.65; font-size: 1.02rem }
 .pv-doc ul { padding-left: 1.2em; display: grid; gap: 8px; margin: 10px 0 }
 .pv-doc a { color: var(--accent) }
+
+@media(min-width:1141px) and (max-width:1350px){.sh__nav a{padding-inline:7px}.sh__bar{gap:12px}}

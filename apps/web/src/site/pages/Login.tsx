@@ -39,7 +39,7 @@ export default function Login() {
   useEffect(() => {
     const next = new URLSearchParams(location.search).get('next')
     if (!session || !next) return
-    if (next === 'leaderboard') location.replace('/live#leaderboard')
+    if (next === 'leaderboard') location.replace('/leaderboard')
     else if (['admin', 'goodies', 'predictions'].includes(next)) location.replace('/' + next)
   }, [session])
 
@@ -51,7 +51,7 @@ export default function Login() {
           ? <div className="login__actions">
               {me.error && <p role="alert">{me.error} <button className="btn btn--ghost" onClick={me.retry}>Retry</button></p>}
               {canManage(me.data?.user.role) && <a className="btn btn--accent" href="/admin">Admin dashboard</a>}
-              <a href="/live#leaderboard">Leaderboard</a>
+              <a href="/leaderboard">Leaderboard</a>
               <a href="/goodies">Goodies &amp; QR pass</a>
               <button type="button" className="btn btn--ghost" onClick={signOut}>Log out</button></div>
           : <><GoogleLogin />

@@ -6,7 +6,7 @@ import { UrjaLogo } from '../chrome/UrjaLogo'
 import { FEST, NAV, LOGIN } from './data'
 
 const CREDITS = [
-  ['AADI', 'Kushti.jpg', 'Artoffabhi', '4.0'], ['VIRASAT', 'Sadugudu sadugude.jpg', 'Arivazhagan89', '3.0'],
+  ['Shooting', 'Air-rifle-shooting.jpg', 'Wittkowsky', '3.0'], ['AADI', 'Kushti.jpg', 'Artoffabhi', '4.0'], ['VIRASAT', 'Sadugudu sadugude.jpg', 'Arivazhagan89', '3.0'],
   ['UDAAN', '2015 CWC I v UAE 02-28 Kohli (10).JPG', 'Bahnfrend', '4.0'],
   ['VIJAY', 'Neeraj Chopra Of India In Action 2.jpg', 'Athletics Federation of India', '4.0'],
 ] as const

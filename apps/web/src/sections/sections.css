@@ -376,7 +376,7 @@
   border-radius: 14px; overflow: hidden;
   border: 1px solid rgb(var(--paper-rgb) / .14); background: #161310;
 }
-.arena__media { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 290px; overflow: hidden; background: #1d1915; flex: none }
+.arena__media { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #1d1915; flex: none }
 .arena__media img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block }
 .arena__blueprint { position: relative; width: 100%; height: 100%; display: grid; place-items: center; color: var(--paper); background: #1b1713 }
 .arena__svg { width: 100%; height: 100%; display: block }
@@ -453,7 +453,7 @@
   font-family: var(--f-mono); font-size: .78rem; letter-spacing: .09em; text-transform: uppercase;
   color: rgb(var(--paper-rgb) / .68);
 }
-.pv__form { display: grid; gap: 20px }
+.pv__form { display: grid; gap: 20px; --pick-ease: cubic-bezier(.22, 1, .36, 1) }
 
 /* open turf face-off: chalk stencils sweeping gold from the halfway line */
 .faceoff {
@@ -472,10 +472,10 @@
 .faceoff__side::before {
   content: ''; position: absolute; inset: 0; z-index: -1;
   background: var(--accent);
-  transform: scaleX(0); transform-origin: right; transition: transform .58s var(--m5-spring);
+  transform: scaleX(0); transform-origin: right; transition: transform .42s var(--pick-ease);
 }
 .faceoff__side--away::before { transform-origin: left }
-.faceoff__side:hover::before { transform: scaleX(.05) }
+@media (hover: hover) { .faceoff__side:hover::before { transform: scaleX(.035) } }
 .faceoff__side.is-on::before { transform: scaleX(1) }
 .faceoff__side::after {
   content: ''; position: absolute; inset: 0; z-index: -2; opacity: 0; pointer-events: none;
@@ -506,12 +506,32 @@
 }
 .faceoff__side.is-on .faceoff__name { color: var(--ink); -webkit-text-stroke-color: var(--ink); transform: none }
 .faceoff__cta {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border-radius: 999px;
+  display: inline-grid; place-items: center; min-height: 38px; padding: 0 16px; border-radius: 999px;
   background: rgb(10 20 12 / .48); border: 1px solid rgb(240 250 225 / .24);
   font-family: var(--f-display); font-weight: 700; font-size: var(--fs-btn); letter-spacing: .1em; text-transform: uppercase;
   transition: background-color .22s, border-color .22s, transform .25s var(--m5-spring), color .22s;
 }
-.faceoff__cta b { color: var(--accent); font-weight: 800 }
+.faceoff__cta > span { grid-area: 1 / 1 }
+.faceoff__cta > span[aria-hidden=true] { opacity: 0 }
+@keyframes pick-arrive {
+  from { opacity: 0; translate: var(--pick-offset, 0) 6px }
+  to { opacity: 1; translate: 0 0 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .faceoff__side--home { --pick-offset: -12px }
+  .faceoff__side--away { --pick-offset: 12px }
+  .faceoff__name { animation: pick-arrive .38s var(--pick-ease) backwards }
+  .faceoff__vs small { animation: pick-arrive .3s var(--pick-ease) .04s backwards }
+  .faceoff__cta > span { transition: opacity .18s ease, translate .28s var(--pick-ease) }
+  .faceoff__cta > span[aria-hidden=true] { translate: 0 4px }
+  .faceoff__cta > span:first-child[aria-hidden=true] { translate: 0 -4px }
+  .pv__form .slip__actions .btn { transition: opacity .22s ease, transform .25s var(--pick-ease), background-color .22s ease }
+  .pv__form .slip__actions .btn--ghost { animation: pick-arrive .26s var(--pick-ease) backwards }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv__form .faceoff__side, .pv__form .faceoff__side::before, .pv__form .faceoff__side::after,
+  .pv__form .faceoff__side > span, .pv__form .slip__actions .btn { transition: none }
+}
 .faceoff__arr { font-style: normal; transition: transform .25s var(--m5-spring) }
 .faceoff__side:hover .faceoff__cta { border-color: var(--accent); background: rgb(10 20 12 / .82); transform: translateY(-2px) }
 .faceoff__side:hover .faceoff__arr { transform: translateX(3px) }
@@ -884,7 +904,7 @@
 
 /* ---- colour system on the home page: each section wears an era colour ---------------------------------------- */
 .sec, .foot { --c-clay: 217 115 59; --c-indigo: 124 127 230; --c-blue: 91 155 242; --c-gold: 227 172 79; --c-rose: 217 83 106 }
-.sec--desk { --accent-rgb: var(--c-blue); --accent: rgb(var(--accent-rgb)) }
+.sec--desk { --accent-rgb: 217 138 78; --accent: rgb(var(--accent-rgb)) }
 .sec--campus { --accent-rgb: var(--c-clay); --accent: rgb(var(--accent-rgb)) }
 .sec--predict { --accent-rgb: var(--c-gold); --accent: rgb(var(--accent-rgb)) }
 .sec--relive { --accent-rgb: var(--c-rose); --accent: rgb(var(--accent-rgb)) }

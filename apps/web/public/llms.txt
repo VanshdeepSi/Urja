@@ -4,7 +4,9 @@
 
 ## Canonical Routes
 - `/` — Interactive 3D lenticular stage (AADI, VIRASAT, UDAAN, VIJAY), Live Match Desk, Predictions, Goodies, On the Record, and Relive URJA '26
-- `/live` — Match streams, live scorecards, fixtures, results and fan rankings
+- `/live` — Match streams, live scorecards, fixtures and results
+- `/leaderboard` — College, prediction and activity rankings
+- `/move` — Cycling, running and walking logs
 - `/sports` — The 11 sports at URJA 2027 (Cricket, Badminton, Volleyball, Football, Athletics, Basketball, Shooting, Powerlifting, Table Tennis, Chess, Tennis)
 - `/schedule` — URJA ’26 schedule archive
 - `/map` — Campus map of the sports venues
@@ -15,4 +17,4 @@
 
 ## Verified Notes
 - URJA 2027 dates, fees, and official schedule are to be announced.
-- See /live#leaderboard for fan and college rankings and /goodies for merchandise.
+- See /leaderboard for fan and college rankings and /goodies for merchandise.

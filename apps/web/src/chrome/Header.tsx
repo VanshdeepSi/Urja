@@ -80,7 +80,7 @@ function focusTargetFor(id: string): HTMLElement | null {
   return sec?.querySelector<HTMLElement>('[data-focus-target]') ?? null
 }
 
-const OWN = new Set(['match-desk', 'campus', 'predict', 'relive', 'credits'])
+const OWN = new Set(['match-desk', 'campus', 'predict', 'pass', 'relive', 'credits'])
 const PATH_TARGET: Record<string, string> = {
   '/predictions': 'predict',
   '/checkin': 'predict',
@@ -432,7 +432,7 @@ export function Header() {
                         ref={el => { tileImgs.current[i] = el }}
                         style={{ objectPosition: `${(e.focus[0] * 100).toFixed(1)}% ${(e.focus[1] * 100).toFixed(1)}%` }} />
                     )}
-                    <span className="menu__en">0{e.n}</span><span className="menu__name">{e.name}</span>
+                    <span className="menu__name">{e.name}</span>
                   </a>
                 </li>
               ))}
@@ -446,7 +446,7 @@ export function Header() {
               ].map((t, i) => (
                 <li key={t.label} ref={el => { items.current[i + 2] = el }}>
                   <a href={t.href} onClick={handleRouteClick(t.href, () => closeMenu(null, true))}>
-                    <span className="menu__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>{t.label}
+                    {t.label}
                   </a>
                 </li>
               ))}

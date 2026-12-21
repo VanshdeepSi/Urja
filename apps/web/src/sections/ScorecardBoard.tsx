@@ -5,6 +5,33 @@
 import { useMemo, useState } from 'react'
 import { SCORECARDS, type SportScorecard } from '../data/scorecards'
 import './scorecard.css'
+import { displayDate, sportLabel, type Fixture } from '../site/fixtures'
+
+function fromFixture(f:Fixture):SportScorecard {
+  const upcoming = f.status==='scheduled'
+  return {
+    id:f.id, sportId:f.sportId, sport:sportLabel(f.sportId), stage:f.stage, venue:f.venue,
+    status:upcoming?'upcoming':f.status==='live'?'live':'final',
+    accent:'clay',time:f.startsAt,summary:displayDate.format(new Date(f.startsAt))+' IST',
+    home:{name:f.home||'TBD',short:f.home||'TBD',score:upcoming?'–':String(f.homeScore)},
+    away:{name:f.away||'TBD',short:f.away||'TBD',score:upcoming?'–':String(f.awayScore)},
+    breakdown:{kind:'field',clock:'',stats:[],scorers:[]},fixtures:[]
+  }
+}
+function Insights({card}:{card:SportScorecard}){
+  const b=card.breakdown
+  const players=b.kind==='cricket'?b.batters.map(p=>p.name+' · '+p.r+' runs'):
+    b.kind==='kabaddi'?['Aman Gill · 8 raid points','R. Singh · 4 tackles']:
+    b.kind==='basketball'?b.topScorers.map(p=>p.player+' · '+p.stat):
+    b.kind==='field'?b.scorers.map(p=>p.player+' · '+p.time):
+    b.kind==='leaderboard'?b.rows.map(p=>p.participant+' · '+p.mark):[]
+  return <aside className="insights">
+    <small>Venue</small><h3>{card.venue}</h3>
+    <small>Match insights</small><p>{card.stage} · {card.summary}</p>
+    {players.length>0 && <><small>Top performers</small>{players.slice(0,3).map((p,i)=><p key={i}>{p}</p>)}</>}
+    {!players.length && card.fixtures.length>0 && <><small>On the schedule</small><p>{card.fixtures[0].match} · {card.fixtures[0].time}</p></>}
+  </aside>
+}
 
 type RailFilter = 'all' | 'live' | 'final'
 
@@ -269,35 +296,35 @@ function BreakdownView({ card, expanded }: { card: SportScorecard; expanded: boo
   )
 }
 
-export function ScorecardBoard({ initialSportId }: { initialSportId?: string }) {
-  const startId = initialSportId
-    ? (SCORECARDS.find(c => c.sportId === initialSportId)?.id ?? SCORECARDS[0].id)
-    : SCORECARDS[0].id
-  const [activeId, setActiveId] = useState(startId)
+export function ScorecardBoard({ hub=false, matches=[], selected, select }: {
+  hub?:boolean; matches?:Fixture[]; selected?:string; select?:(id:string)=>void
+}) {
+  const cards = useMemo(()=>matches.length?matches.map(fromFixture):SCORECARDS,[matches])
+  const [activeId, setActiveId] = useState('')
   const [railFilter, setRailFilter] = useState<RailFilter>('all')
-  const [expanded, setExpanded] = useState(false)
-
-  const card = SCORECARDS.find(c => c.id === activeId) ?? SCORECARDS[0]
+  const [expanded, setExpanded] = useState(hub)
+  const card = cards.find(c => c.id === (selected||activeId)) ?? cards[0]
   const lead = leaderSide(card)
   const wideScore = card.home.score.length > 3 || card.away.score.length > 3
 
-  const liveCount = useMemo(() => SCORECARDS.filter(s => s.status === 'live').length, [])
-  const railRows = useMemo(() => {
-    if (railFilter === 'live') return SCORECARDS.filter(s => s.status === 'live')
-    if (railFilter === 'final') return SCORECARDS.filter(s => s.status === 'final')
-    return SCORECARDS
-  }, [railFilter])
-
-  const pickSport = (id: string) => {
+  const liveCount = cards.filter(c=>c.status==='live').length
+  const railRows = cards.filter(c=>railFilter==='all'||c.status===railFilter)
+  const pickSport = (id:string) => {
     setActiveId(id)
-    setExpanded(false)
+    const index = cards.findIndex(c=>c.id===id)
+    const ribbon = document.querySelector('.sc-tabs')
+    const tab = ribbon?.children[index] as HTMLElement | undefined
+    if (ribbon && tab) ribbon.scrollLeft += tab.getBoundingClientRect().left - ribbon.getBoundingClientRect().left - (ribbon.clientWidth-tab.offsetWidth)/2
+    select?.(id)
+    setExpanded(hub)
+    if(hub) document.querySelector('.scboard')?.scrollIntoView({block:'start'})
   }
 
   return (
     <div className="scboard" aria-label="Multi-sport scoreboard">
       {/* Architectural Sport Navigation Ribbon */}
       <div className="sc-tabs" role="tablist" aria-label="Select sport">
-        {SCORECARDS.map(item => {
+        {cards.map(item => {
           const on = item.id === card.id
           return (
             <button
@@ -356,21 +383,21 @@ export function ScorecardBoard({ initialSportId }: { initialSportId?: string }) 
             </div>
           </div>
 
-          <BreakdownView card={card} expanded={expanded} />
+          {!matches.length && <BreakdownView card={card} expanded={expanded} />}
 
           <div className="sc-foot">
             <p className="sc-foot__note">{card.summary}</p>
-            <button
+            {!hub && !matches.length && <button
               type="button"
               className="sc-expand"
               aria-expanded={expanded}
               onClick={() => setExpanded(e => !e)}
             >
-              {expanded ? 'Hide Schedule ↑' : 'Full Scorecard ▾'}
-            </button>
+              {expanded ? 'Close scorecard ↑' : 'Full Scorecard ▾'}
+            </button>}
           </div>
 
-          {expanded && (
+          {!hub && expanded && (
             <div className="sc-drawer">
               <h3 className="sc-drawer__h">{card.sport} Schedule · {card.venue}</h3>
               <ul className="sc-fxlist">
@@ -387,11 +414,11 @@ export function ScorecardBoard({ initialSportId }: { initialSportId?: string }) 
         </article>
 
         {/* Right Column: Around The Grounds Live Multi-Sport Switcher Rail */}
-        <aside className="sc-rail" aria-label="All arenas scoreboard switcher">
+        {hub ? <Insights card={card}/> : <aside className="sc-rail" aria-label="All arenas scoreboard switcher">
           <div className="sc-rail__head">
             <div className="sc-rail__title-row">
               <h3 className="sc-rail__title">All Arenas</h3>
-              <span className="sc-rail__count">{SCORECARDS.length} Sports</span>
+              <span className="sc-rail__count">{new Set(cards.map(c=>c.sportId)).size} Sports</span>
             </div>
             <div className="sc-rail__filters" role="group" aria-label="Filter arenas">
               {([
@@ -421,6 +448,7 @@ export function ScorecardBoard({ initialSportId }: { initialSportId?: string }) 
               onWheel={e => e.stopPropagation()}
               onTouchMove={e => e.stopPropagation()}
             >
+              {!railRows.length && <p>No {railFilter} matches right now.</p>}
               {railRows.map(item => {
                 const on = item.id === card.id
                 const rowLead = leaderSide(item)
@@ -455,8 +483,15 @@ export function ScorecardBoard({ initialSportId }: { initialSportId?: string }) 
               })}
             </div>
           </div>
-        </aside>
+        </aside>}
       </div>
+      {hub && <section><h2>All sports</h2><div className="arenaGrid">
+        {cards.map(c=><button key={c.id} aria-pressed={card.id===c.id} onClick={()=>pickSport(c.id)}>
+          <small>{c.sport} · {statusBadgeText(c.status)}</small>
+          <span>{c.home.name} <b>{c.home.score}</b></span>
+          <span>{c.away.name} <b>{c.away.score}</b></span>
+        </button>)}
+      </div></section>}
     </div>
   )
 }

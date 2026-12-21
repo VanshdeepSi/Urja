@@ -45,7 +45,7 @@ function ShopView({ token }: { token?: string }) {
         </div> : <a className="btn btn--accent" href={token ? '/login' : '/login?next=goodies'}>{token ? 'Your account' : 'Log in to reserve'}</a>}
       </header>
       {token && showPass && <PickupPass token={token} />}
-      <p>Reserve one of each item and collect it at the merch desk. Cancel before pickup to get your points back. <a href="/live#leaderboard">See rankings →</a></p>
+      <p>Reserve one of each item and collect it at the merch desk. Cancel before pickup to get your points back. <a href="/leaderboard">See rankings →</a></p>
       {error && <p role="alert">{error} <button className="btn btn--ghost" onClick={retry}>Retry</button></p>}
       {!data && !error && <p>Loading goodies…</p>}
       {token && data?.balance === null && <p role="alert">Session expired. Please log out and sign in again.</p>}

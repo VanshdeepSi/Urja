@@ -13,6 +13,8 @@ import { playArrivalWipe } from '../chrome/routeTransition'
 const PAGES: Record<string, { title: string; C: React.LazyExoticComponent<() => React.JSX.Element> }> = {
   goodies: { title: 'Goodies', C: lazy(() => import('./pages/Goodies')) },
   admin: { title: 'Admin dashboard', C: lazy(() => import('./pages/Admin')) },
+  move: { title: 'URJA Move', C: lazy(() => import('./pages/Move')) },
+  leaderboard: { title: 'Leaderboard', C: lazy(() => import('./pages/Leaderboard')) },
   live: { title: 'Live Hub', C: lazy(() => import('./pages/LiveHub')) },
   sports: { title: 'Sports', C: lazy(() => import('./pages/Sports')) },
   map: { title: 'Campus Map', C: lazy(() => import('./pages/Map')) },

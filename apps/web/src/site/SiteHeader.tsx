@@ -96,7 +96,7 @@ export function SiteHeader({ current }: { current: string }) {
               { ...LOGIN, label: accountLabel },
             ].map((p, i) => (
               <a key={p.id} href={p.href} onClick={handleRouteClick(p.href, () => setOpen(false))} aria-current={p.id === current ? 'page' : undefined} style={{ '--i': i } as React.CSSProperties}>
-                <span>{String(i + 1).padStart(2, '0')}</span>{p.label}
+                {p.label}
               </a>
             ))}
           </nav>

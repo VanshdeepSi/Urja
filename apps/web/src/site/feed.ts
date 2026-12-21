@@ -41,6 +41,7 @@ export async function request<T>(path: string, options: {
 // Keep the last successful response through outages, never across accounts or filters.
 export function useFeed<T>(path: string | null, token?: string, interval = 0) {
   const [attempt, setAttempt] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
   const [state, setState] = useState<{ path: string; token?: string; data?: T; error?: string }>()
   useEffect(() => {
     if (!path) return
@@ -61,6 +62,7 @@ export function useFeed<T>(path: string | null, token?: string, interval = 0) {
         }))
       } finally {
         window.clearTimeout(timeout)
+        if (!disposed) setRefreshing(false)
         if (!disposed && interval) next = window.setTimeout(refresh, interval)
       }
     }
@@ -73,5 +75,8 @@ export function useFeed<T>(path: string | null, token?: string, interval = 0) {
   }, [path, token, interval, attempt])
 
   const result = state && state.path === path && state.token === token ? state : undefined
-  return { data: result?.data, error: result?.error, retry: () => setAttempt(n => n + 1) }
+  return { data: result?.data, error: result?.error, refreshing, retry: () => {
+    setRefreshing(true)
+    setAttempt(n => n + 1)
+  } }
 }

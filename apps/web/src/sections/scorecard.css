@@ -127,7 +127,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -1px;
+  bottom: 0;
   height: 2px;
   background: var(--sc-accent);
   transform: scaleX(0);
@@ -267,7 +267,7 @@
   gap: 12px;
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: clamp(3.8rem, 6.2vw, 5.8rem);
+  font-size: clamp(3.6rem, 5.8vw, 5.4rem);
   line-height: 0.88;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -795,3 +795,19 @@
   .sc-fxrow { grid-template-columns: 1fr; gap: 3px }
   .sc-rail__list { max-height: 290px }
 }
+
+.scboard {grid-template-columns:minmax(0,1fr)}
+.sc-hero,.sc-rail {min-width:0;border-radius:0}
+.sc-badge.is-live {background:#b62135;color:white}
+.sc-team__name {overflow-wrap:anywhere}
+.sc-tab__live,.sc-row__state.is-live {color:#ff8080}
+:root[data-theme=light] :is(.sc-tab__live,.sc-row__state.is-live){color:#b62135}
+
+.sc-tabs {min-width:0}
+.sc-hero .sc-foot {margin-top:auto}
+.sc-hero .sc-stage {flex:1}
+.sc-team {min-width:0}
+
+#match-desk .desk {padding-top:clamp(28px,4vw,60px)}
+.sc-rail__list {overscroll-behavior:contain}
+.sc-rail__list>p {padding:16px}

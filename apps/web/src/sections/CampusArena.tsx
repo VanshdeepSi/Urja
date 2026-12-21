@@ -237,7 +237,6 @@ export function CampusArena() {
             <div className="arena__mapmini">
               <div className="arena__maphead">
                 <span className="arena__mapk">{(menuOpen && hoveredId ? SPORTS.find(s => s.id === hoveredId)?.venue : null) ?? active.venue}</span>
-                <a className="arena__maplink" href="/map" onClick={handleRouteClick('/map')}>Open the full campus map →</a>
               </div>
               <CampusBlueprint
                 compact
@@ -271,7 +270,7 @@ export function CampusArena() {
                     sizes="(max-width: 767px) 92vw, 640px"
                     width={m.width}
                     height={m.height}
-                    alt={`${active.name} at Thapar Institute`}
+                    alt={active.name}
                     loading="lazy"
                     decoding="async"
                   />

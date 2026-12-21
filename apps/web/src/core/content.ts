@@ -28,7 +28,7 @@ export const COVER = { kicker: 'URJA 2027 · College sports festival', title: 'T
 export const LIVE = { clip: '/media/kabaddi.mp4', poster: '/media/kabaddi.webp' }
 export const RULES = { winner: 10, margin: 15 }
 const CC = (v: string) => `https://creativecommons.org/licenses/by-sa/${v}/`, WM = 'https://commons.wikimedia.org/wiki/File:'
-export const CREDITS = [['AADI', 'Kushti.jpg', 'Artoffabhi', '4.0'], ['VIRASAT', 'Sadugudu sadugude.jpg', 'Arivazhagan89', '3.0'],
+export const CREDITS = [['Shooting', 'Air-rifle-shooting.jpg', 'Wittkowsky', '3.0'], ['AADI', 'Kushti.jpg', 'Artoffabhi', '4.0'], ['VIRASAT', 'Sadugudu sadugude.jpg', 'Arivazhagan89', '3.0'],
   ['UDAAN', '2015 CWC I v UAE 02-28 Kohli (10).JPG', 'Bahnfrend', '4.0'],
   ['VIJAY', 'Neeraj Chopra Of India In Action 2.jpg', 'Athletics Federation of India', '4.0'], ['Clip', 'Kabaddi-japan-2015-10-4.webm', 'Nesnad', '4.0'],
 ].map(([era, work, by, v]) => ({ era, work, by, licence: `CC BY-SA ${v}`, licenceUrl: CC(v), source: WM + work.replaceAll(' ', '_') }))

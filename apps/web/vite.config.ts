@@ -4,13 +4,12 @@ import type { Connect, Plugin } from 'vite'
 
 // Clean URLs for the inner pages (/sports, /gallery …): they all render from site.html. The home page (/) keeps the 3D
 // entry (index.html). Same rewrite in dev and in `vite preview`; a static host needs the equivalent rewrite rule.
-export const PAGES = ['live', 'goodies', 'admin', 'sports', 'schedule', 'map', 'gallery', 'contact', 'login', 'privacy'] as const
+export const PAGES = ['live', 'move', 'leaderboard', 'goodies', 'admin', 'sports', 'schedule', 'map', 'gallery', 'contact', 'login', 'privacy'] as const
 export const HOME_ROUTES = ['predictions', 'checkin', 'check-in', 'campus'] as const
 const rewrite: Connect.NextHandleFunction = (req, res, next) => {
   const path = (req.url ?? '').split('?')[0].replace(/\/$/, '')
   const q = req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''
   const redirect = path === '/faq' ? '/contact' + q + '#faq'
-    : path === '/leaderboard' ? '/live' + q + '#leaderboard'
     : path === '/events' ? '/sports' + q
     : path === '/register' ? '/login'
     : path === '/team' ? '/contact' : null

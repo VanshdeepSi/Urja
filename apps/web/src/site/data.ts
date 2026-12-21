@@ -26,16 +26,21 @@ export const SPORTS_PAGE: Page = { id: 'sports', href: '/sports', label: 'Sports
 export const NAV: readonly Page[] = [
   { id: 'home', href: '/', label: 'Home' },
   LIVE_HUB,
+  { id: 'leaderboard', href: '/leaderboard', label: 'Leaderboard' },
+  { id: 'move', href: '/move', label: 'Move' },
   { id: 'goodies', href: '/goodies', label: 'Goodies' },
   SPORTS_PAGE,
-  { id: 'map', href: '/map', label: 'Campus Map' },
   { id: 'gallery', href: '/gallery', label: 'Gallery' },
   { id: 'contact', href: '/contact', label: 'Contact & FAQs' },
 ]
 export const LOGIN: Page = { id: 'login', href: '/login', label: 'Log in' }
 export const sportHref = (id: string) => `${SPORTS_PAGE.href}?sport=${encodeURIComponent(id)}`
 
-export const photoMeta = (n: number): GalleryPhoto => DRIVE_GALLERY.find(item => item.id === n) ?? DRIVE_GALLERY[0]
+const sportPhotos: Record<number, Pick<GalleryPhoto,'sm'|'lg'|'width'|'height'|'smWidth'|'smHeight'>> = {
+  [-1]: { sm:'/gallery/shooting.jpg', lg:'/gallery/shooting.jpg', width:1500, height:741, smWidth:1500, smHeight:741 },
+  [-2]: { sm:'/gallery/bench-press.webp', lg:'/gallery/bench-press.webp', width:960, height:540, smWidth:960, smHeight:540 },
+}
+export const photoMeta = (n: number) => sportPhotos[n] ?? DRIVE_GALLERY.find(item => item.id === n) ?? DRIVE_GALLERY[0]
 export const photo = (n: number, size: 'sm' | 'lg' = 'lg') => {
   const m = photoMeta(n)
   return size === 'sm' ? m.sm : m.lg
@@ -65,10 +70,10 @@ export const SPORTS: readonly Sport[] = [
   { id: 'basketball', name: 'Basketball', time: '9:00 AM', venue: 'Basketball courts', kind: 'Team', photo: 5,
     blurb: 'Five a side on the outdoor courts.',
     madness: [{ name: '3-Point Contest', tagline: 'Shoot to rule.' }, { name: 'King of the Court', tagline: 'Stay king. Or step aside.' }] },
-  { id: 'shooting', name: 'Shooting', time: '11:30 AM', venue: 'OAT / COS', kind: 'Individual', photo: null,
+  { id: 'shooting', name: 'Shooting', time: '11:30 AM', venue: 'OAT / COS', kind: 'Individual', photo: -1,
     blurb: 'Targets at distance, scored to the ring.',
     madness: [{ name: 'Target Practice', tagline: 'Precision under pressure.' }] },
-  { id: 'powerlifting', name: 'Powerlifting', venue: 'Venue to be announced', kind: 'Individual', photo: 1,
+  { id: 'powerlifting', name: 'Powerlifting', venue: 'Venue to be announced', kind: 'Individual', photo: -2,
     blurb: 'A strength competition across the squat, bench press and deadlift.', madness: [] },
   { id: 'table-tennis', name: 'Table Tennis', time: '3:00 PM', venue: 'OAT / COS', kind: 'Team & individual', photo: 31,
     blurb: 'Singles and doubles.',

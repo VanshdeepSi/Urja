@@ -99,7 +99,7 @@ function Motif({ id }: { id: string }) {
 function Media({ s, sizes, className = '' }: { s: Sport; sizes: string; className?: string }) {
   if (s.photo != null) return (
     <span className={'ev-media ' + className}>
-      <img src={photo(s.photo, 'sm')} srcSet={srcSet(s.photo)} sizes={sizes} width={400} height={500} alt="" loading="lazy" decoding="async" />
+      <img src={photo(s.photo, 'sm')} srcSet={srcSet(s.photo)} sizes={sizes} width={640} height={360} alt={s.name} loading="lazy" decoding="async" />
     </span>
   )
   return (
