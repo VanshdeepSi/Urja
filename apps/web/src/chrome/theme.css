@@ -20,7 +20,6 @@
   :is(.hdr__bar, .sh__bar) .hdr__spot { width: 40px; padding-inline: 0; justify-content: center }
   :is(.hdr__bar, .sh__bar) :is(.hdr__spot-t, .hdr__kbd) { display: none }
 }
-@media (max-width: 767px) { .sh__bar .sh__year { display: none } }
 @media (max-width: 360px) {
   .hdr__bar, .sh__bar, .hdr__actions, .sh__right { gap: 6px }
   .hdr__bar .hdr__menu { padding-inline: 4px }

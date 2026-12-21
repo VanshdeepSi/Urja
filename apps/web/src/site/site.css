@@ -31,7 +31,6 @@ body { background: var(--ink) }
 .sh__brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--paper); flex: none }
 .sh__logo { height: 28px; width: auto; display: block }
 .sh__bar .sh__logo { width: var(--header-logo-width); height: auto }
-.sh__year { font-family: var(--f-mono); font-size: .8rem; color: var(--muted); letter-spacing: .1em }
 .sh__nav { display: flex; gap: 2px; margin-left: auto; min-width: 0 }
 .sh__nav a {
   position: relative; padding: 10px 10px; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none;

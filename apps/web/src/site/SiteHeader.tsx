@@ -56,7 +56,6 @@ export function SiteHeader({ current }: { current: string }) {
         <div className="sh__bar">
           <a className="sh__brand" href="/" onClick={handleRouteClick('/')} aria-label="URJA 2027 home">
             <UrjaLogo mode="nav" className="sh__logo" alt="URJA" />
-            <span className="sh__year">2027</span>
           </a>
           <nav className="sh__nav" aria-label="Main">
             {INNER_TABS.map(p => (
@@ -86,7 +85,7 @@ export function SiteHeader({ current }: { current: string }) {
         <dialog ref={dlg} className="sm" aria-label="Menu" onClose={() => { setOpen(false); btn.current?.focus() }}
           onClick={e => { if (e.target === dlg.current) setOpen(false) }}>
           <div className="sm__top">
-            <span className="sh__brand"><UrjaLogo mode="nav" className="sh__logo" alt="" /><span className="sh__year">2027</span></span>
+            <span className="sh__brand"><UrjaLogo mode="nav" className="sh__logo" alt="" /></span>
             <button type="button" className="sm__close" onClick={() => setOpen(false)}>Close</button>
           </div>
           <nav className="sm__nav" aria-label="Main">
