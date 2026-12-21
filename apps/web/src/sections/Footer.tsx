@@ -134,8 +134,8 @@ export function Footer() {
             aria-live="polite"
           >
             {active
-              ? `0${active.n} // ${active.era} — ${active.sub} · JUMP TO CHAPTER \u2192`
-              : 'HOVER OR TAP ANY LETTER TO ENTER AN ERA \u00B7 01\u201404'}
+              ? `${active.era} — ${active.sub} · JUMP TO CHAPTER \u2192`
+              : 'HOVER OR TAP ANY LETTER TO ENTER AN ERA'}
           </p>
         </div>
 

@@ -41,7 +41,6 @@
 .podium article:first-child { background:linear-gradient(115deg,#e3ac4f1c,transparent) }
 .podium article:nth-child(2) { --medal:#c7cdd6; border-left:var(--rule) }
 .podium article:nth-child(3) { --medal:#c87d4b; border-left:var(--rule) }
-.podium article>small:first-child:before { content:''; display:inline-block; width:10px; height:10px; background:var(--medal); border-radius:50%; margin-right:8px }
 .podium h3 { margin-top:14px }
 .podium strong { display:block; font-size:clamp(2rem,3.5vw,4rem); margin-bottom:6px }
 .podium article:first-child strong { color:var(--accent) }

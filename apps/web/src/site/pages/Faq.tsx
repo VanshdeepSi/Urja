@@ -94,7 +94,6 @@ export default function Faq() {
               <div key={f.i} className={'fq-item' + (on ? ' is-open' : '')} style={{ '--d': `${Math.min(k, 6) * 40}ms` } as React.CSSProperties}>
                 <h3 className="fq-item__h">
                   <button id={hid} type="button" className="fq-item__btn" aria-expanded={on} aria-controls={pid} onClick={() => toggle(f.i)} onKeyDown={onHeadKey}>
-                    <span className="fq-item__n" aria-hidden="true">{String(f.i + 1).padStart(2, '0')}</span>
                     <span className="fq-item__q"><Hl text={f.q} q={query} /></span>
                     <span className="fq-item__icon" aria-hidden="true"><i /><i /></span>
                   </button>

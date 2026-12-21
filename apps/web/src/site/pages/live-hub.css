@@ -278,17 +278,46 @@
   background: #090807;
   overflow: hidden;
 }
-.lh-player::before {
-  content: '';
+.lh-player__backdrop {
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, #090807 25%, #191512 45%, #090807 65%);
-  background-size: 220% 100%;
-  animation: lh-shimmer 1.6s linear infinite;
-  pointer-events: none;
-  transition: opacity 280ms ease;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  background: #090807;
+  transition: opacity 320ms ease;
 }
-.lh-player.is-ready::before { opacity: 0 }
+.lh-player.is-ready .lh-player__backdrop {
+  opacity: 0;
+  pointer-events: none;
+}
+.lh-player__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.78);
+}
+.lh-player__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 8, 7, 0.45);
+}
+.lh-player__loading {
+  position: relative;
+  z-index: 1;
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(243, 234, 219, 0.88);
+  padding: 7px 14px;
+  border: 1px solid rgba(243, 234, 219, 0.22);
+  background: rgba(9, 8, 7, 0.65);
+  border-radius: 4px;
+}
 .lh-player iframe {
   position: relative;
   z-index: 1;
@@ -300,13 +329,6 @@
   transition: opacity 320ms ease;
 }
 .lh-player.is-ready iframe { opacity: 1 }
-@keyframes lh-shimmer {
-  0% { background-position: 180% 0 }
-  100% { background-position: -40% 0 }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lh-player::before { animation: none }
-}
 
 .lh-channels {
   display: flex;

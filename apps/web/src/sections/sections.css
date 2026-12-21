@@ -683,6 +683,7 @@
 }
 .foot__line { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: clamp(1.8rem, 3.2vw, 3rem); line-height: .95; letter-spacing: .01em }
 .foot__line em { font-family: var(--f-serif); font-weight: 400; text-transform: none; font-size: .9em; color: rgb(var(--paper-rgb) / .76) }
+@media (min-width: 900px) { .foot__line em { white-space: nowrap } }
 .foot__nav { display: flex; flex-wrap: wrap; gap: 8px 28px; font-family: var(--f-display); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: var(--fs-btn) }
 .foot .foot__nav a { text-decoration: none; color: rgb(var(--paper-rgb) / .82); padding: 8px 0; background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat; transition: background-size .35s var(--m5-spring), color .25s }
 .foot .foot__nav a:hover, .foot .foot__nav a:focus-visible { color: var(--paper); background-size: 100% 2px }

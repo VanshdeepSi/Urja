@@ -491,6 +491,15 @@ export default function LiveHub() {
 
           <div className="lh-player-wrap">
             <div className={'lh-player' + (frameLoaded ? ' is-ready' : '')}>
+              <div className="lh-player__backdrop" aria-hidden="true">
+                <img
+                  src={`https://i.ytimg.com/vi/${activeVideoId}/hqdefault.jpg`}
+                  alt=""
+                  className="lh-player__poster"
+                />
+                <span className="lh-player__scrim" />
+                <span className="lh-player__loading">Connecting feed…</span>
+              </div>
               <iframe
                 ref={iframeRef}
                 key={activeVideoId}

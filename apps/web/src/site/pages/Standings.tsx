@@ -33,6 +33,8 @@ export function Standings({ rows, unit, demo, activity=false }: { rows:Row[]; un
 
 const names = ['Mehar Gill','Ishaan Rao','Diya Sethi','Kabir Singh','Ananya Jain','Arjun Verma','Simran Kaur','Nikhil Das','Riya Batra']
 const groups = ['Hostel M · ENC','Hostel J · COE','Hostel PG · Biotech','Faculty · ECE','Hostel Q · CSE','Hostel H · ME','Faculty · Maths','Hostel B · Civil','Hostel E · EE']
+const demoSources = ['Strava','Apple Health','Google Fit','GPX'] as const
+const demoSourceMap = new Map<string, string>(names.map((n, i) => [n.toLowerCase(), demoSources[i % demoSources.length]]))
 const examples = names.flatMap((name,i) => Array.from({length:7-Math.floor(i/3)*2},(_,j):Log=>{
   const type=activities[i%3]
   const km=[8,4,3][i%3]+(j%3)*0.65
@@ -68,8 +70,10 @@ export function ActiveBoard({logs,category,choose}:{logs:Log[];category:Category
     let streak=0
     const start=dates.has(day())?0:1
     while(dates.has(day(Date.now()-(start+streak)*86400000))) streak++
-    const badge=streak>=7?streak+'-Day Streak':records[0].type==='Running'?source==='Demo'?'Dawn Runner':'Campus Runner':records[0].type==='Cycling'?'Campus Commuter':'Campus Walker'
-    return {name,dept,source,mine:source!=='Demo',value:walking?steps:km,streak,badge}
+    const isDemo = source === 'Demo'
+    const displaySource = isDemo ? (demoSourceMap.get(name.toLowerCase()) ?? 'Strava') : source
+    const badge=streak>=7?streak+'-Day Streak':records[0].type==='Running'?isDemo?'Dawn Runner':'Campus Runner':records[0].type==='Cycling'?'Campus Commuter':'Campus Walker'
+    return {name,dept,source:displaySource,mine:!isDemo,value:walking?steps:km,streak,badge}
   }).sort((a,b)=>b.value-a.value)
   const {km,minutes,steps}=totals(list)
   const distance:[string,string]=['Total km',km.toFixed(2)]

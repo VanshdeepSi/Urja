@@ -373,8 +373,8 @@ function DayTimeline() {
     <section className="sect tl" id="day" aria-labelledby="tl-h">
       <div className="wrap tl__grid">
         <header className="tl__head">
-          <h2 id="tl-h" className="sect__h">URJA ’26 schedule</h2>
-          <p className="sect__p">The 2027 schedule will be published once fixtures are set.</p>
+          <h2 id="tl-h" className="sect__h">URJA ’27 schedule</h2>
+          <p className="sect__p">Match timings below are provisional until final fixtures are locked.</p>
         </header>
         <div className="tl__body">
           <span className="tl__rail" aria-hidden="true"><span className="tl__fill" ref={fill} /></span>
@@ -420,7 +420,7 @@ function Madness() {
           <div>
             <h2 id="mm-h" className="sect__h">Mid Match <span className="ev-serif">Madness</span></h2>
           </div>
-          <p className="sect__p">Between matches at URJA ’26, spectators could try {MADNESS.length} courtside skill challenges. Tap a card for its sport and venue.</p>
+          <p className="sect__p">Between matches at URJA ’27, spectators can try {MADNESS.length} courtside skill challenges. Tap a card for its sport and venue.</p>
         </div>
         <ul className="mm__grid">
           {MADNESS.map((m, i) => {
@@ -439,7 +439,7 @@ function Madness() {
                       <span className="mm__n mono">{m.name}</span>
                       <span className="mm__sport">{m.sport.name}</span>
                       <span className="mm__open">Open to anyone at the venue</span>
-                      <span className="mm__foot mono">{m.sport.venue} · URJA ’26 from {m.sport.time}</span>
+                      <span className="mm__foot mono">{m.sport.venue} · URJA ’27 from {m.sport.time}</span>
                     </span>
                   </span>
                 </button>
@@ -503,7 +503,7 @@ export default function Sports() {
             <p>{SPORTS.length} sports at URJA 2027, Thapar Institute, Patiala.</p>
           </div>
           <nav className="ev-hero__jump" aria-label="On this page">
-            <a href="#day">URJA ’26 schedule <span aria-hidden="true">↓</span></a>
+            <a href="#day">URJA ’27 schedule <span aria-hidden="true">↓</span></a>
             <a href="#madness">Mid Match Madness <span aria-hidden="true">↓</span></a>
           </nav>
         </div>

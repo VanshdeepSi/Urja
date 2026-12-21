@@ -3,7 +3,7 @@ import { handleRouteClick } from '../chrome/routeTransition'
 import { useRef, useState } from 'react'
 import { ERA_LETTERS } from '../sections/FooterSportsArt'
 import { UrjaLogo } from '../chrome/UrjaLogo'
-import { FEST, NAV, LOGIN } from './data'
+import { NAV, LOGIN } from './data'
 
 const CREDITS = [
   ['Shooting', 'Air-rifle-shooting.jpg', 'Wittkowsky', '3.0'], ['AADI', 'Kushti.jpg', 'Artoffabhi', '4.0'], ['VIRASAT', 'Sadugudu sadugude.jpg', 'Arivazhagan89', '3.0'],
@@ -53,7 +53,7 @@ export function SiteFooter() {
         <div className="foot__row">
           <div className="foot__intro">
             <UrjaLogo mode="full" lazy className="foot__crest" />
-            <p className="foot__line">See you at the ground.<br /><em>{FEST.host}, {FEST.city}.</em></p>
+            <p className="foot__line">See you at the ground.<br /><em>Thapar Institute, Patiala.</em></p>
           </div>
           <nav className="foot__nav" aria-label="Footer">
             {[...NAV.filter(p => p.id !== 'home'), LOGIN].map(p => <a key={p.id} href={p.href} onClick={handleRouteClick(p.href)}>{p.label}</a>)}
@@ -109,14 +109,13 @@ export function SiteFooter() {
             aria-live="polite"
           >
             {active
-              ? `0${active.n} // ${active.era} — ${active.sub} · JUMP TO CHAPTER \u2192`
-              : 'HOVER OR TAP ANY LETTER TO ENTER AN ERA \u00B7 01\u201404'}
+              ? `${active.era} — ${active.sub} · JUMP TO CHAPTER \u2192`
+              : 'HOVER OR TAP ANY LETTER TO ENTER AN ERA'}
           </p>
         </div>
 
         <div className="foot__base">
-          <span className="foot__contact">{FEST.email} · {FEST.phone}</span>
-          <span>URJA 2027 · Dates TBA · {FEST.host}</span>
+          <span>URJA 2027 · Dates TBA · Thapar Institute, Patiala</span>
           <div className="foot__social" aria-label="URJA social channels">
             <a className="foot__slink" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram · channel TBA">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
