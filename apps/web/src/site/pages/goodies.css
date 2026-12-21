@@ -270,13 +270,33 @@
   position: relative;
   display: grid;
   place-items: center;
-  background: var(--gd-stage-bg);
-  background-image:
-    linear-gradient(var(--gd-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--gd-grid) 1px, transparent 1px);
-  background-size: 32px 32px;
+  background: #110E0C;
   border-right: 1px solid var(--gd-line);
+  aspect-ratio: 4 / 3;
+  max-height: 460px;
   min-height: 320px;
+  width: 100%;
+  overflow: hidden;
+}
+.gd-hero__stage::after,
+.gd-card__art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(11, 9, 8, 0.22) 0%, transparent 28%, transparent 72%, rgba(11, 9, 8, 0.35) 100%);
+}
+.mg-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gd-hero:hover .mg-photo,
+.gd-card:hover .mg-photo {
+  transform: scale(1.035);
 }
 .gd-hero__body {
   padding: clamp(24px, 3vw, 38px);
@@ -470,22 +490,14 @@
 .gd-card__art {
   position: relative;
   aspect-ratio: 4 / 3;
-  background: var(--gd-stage-bg);
-  background-image:
-    linear-gradient(var(--gd-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--gd-grid) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background: #110E0C;
   border-bottom: 1px solid var(--gd-line);
   overflow: hidden;
-}
-.mg-art {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 .gd-card__cat,
 .gd-card__badge {
   position: absolute;
+  z-index: 2;
   top: 12px;
   font-family: var(--f-mono);
   font-size: 0.64rem;
@@ -494,12 +506,13 @@
   text-transform: uppercase;
   padding: 4px 8px;
   border-radius: 4px;
-  background: var(--gd-surface);
-  border: 1px solid var(--gd-line);
-  color: var(--gd-muted);
+  background: rgba(17, 14, 12, 0.78);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(243, 234, 219, 0.18);
+  color: rgba(243, 234, 219, 0.85);
 }
 .gd-card__cat { left: 12px }
-.gd-card__badge { right: 12px; color: var(--gd-ink) }
+.gd-card__badge { right: 12px; color: #F3EADB }
 .gd-card__badge.is-res {
   background: var(--gd-accent);
   border-color: var(--gd-accent);

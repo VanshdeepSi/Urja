@@ -12,11 +12,22 @@ export interface CatalogItem {
   spec: string
   blurb: string
   variant: MerchVariant
+  image: string
   passCode: string
   featured?: boolean
   needsStamps?: number
   mine?: 'reserved' | 'collected' | null
   fromApi?: boolean
+}
+
+export const MERCH_IMAGE_BY_VARIANT: Record<MerchVariant, string> = {
+  hoodie: '/goodies/hoodie.webp',
+  jersey: '/goodies/jersey.webp',
+  tee: '/goodies/tee.webp',
+  bottle: '/goodies/sipper.webp',
+  cap: '/goodies/cap.webp',
+  tote: '/goodies/tote.webp',
+  wristband: '/goodies/wristband.webp',
 }
 
 export const DEMO_STARTING_BALANCE = 1200
@@ -38,6 +49,7 @@ export const FLAGSHIP_DROP: CatalogItem = {
   spec: '420 GSM brushed fleece · Embroidered TIET crest & URJA ’27 spine print',
   blurb: '420 GSM brushed fleece · Embroidered TIET crest & URJA ’27 spine print',
   variant: 'hoodie',
+  image: '/goodies/hoodie.webp',
   passCode: 'URJ-401',
   featured: true,
 }
@@ -54,6 +66,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     spec: 'S–XL',
     blurb: 'Breathable mesh match jersey with diagonal amber stripe.',
     variant: 'jersey',
+    image: '/goodies/jersey.webp',
     passCode: 'URJ-214',
   },
   {
@@ -67,6 +80,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     spec: 'S–XL',
     blurb: '240 GSM oversized cotton tee with back era typography.',
     variant: 'tee',
+    image: '/goodies/tee.webp',
     passCode: 'URJ-308',
   },
   {
@@ -79,6 +93,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     spec: '750 ML',
     blurb: 'Powder-coated obsidian stainless steel bottle with laser-etched URJA mark.',
     variant: 'bottle',
+    image: '/goodies/sipper.webp',
     passCode: 'URJ-512',
   },
   {
@@ -91,6 +106,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     spec: 'ONE SIZE',
     blurb: '6-panel washed canvas cap with raised terracotta U27 stitch.',
     variant: 'cap',
+    image: '/goodies/cap.webp',
     passCode: 'URJ-619',
   },
   {
@@ -103,6 +119,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     spec: 'ONE SIZE',
     blurb: '16 oz structured cotton carryall built for court gear & laptops.',
     variant: 'tote',
+    image: '/goodies/tote.webp',
     passCode: 'URJ-705',
   },
   {
@@ -115,6 +132,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     spec: 'ONE SIZE',
     blurb: 'Woven jacquard fest wristband + matte lanyard for arena entry.',
     variant: 'wristband',
+    image: '/goodies/wristband.webp',
     passCode: 'URJ-822',
   },
 ] as const

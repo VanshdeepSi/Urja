@@ -7,6 +7,7 @@ import type { Shop } from '../GoodieArt'
 import {
   ALL_DEFAULT_DROPS,
   DEMO_STARTING_BALANCE,
+  MERCH_IMAGE_BY_VARIANT,
   inferCategory,
   inferVariant,
   loadDemoWallet,
@@ -15,7 +16,6 @@ import {
   type DemoWalletState,
   type MerchCategory,
 } from '../../data/goodiesCatalog'
-import { MerchArtwork } from './MerchArtwork'
 import './goodies.css'
 
 type FilterTab = 'all' | MerchCategory
@@ -126,22 +126,26 @@ function ShopView({ token }: { token?: string }) {
 
   const items: CatalogItem[] = useMemo(() => {
     if (usingLiveApi && apiShop) {
-      return apiShop.items.map((it, idx) => ({
-        id: it.id,
-        name: it.name,
-        category: inferCategory(it.icon, it.name),
-        cost: it.cost,
-        stockLeft: it.stockLeft,
-        stockTotal: Math.max(it.stockLeft, 25),
-        spec: it.needsStamps ? `${it.needsStamps} check-ins` : 'OFFICIAL DROP',
-        blurb: it.blurb ?? 'Official URJA ’27 festival merchandise.',
-        variant: inferVariant(it.icon, it.name),
-        passCode: `URJ-${210 + idx * 17}`,
-        needsStamps: it.needsStamps,
-        mine: it.mine,
-        featured: idx === 0,
-        fromApi: true,
-      }))
+      return apiShop.items.map((it, idx) => {
+        const variant = inferVariant(it.icon, it.name)
+        return {
+          id: it.id,
+          name: it.name,
+          category: inferCategory(it.icon, it.name),
+          cost: it.cost,
+          stockLeft: it.stockLeft,
+          stockTotal: Math.max(it.stockLeft, 25),
+          spec: it.needsStamps ? `${it.needsStamps} check-ins` : 'OFFICIAL DROP',
+          blurb: it.blurb ?? 'Official URJA ’27 festival merchandise.',
+          variant,
+          image: MERCH_IMAGE_BY_VARIANT[variant],
+          passCode: `URJ-${210 + idx * 17}`,
+          needsStamps: it.needsStamps,
+          mine: it.mine,
+          featured: idx === 0,
+          fromApi: true,
+        }
+      })
     }
     return [...ALL_DEFAULT_DROPS]
   }, [apiShop, usingLiveApi])
@@ -305,7 +309,15 @@ function ShopView({ token }: { token?: string }) {
       {showHero && featured && (
         <section className="gd-hero" aria-label="Featured drop">
           <div className="gd-hero__stage">
-            <MerchArtwork variant={featured.variant} hero />
+            <img
+              className="mg-photo"
+              src={featured.image}
+              alt={`URJA '27 ${featured.name}`}
+              width={1200}
+              height={900}
+              decoding="async"
+              fetchPriority="high"
+            />
           </div>
           <div className="gd-hero__body">
             <div className="gd-hero__top">
@@ -370,7 +382,14 @@ function ShopView({ token }: { token?: string }) {
           return (
             <article key={item.id} className={'gd-card' + (isReserved ? ' is-reserved' : '')}>
               <div className="gd-card__art">
-                <MerchArtwork variant={item.variant} />
+                <img
+                  className="mg-photo"
+                  src={item.image}
+                  alt={`URJA '27 ${item.name}`}
+                  width={1200}
+                  height={900}
+                  decoding="async"
+                />
                 <span className="gd-card__cat">{item.category}</span>
                 <span className={'gd-card__badge' + (isReserved ? ' is-res' : '')}>
                   {isCollected ? 'Collected' : isReserved ? `Pass #${res?.passCode ?? item.passCode}` : `${left} left`}
@@ -447,7 +466,7 @@ function ShopView({ token }: { token?: string }) {
       </section>
 
       <p className="gd-disclaimer">
-        Vector studio previews shown for official URJA ’27 drops. Final garments, trims, and stock may vary at pickup.
+        Final garments, sizing, and stock available at the URJA Merch Desk.
       </p>
     </div>
   )
