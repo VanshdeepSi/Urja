@@ -3,15 +3,29 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Rig, RELEASE } from '../redesign/rig.ts'
 import { threadedView } from '../redesign/particleView.ts'
-import { backdropPressure, detail, particleBudget } from '../redesign/particleBudget.ts'
-import type { Draw, Reply } from '../redesign/particleWorker.ts'
+import { backdropPressure, detail, particleBudget, particleRatio } from '../redesign/particleBudget.ts'
+import type { Draw, Reply, Start } from '../redesign/particleWorker.ts'
 
 test('slow compositing needs sustained pressure, not one dropped frame or a suspended tab',()=>{
   const pressure=(times:number[])=>times.reduce(backdropPressure,0)
   assert.equal(pressure([.1,.017,.017,.017,.017]),0)
   assert.equal(pressure([.1,.1,3]),0)
-  assert.equal(pressure(Array(20).fill(1/30)),20)
+  assert.equal(pressure(Array(30).fill([1/30,1/60,1/60,1/60,1/60]).flat()),0)
+  assert.ok(pressure(Array(20).fill([1/30,1/60,1/60]).flat())>=20)
   assert.equal(pressure(Array(5).fill(.12)),20)
+})
+
+test('adaptive rendering keeps fine detail at desktop and high-density phone sizes',()=>{
+  for(const tier of detail){
+    // The 125% desktop capture used to stretch an 894 x 436 bitmap.
+    assert.equal(particleRatio(1520,741,1.25,tier),1.25)
+    assert.equal(particleRatio(1440,900,1,tier),1)
+    assert.equal(particleRatio(1920,1080,1,tier),1)
+    assert.ok(particleRatio(390,574,3,tier)>=1.6)
+    assert.ok(tier.counts[1]>=18000)
+    const ratio=particleRatio(3840,2160,2,tier)
+    assert.ok(3840*2160*ratio*ratio<=tier.pixels+1)
+  }
 })
 
 test('the renderer ignores one-off stalls, sheds sustained load and recovers gradually',()=>{
@@ -144,12 +158,16 @@ test('Vijay carries one compact javelin, fixed to the throwing hand through rele
 
 test('a busy particle worker draws the latest swipe position without replaying old frames',t=>{
   const sent:Draw[]=[]
+  const starts:Start[]=[]
   let reply:(data:Reply)=>void
   let stopped=false
   class TestWorker {
     onmessage!: (event:{data:Reply})=>void
     constructor(){reply=data=>this.onmessage({data})}
-    postMessage(data:Draw|OffscreenCanvas){if(Array.isArray(data))sent.push(data)}
+    postMessage(data:Draw|Start){
+      if(Array.isArray(data))sent.push(data)
+      else starts.push(data)
+    }
     terminate(){stopped=true}
   }
   const original=Object.getOwnPropertyDescriptor(globalThis,'Worker')
@@ -160,6 +178,7 @@ test('a busy particle worker draws the latest swipe position without replaying o
   })
   const canvas={transferControlToOffscreen:()=>({})} as HTMLCanvasElement
   const view=threadedView(canvas,()=>{},()=>assert.fail('unexpected fallback'))
+  assert.equal(starts[0].mouse,false)
   const pose={x:100,y:100,scale:100}
   const draw=(chapter:number)=>view.draw(chapter,1,0,0,0,390,740,2,pose,pose,0,0,0,0)
   assert.equal(draw(0),false)
@@ -175,4 +194,7 @@ test('a busy particle worker draws the latest swipe position without replaying o
   assert.equal(draw(1),false)
   view.dispose()
   assert.ok(stopped)
+  const desktop=threadedView(canvas,()=>{},()=>assert.fail('unexpected fallback'),true)
+  assert.equal(starts[1].mouse,true)
+  desktop.dispose()
 })

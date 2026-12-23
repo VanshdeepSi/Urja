@@ -10,8 +10,8 @@
 #journey {z-index:4}
 /* Hold the copy in place for the final throw without moving Match Desk's
    scroll target. Release hit testing with the last visible era control. */
-#journey .stage__sticky { margin-bottom:-56svh }
-#journey .stage__sticky[inert] { visibility:hidden }
+#journey .stage__sticky { margin-bottom:-56svh; contain:paint; will-change:transform }
+#journey .stage__sticky[inert] { visibility:hidden; will-change:auto }
 /* Paint behind the retractable browser bars at all times. A stable large
    viewport avoids reallocating the WebGL buffer during a swipe. */
 .gl.theatre { --key:255 113 23; position:fixed; inset:0 0 auto; height:100vh; height:100lvh; z-index:3; overflow:hidden; background:#090808; pointer-events:none; isolation:isolate }

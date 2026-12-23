@@ -1,9 +1,9 @@
 import { vertex,fragment } from './light.glsl'
 import { Rig } from './rig'
-import { detail, particleBudget } from './particleBudget'
+import { detail, particleBudget, particleRatio } from './particleBudget'
 const clouds=import.meta.glob<string>('./media/embers*.bin',{query:'?url',eager:true,import:'default'})
 export type Frame={x:number,y:number,scale:number,goal?:{x:number,y:number}}
-export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void){
+export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void,mouse=false){
   const ctx=canvas.getContext('webgl2',{antialias:false,alpha:true,depth:false,stencil:false,powerPreference:'low-power'})
   if(!ctx)throw Error('No WebGL2 context')
   const gl=ctx
@@ -15,7 +15,7 @@ export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void
     return shader
   }
   const program=gl.createProgram()!
-  for(const stage of [compile(gl.VERTEX_SHADER,vertex),compile(gl.FRAGMENT_SHADER,fragment)]){
+  for(const stage of [compile(gl.VERTEX_SHADER,vertex(mouse)),compile(gl.FRAGMENT_SHADER,fragment)]){
     gl.attachShader(program,stage)
     gl.deleteShader(stage)
   }
@@ -68,8 +68,9 @@ export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void
       if(mix>.01&&!buffers[next])return false
       // WebGL works up from the bottom. Clip unused space at the top
       // without changing the full-viewport coordinates of a joint or cursor.
-      const {counts,pixels,dpr:limit}=still?detail[0]:budget(t)
-      if(!still)dpr=Math.min(dpr,limit,Math.sqrt(pixels/(w*(h-inset))))
+      const tier=still?detail[0]:budget(t)
+      const {counts}=tier
+      if(!still)dpr=particleRatio(w,h-inset,dpr,tier)
       const W=Math.round(w*dpr),H=Math.round((h-inset)*dpr)
       if(canvas.width!==W||canvas.height!==H){
         canvas.width=W
@@ -88,13 +89,15 @@ export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void
       gl.uniform1f(inputs.exit,exit)
       gl.uniform1f(inputs.still,Number(still))
       gl.uniform2f(inputs.view,W,H)
-      gl.uniform2f(inputs.cursor,mx*dpr,(h-my)*dpr)
-      gl.uniform2f(inputs.look,dx,dy)
+      if(mouse){
+        gl.uniform2f(inputs.cursor,mx*dpr,(h-my)*dpr)
+        gl.uniform2f(inputs.look,dx,dy)
+      }
       gl.uniform3f(inputs.a,a.x*dpr,(h-a.y)*dpr,a.scale*dpr)
       gl.uniform3f(inputs.b,b.x*dpr,(h-b.y)*dpr,b.scale*dpr)
       gl.uniform1f(inputs.density,w<620?.85:1.)
-      // Preserve the apparent fill and brightness as the number of samples
-      // drops. Both glow and wind counts use the same sampling fraction.
+      // Keep the body filled and the halo bright as the sample count drops.
+      // The shader applies a softer gain to sparse wind streaks.
       gl.uniform1f(inputs.radiance,detail[0].counts[0]/counts[0])
       gl.uniform1f(inputs.pointScale,Math.sqrt(detail[0].counts[1]/counts[1]))
       for(let layer=0;layer<counts.length;layer++){

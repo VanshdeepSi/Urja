@@ -1,18 +1,22 @@
-// The exporter shuffles each athlete. A shorter prefix still samples the
-// entire silhouette and keeps the same particle IDs during a transition.
+// Keep the athlete dense. Cut the wide, overlapping glow and wind sprites
+// first. The exporter shuffles the cloud so each prefix covers the same pose.
 export const detail = [
-  { counts: [4096, 31000, 6240, 631, 3072], pixels: 2290000, dpr: 2 },
-  { counts: [2048, 22000, 3120, 420, 2112], pixels: 960000, dpr: 1.6 },
-  { counts: [1280, 14500, 1950, 300, 1536], pixels: 620000, dpr: 1.3 },
-  { counts: [768,  9600, 1170, 190,  960], pixels: 390000, dpr: 1.1 },
+  { counts: [4096, 31000, 6240, 631, 3072], pixels: 4194304, dpr: 2.5 },
+  { counts: [1792, 26000, 2730, 420, 2112], pixels: 2304000, dpr: 2 },
+  { counts: [1024, 22000, 1560, 300, 1536], pixels: 1920 * 1080, dpr: 1.8 },
+  { counts: [768,  18000, 1170, 190,  960], pixels: 1920 * 1080, dpr: 1.6 },
 ] as const
+
+export function particleRatio(w: number, h: number, dpr: number, tier: typeof detail[number]) {
+  return Math.min(dpr, tier.dpr, Math.sqrt(tier.pixels / (w * h)))
+}
 
 // Track the page separately from the particle worker. A high-DPI browser
 // can be slow at blending full-screen layers even with WebGL disabled.
-// Five severe stalls or sustained ~30 Hz rendering exhaust the allowance.
+// Five severe stalls or a sustained run of over 25% late frames exhaust it.
 export function backdropPressure(pressure: number, seconds: number) {
   if (seconds <= 0 || seconds >= 1) return 0
-  const penalty = seconds > .055 ? 4 : seconds > .025 ? 1 : -1
+  const penalty = seconds > .055 ? 4 : seconds > .025 ? 3 : -1
   return Math.max(0, pressure + penalty)
 }
 

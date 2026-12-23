@@ -1,9 +1,9 @@
-import type { Draw, Reply } from './particleWorker'
+import type { Draw, Reply, Start } from './particleWorker'
 import type { embers } from './embers'
 
 export type ParticleView=Pick<ReturnType<typeof embers>,'draw'|'economy'|'dispose'>
 
-export function threadedView(canvas:HTMLCanvasElement,refresh:()=>void,fallback:()=>void):ParticleView {
+export function threadedView(canvas:HTMLCanvasElement,refresh:()=>void,fallback:()=>void,mouse=false):ParticleView {
   const worker=new Worker(new URL('./particleWorker.ts',import.meta.url),{type:'module'})
   let ready=false,economy=false,visible=false,busy=false
   let pending:Draw|undefined
@@ -30,7 +30,7 @@ export function threadedView(canvas:HTMLCanvasElement,refresh:()=>void,fallback:
   }
   try{
     const surface=canvas.transferControlToOffscreen()
-    worker.postMessage(surface,[surface])
+    worker.postMessage({canvas:surface,mouse} satisfies Start,[surface])
   }catch(error){
     worker.terminate()
     throw error

@@ -93,7 +93,9 @@ function stage(root:HTMLElement){
   let mx=-1000,my=-1000,aimX=0,aimY=0,pan=0,tilt=0
   let view:ParticleView|undefined
   let useWorker=typeof Worker!=='undefined' && !!canvas.transferControlToOffscreen
-  const fine=matchMedia('(hover:hover) and (pointer:fine)')
+  // Tablets can report a fine pointer when a trackpad is attached. Keep
+  // touch devices on the shader without cursor forces, even in landscape.
+  const mouse=navigator.maxTouchPoints===0&&matchMedia('(hover:hover) and (pointer:fine)').matches
   function measure(){
     w=root.clientWidth
     // The fixed backdrop covers Safari with its toolbars retracted. Keep
@@ -120,7 +122,7 @@ function stage(root:HTMLElement){
   for(const el of [root,sticky,slot.parentElement!,brand])observer.observe(el)
 
   function move(e:PointerEvent){
-    if(!fine.matches||reduced||asleep||e.pointerType==='touch')return
+    if(reduced||asleep||e.pointerType!=='mouse')return
     mx=e.clientX
     my=e.clientY
     aimX=mx/w*2-1
@@ -155,7 +157,7 @@ function stage(root:HTMLElement){
     root.append(canvas)
     const refresh=()=>{previous=-1}
     if(useWorker){
-      try{view=threadedView(canvas,refresh,fallback)}
+      try{view=threadedView(canvas,refresh,fallback,mouse)}
       catch{fallback()}
       return
     }
@@ -164,7 +166,7 @@ function stage(root:HTMLElement){
       if(disposed)return
       canvas.addEventListener('webglcontextlost',suspend)
       canvas.addEventListener('webglcontextrestored',restored)
-      view=embers(canvas,refresh)
+      view=embers(canvas,refresh,mouse)
       previous=-1
     }catch(e){
       console.warn('Using the still version of the athletes',e)
@@ -222,9 +224,11 @@ function stage(root:HTMLElement){
     if(!changed&&(!live||!showingCanvas||intro.covering||resting))return
     const dt=store.time.dt
     seconds+=dt
-    const ease=1-Math.exp(-dt/.197)
-    pan+=(aimX-pan)*ease
-    tilt+=(aimY-tilt)*ease
+    if(mouse){
+      const ease=1-Math.exp(-dt/.197)
+      pan+=(aimX-pan)*ease
+      tilt+=(aimY-tilt)*ease
+    }
     const i=Math.min(4,Math.floor(s))
     const j=Math.min(i+1,4)
     const local=s-i
@@ -296,8 +300,7 @@ function stage(root:HTMLElement){
         mark.style.transform=transform
       }
     }
-    const dpr=Math.min(store.view.dpr,tall?2:1.55)
-    const rendered=!!(live&&view?.draw(i,seconds,u,travel,exit,w,bufferHeight,dpr,a,b,mx,my,pan,tilt,false,inset))
+    const rendered=!!(live&&view?.draw(i,seconds,u,travel,exit,w,bufferHeight,store.view.dpr,a,b,mx,my,pan,tilt,false,inset))
     if(rendered!==showingCanvas){
       showingCanvas=rendered
       canvas.style.visibility=rendered?'visible':'hidden'
@@ -317,8 +320,11 @@ function stage(root:HTMLElement){
   update()
   const off=addSystem('dom',update,'cinema')
   document.addEventListener('visibilitychange',update)
-  window.addEventListener('pointermove',move)
-  document.addEventListener('pointerleave',reset)
+  if(mouse){
+    window.addEventListener('pointermove',move,{passive:true})
+    document.addEventListener('pointerleave',reset)
+    window.addEventListener('blur',reset)
+  }
   return ()=>{
     disposed=true
     store.stage.onDemand=false
@@ -326,6 +332,7 @@ function stage(root:HTMLElement){
     document.removeEventListener('visibilitychange',update)
     window.removeEventListener('pointermove',move)
     document.removeEventListener('pointerleave',reset)
+    window.removeEventListener('blur',reset)
     canvas.removeEventListener('webglcontextlost',suspend)
     canvas.removeEventListener('webglcontextrestored',restored)
     observer.disconnect()

@@ -2,6 +2,7 @@ import { embers } from './embers'
 
 type Scene = ReturnType<typeof embers>
 export type Draw = Parameters<Scene['draw']>
+export type Start = { canvas:OffscreenCanvas, mouse:boolean }
 export type Reply =
   | { type:'ready', economy:boolean }
   | { type:'frame', rendered:boolean }
@@ -11,22 +12,22 @@ export type Reply =
 // main thread. The page still owns the only animation clock.
 let scene:Scene|undefined
 const reply=(message:Reply)=>self.postMessage(message)
-function start(canvas:OffscreenCanvas){
-  scene=embers(canvas,()=>reply({type:'refresh'}))
+function start({canvas,mouse}:Start){
+  scene=embers(canvas,()=>reply({type:'refresh'}),mouse)
   reply({type:'ready',economy:scene.economy})
 }
-self.onmessage=(event:MessageEvent<OffscreenCanvas|Draw>)=>{
+self.onmessage=(event:MessageEvent<Start|Draw>)=>{
   const data=event.data
   if(Array.isArray(data)){
     reply({type:'frame',rendered:scene?.draw(...data)??false})
     return
   }
-  data.addEventListener('webglcontextlost',event=>{
+  data.canvas.addEventListener('webglcontextlost',event=>{
     event.preventDefault()
     scene?.dispose()
     scene=undefined
     reply({type:'lost'})
   })
-  data.addEventListener('webglcontextrestored',()=>start(data))
+  data.canvas.addEventListener('webglcontextrestored',()=>start(data))
   try{start(data)}catch{reply({type:'fallback'})}
 }

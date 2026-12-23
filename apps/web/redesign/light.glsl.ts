@@ -1,7 +1,8 @@
 // Coordinates and joint centres come from the festival's own five silhouettes.
 // Everything, including the individual sparks, is evaluated from the same clock.
 // Rewinding a gesture therefore puts the ball, stick and athlete back in sync.
-export const vertex = `#version 300 es
+export const vertex = (mouse:boolean) => `#version 300 es
+${mouse?'#define MOUSE':''}
 precision highp float;
 layout(location=0) in vec2 here;
 layout(location=1) in vec4 sourceInfo;
@@ -9,7 +10,9 @@ layout(location=2) in vec2 there;
 layout(location=3) in vec4 nextBind;
 uniform vec2 viewport;
 uniform vec3 frameA,frameB;
+#ifdef MOUSE
 uniform vec2 cursor,look;
+#endif
 uniform float time,action,travel,exitMix,density,still,radiance,pointScale;
 uniform int chapter,pass;
 uniform vec4 joints[16];
@@ -41,8 +44,11 @@ vec3 color(int i, float power){
   return mix(mix(dim,lit,smoothstep(.12,.77,power)),vec3(1.,.966,.861),smoothstep(.78,1.09,power));
 }
 vec2 project(vec3 p,vec3 frame,float t){
-  vec2 parallax=(look*vec2(.069,.049)+vec2(.036*sin(time*.47)*(1.-still)+.133*t,-.052*t))*p.z;
-  return frame.xy+(p.xy+parallax)*frame.z;
+  vec2 parallax=vec2(.036*sin(time*.47)*(1.-still)+.133*t,-.052*t);
+#ifdef MOUSE
+  parallax+=look*vec2(.069,.049);
+#endif
+  return frame.xy+(p.xy+parallax*p.z)*frame.z;
 }
 void main(){
   float id=float(gl_VertexID+1);
@@ -94,12 +100,14 @@ void main(){
   vec3 pigment=color(chapter,power);
   if(travel>0.)pigment=mix(pigment,color(nextEra,power),mixT);
   p+=pace*(1.-still)*loose*vec2(sin(drift*1.17),cos(drift*.846))*(.0017+.0024*seed.x);
+#ifdef MOUSE
   if(cursor.x>=0.){
     vec2 delta=(p-cursor)/pace;
     float mouse=exp(-dot(delta,delta)*46.)*(1.-still)*loose;
     p+=delta*(mouse*.307)*pace;
     brightness+=mouse*.42;
   }
+#endif
   float alpha=(.311+.52*intensity+.256*rnd.x)*(.76+.228*twinkle+.18*wave);
   alpha*=density;
   streak=vec2(0.);
@@ -121,7 +129,8 @@ void main(){
     p+=pace*vec2(d*(1.09+.51*rnd.x),d*(.185+.37*(seed.z-.5))+.089*sin(4.*d+breeze)+.141*age*sin(drift));
     size*=.61+1.394*seed.y;
     streak=vec2(1.6+6.*seed.y,.25+.34*cos(4.*d+breeze));
-    alpha*=.97*pow(1.-age,1.61)*radiance;
+    // Concentrating all missing sparks into a few streaks clips them to white.
+    alpha*=.97*pow(1.-age,1.61)*sqrt(radiance);
     brightness+=.21;
   }else if(pass==3){
     float age=fract(seed.z+.049*time*(1.-still));
@@ -200,9 +209,17 @@ void main(){
     if(chapter==2&&bone==8)alpha*=.76+.24*mixT;
     if(chapter==0&&bone==13)brightness+=.12*(1.-mixT);
   }
+  // The compact radial kernel reaches half power at 54% of the diameter.
+  // Trim the transparent outskirts of each quad, then conserve light when
+  // widening a subpixel spark or streak to cover at least one pixel.
+  float span=.84*clamp(size*(1.+streak.x*.57),1.,pass==0?46.:23.);
+  float width=span/(1.+streak.x);
+  float filtered=max(width,2.);
+  gl_PointSize=max(span,2.);
+  streak.x=gl_PointSize/filtered-1.;
+  alpha*=span*width/(gl_PointSize*filtered);
   light=vec4(pigment*brightness,1.)*alpha*fade;
   gl_Position=vec4(p/viewport*2.-1.,0.,1.);
-  gl_PointSize=clamp(size*(1.+streak.x*.57),1.,pass==0?46.:23.);
 }`
 
 export const fragment = `#version 300 es
@@ -214,7 +231,9 @@ void main(){
   vec2 p=gl_PointCoord-.5;
   p.y+=p.x*streak.y;
   p.y*=1.+streak.x;
-  float d=dot(p,p);
-  float hot=exp2(-21.*d);
+  // Zero at the rim, with a zero slope, so square sprite borders never
+  // show up. The gain matches the integrated light of the wider Gaussian.
+  float radial=max(0.,1.-4.*dot(p,p));
+  float hot=1.15*radial*radial;
   rgba=vec4(light.rgb*hot,light.a*hot*.73);
 }`

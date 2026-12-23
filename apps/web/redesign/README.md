@@ -1,29 +1,63 @@
-# URJA ’27 redesign
+# Daastan-e URJA ’27 · Homepage and particle renderer
 
-Double-click **Open URJA.cmd** on Windows or run `npm --prefix apps/web/redesign run dev` from the repository root. Open [the festival site](http://127.0.0.1:5400/). Keep the terminal open while viewing it.
+This directory contains the [deployed website entry](entry.ts) and shares components and public assets with [the web app](../README.md). Run the commands on this page from the repository root. On a fresh checkout, install the web dependencies with `npm --prefix apps/web ci`.
 
-This folder contains the deployed website entry. It shares the React components, fonts, URJA gallery and other public assets with `apps/web`. On a fresh checkout, install the web dependencies with `npm --prefix apps/web ci`.
+The [standard development server](../README.md#develop) runs on port 5173. For the standalone server used by the artwork tools, run `npm --prefix apps/web/redesign run dev` or double-click **Open URJA.cmd** on Windows. The links below use [the standalone server](http://127.0.0.1:5400/).
 
 ## Exploring the site
 
 - The Channel 27 intro plays on a fresh visit to Home. Skip or Escape closes it. Section links, internal returns and reduced motion bypass the intro. Use [Replay intro](http://127.0.0.1:5400/?intro) to preview the transition.
-- Scroll, swipe or use the arrow keys to advance through the sprint, Aadi, Virasat, Udaan and Vijay. The five era controls also jump directly to a scene. Scrolling up reverses the action.
+- Scroll, swipe or use the arrow keys to advance through the sprint, Aadi, Virasat, Udaan and Vijay. The scene buttons jump to a specific athlete. Scrolling up reverses the action. Vertical scrolling follows native momentum before settling on a scene.
 - [Match Desk](http://127.0.0.1:5400/#match-desk) skips the introduction. [Live Hub](http://127.0.0.1:5400/live) has video, match search, scorecards and shareable links. Star a match to bring it up first on the homepage.
 - [Campus](http://127.0.0.1:5400/#campus) shows venues. [Predictions](http://127.0.0.1:5400/predictions) lets spectators pick winners. When no fixtures are available, practice picks stay in the browser and award no points.
 
 ## The five particle scenes
 
-- `Theatre.tsx` maps the original journey to the crest, camera positions, background changes and particle transitions. It also handles reversing, context loss and reduced motion.
-- `light.glsl.ts` animates the five athletes. Each of the 31,000 points carries its depth, brightness and motion group. All body particles use the same lighting and movement rules. The same scroll position controls the gestures, flying equipment, colour and transitions.
-- `embers.ts` loads the current and next athlete on demand. Each cloud uses 248 KB. Visible particles follow the page’s animation clock even at rest. On supported browsers `particleWorker.ts` renders to an OffscreenCanvas and `particleView.ts` keeps only the newest pending pose. Other browsers draw on the main thread. Rendering pauses after the journey and on hidden tabs.
-- `particleBudget.ts` adjusts particle count and resolution to the rate of completed poses. The renderer restores detail after sustained smooth frames. Repeated compositor stalls also simplify the background for the rest of the visit. If the page still runs below 12 FPS for five consecutive frames, it pauses idle particles and jumps directly to a tapped chapter. Swiping still animates the athletes.
-- [The still view](http://127.0.0.1:5400/?nowebgl) displays renders of the same five athletes. Browsers without WebGL2 and people who prefer reduced motion get these stills automatically.
+[Theatre.tsx](Theatre.tsx) keeps the crest, camera, backdrop and poses in sync with the scroll position. [rig.ts](rig.ts) controls the athlete’s joints and equipment. Each source file contains 31,000 points at eight bytes per point. [embers.ts](embers.ts) loads the current and next athletes on demand.
+
+On supported browsers, [particleWorker.ts](particleWorker.ts) draws with WebGL2 on an `OffscreenCanvas`. [particleView.ts](particleView.ts) retains only the latest pending pose so a swipe cannot leave a queue of old frames. Other WebGL2 browsers draw on the main thread. Rendering pauses in hidden tabs and after the last scene.
+
+**Pointer behaviour.** Only a device with zero reported touch points and a fine, hover-capable primary pointer enables mouse distortion. On phones, tablets and touch-enabled laptops the renderer omits the distortion and cursor parallax code from the compiled shader. Swipe navigation remains active.
+
+**Particle quality.** [The shader](light.glsl.ts) fades each spark smoothly to zero at its circular edge and widens very thin streaks while compensating for brightness. [The adaptive renderer](particleBudget.ts) reduces the number of wide glow sprites and wind trails more aggressively than the body detail.
+
+| Quality level | Body particles | Maximum pixel ratio | Maximum canvas area in pixels |
+|---|---:|---:|---:|
+| 1 | 31,000 | 2.5× | 4,194,304 |
+| 2 | 26,000 | 2× | 2,304,000 |
+| 3 | 22,000 | 1.8× | 2,073,600 |
+| 4 | 18,000 | 1.6× | 2,073,600 |
+
+The browser’s pixel ratio, the level’s ratio limit and the canvas area all constrain resolution. For example, a 1520 × 741 viewport at 125% scaling renders the particles at 1900 × 926 at every level. Larger displays can hit the area limit. Software renderers and devices reporting four or fewer logical processors start at level 2 and can recover up to that level.
+
+Detail returns gradually after sustained smooth frames. Repeated stalls simplify the background for the rest of the visit. If five more consecutive frames each take over 83 ms and under one second, idle particles pause and chapter taps jump directly. Swipes still animate. Browsers without WebGL2 and visitors who prefer reduced motion get [still artwork](http://127.0.0.1:5400/?nowebgl).
+
+## Other artwork
+
 - Match Desk and Live Hub use the same local `media/score-arena.webp` background for all sports. The arena combines a generated atmospheric backdrop with rendered lighting and stands.
 - The opening uses Cinzel. The four titles use Almendra, Yatra One, Saira Italic and Cinzel Decorative. The local Latin subsets from Fontsource and their SIL Open Font Licenses are in `media/fonts/`.
 
 ## Checking scroll performance
 
-Run `npm --prefix apps/web run build`, then `npm --prefix apps/web run preview`. With the preview running, use `node apps/web/redesign/tools/phone.mjs` from the repository root. It checks for blocking touch listeners and sweeps through the five scenes in both directions at 390 × 844, 3× pixel density and 4× CPU throttling. To measure without CPU throttling, run `node apps/web/redesign/tools/phone.mjs http://127.0.0.1:4173/ 1`. Compare frame rates and 95th-percentile frame intervals on the same machine.
+Run the tests and start the production preview in one terminal.
+
+```sh
+npm --prefix apps/web test
+npm --prefix apps/web run build
+npm --prefix apps/web run preview
+```
+
+In another terminal, install Playwright’s Chromium build once and run [the benchmark](tools/phone.mjs) with and without CPU throttling.
+
+```sh
+npm --prefix apps/web exec -- playwright-core install chromium
+node apps/web/redesign/tools/phone.mjs
+node apps/web/redesign/tools/phone.mjs http://127.0.0.1:4173/ 1
+```
+
+The script emulates a 390 × 844 touch viewport at 3× pixel density. It blocks external requests, checks for blocking window `touchmove` listeners and scrolls through all five scenes in both directions with snapping disabled. The default CPU slowdown is 4×. The second run uses normal CPU speed.
+
+Compare average animation-frame rate (`fps`), the 95th-percentile frame interval (`p95ms`) and frames over 50 ms (`over50ms`) on the same computer. These measurements describe browser frame timing. Use [a physical phone](../README.md#test-on-a-phone) to check touch response and image quality.
 
 ## Regenerating the artwork
 
@@ -37,6 +71,6 @@ node apps/web/redesign/tools/render.mjs
 
 ## Match data
 
-The local site uses the existing API at `http://127.0.0.1:8787`. Fixtures refresh every ten seconds. An empty or initially unavailable feed falls back to the project's built-in scorecards and recordings. If a later refresh fails, the last received scores stay visible. Official fixture streams take priority over recordings. Verify the feed and stream URLs before using the site for match day.
+Both development servers use the [local API](../../../README.md#local-api) at `http://127.0.0.1:8787`. Fixtures refresh every ten seconds. An empty or initially unavailable feed falls back to built-in scorecards and recordings. If a later refresh fails, the last received scores stay visible. Official fixture streams take priority over recordings.
 
-Run `npm --prefix apps/web run build` for the production build in `apps/web/dist`, including the HTML files for direct links on Cloudflare. The standalone command `npm --prefix apps/web/redesign run build` writes a separate preview in `apps/web/redesign/dist`. Both use the production API.
+The production build in `apps/web/dist` includes HTML files for direct links on Cloudflare. The standalone command `npm --prefix apps/web/redesign run build` writes a separate bundle in `apps/web/redesign/dist`. Both builds target `https://api.urja.athrv.dev`, including when previewed locally.
