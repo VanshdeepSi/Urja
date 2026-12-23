@@ -1,5 +1,7 @@
 # Daastan-e URJA ’27
 
+**Live website** · [urja.vanshdeepsb.workers.dev](https://urja.vanshdeepsb.workers.dev/)
+
 URJA is the annual sports festival of Thapar Institute of Engineering & Technology in Patiala. The 2027 edition takes place in February. Fans can follow live matches, predict winners, check standings and find venues on the campus map.
 
 | Directory | Contents | Technology |
@@ -69,7 +71,7 @@ Confirm a team registration with `PATCH /v1/admin/registrations/{id}` or create 
 
 | Target | Deployment and verification |
 |---|---|
-| Primary website · `urja` | Cloudflare Workers Builds tracks `main` using the [root configuration](wrangler.jsonc). Check **Workers Builds: urja** on the commit for the production version ID. |
+| [Primary website](https://urja.vanshdeepsb.workers.dev/) · `urja` | Cloudflare Workers Builds tracks `main` using the [root configuration](wrangler.jsonc). Check **Workers Builds: urja** on the commit for the production version ID. |
 | [urja.athrv.dev](https://urja.athrv.dev) · `urja-2027` | The [GitHub Actions workflow](.github/workflows/deploy-web.yml) tests and builds changes under `apps/web/` on `main`. It deploys this separate Worker when both `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` are set. If both are absent on a push, the job can succeed with a skip notice. |
 | [Production API](https://api.urja.athrv.dev/v1/openapi.json) · `urja-api` | Run `npm --prefix apps/api run db:migrate:prod` for pending D1 migrations and `npm --prefix apps/api run deploy:prod` for the Worker. |
 | [Flutter preview](https://app.urja.athrv.dev) · `urja-app-preview` | Build the Flutter web app with the preview flag and deploy the API’s `preview` environment. Visitors use demo sessions and sample data. |

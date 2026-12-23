@@ -1,5 +1,7 @@
 # Daastan-e URJA ’27 · Website
 
+**Live website** · [urja.vanshdeepsb.workers.dev](https://urja.vanshdeepsb.workers.dev/)
+
 URJA is Thapar Institute’s annual sports festival in Patiala. Development and production both start in [redesign/entry.ts](redesign/entry.ts). The homepage loads [Home.tsx](redesign/Home.tsx) and the other pages load [Site.tsx](redesign/Site.tsx). They share components, data and styles in [src/](src).
 
 ## Festival features
