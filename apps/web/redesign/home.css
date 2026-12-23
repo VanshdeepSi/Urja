@@ -8,7 +8,13 @@
 /* The fixed track stays visible until the final javelin leaves the frame. */
 #main {z-index:auto}
 #journey {z-index:4}
-.gl.theatre { --key:255 113 23; position:fixed; inset:0 0 auto; height:100svh; z-index:3; overflow:hidden; background:#090808; pointer-events:none; isolation:isolate }
+/* Hold the copy in place for the final throw without moving Match Desk's
+   scroll target. Release hit testing with the last visible era control. */
+#journey .stage__sticky { margin-bottom:-56svh }
+#journey .stage__sticky[inert] { visibility:hidden }
+/* Paint behind the retractable browser bars at all times. A stable large
+   viewport avoids reallocating the WebGL buffer during a swipe. */
+.gl.theatre { --key:255 113 23; position:fixed; inset:0 0 auto; height:100vh; height:100lvh; z-index:3; overflow:hidden; background:#090808; pointer-events:none; isolation:isolate }
 .theatre :is(.landscape,.embers-still,.opening-crest,.aura,canvas,.shade) { position:absolute; top:0; left:0; max-width:none; user-select:none }
 .theatre .landscape {width:100%; height:100%; object-fit:cover;object-position:67% 64%;transform-origin:67% 56%}
 .theatre .landscape:not(:first-child) { display:none }
@@ -18,7 +24,7 @@
   background:radial-gradient(ellipse closest-side,#090604d9 18%,#100804a6 47%,transparent 88%),
              radial-gradient(ellipse closest-side,#f58b3244,transparent);
 }
-.gl.theatre canvas {display:block; visibility:hidden; width:100%;height:100%}
+.gl.theatre canvas {display:block; visibility:hidden; width:100%;top:auto;bottom:0}
 .theatre .opening-crest {height:auto; transform-origin:top left; filter:drop-shadow(0 0 22px #ff9e3524)}
 .theatre .shade {inset:0; background:linear-gradient(90deg,#080607e6,#09070991 34%,#0806094a 57%,#08060966 85%,#0806098f),linear-gradient(0deg,#060506ae,transparent 19%,transparent 77%,#0706096b)}
 /* The shared palette blends with scroll, including while reversing. Let the
@@ -44,7 +50,7 @@
 .sec .sc-stage .sc-score.is-trail {opacity:.88}
 .hdr__bar .hdr__logo[style*="--follow"] {visibility:hidden;transform:var(--follow)!important}
 @media(max-aspect-ratio:94/100),(max-width:767px) and (orientation:portrait){
-  .theatre .landscape {inset:auto 0 0; height:72%; object-position:72% bottom;mask-image:linear-gradient(transparent,black 39%)}
+  .theatre .landscape {inset:28svh 0 auto; height:72svh; object-position:72% bottom;mask-image:linear-gradient(transparent,black 39% 89%,transparent)}
   .theatre .landscape:nth-child(2) {object-position:72% bottom}
   .theatre .landscape:nth-child(3) {mask-image:linear-gradient(transparent,black 41% 87%,transparent)}
   .theatre .shade {background:linear-gradient(#08070ae6 12%,#0907088c 54%,#06060954 83%,#060504cb)}
@@ -134,18 +140,23 @@
   .stage__sticky { --jr-copy-top:calc(14svh + 8px + env(safe-area-inset-top,0px)) }
   .stage .slot--copy { top:var(--jr-copy-top); bottom:52svh }
   .stage .jr-ch[data-era] .chapter-title { font-size:calc(min(17vw,10svh)*var(--jr-fit)) }
-  .stage .jr-ch__line { max-width:40ch; margin-top:.65em; font-size:.91rem; line-height:1.43 }
+  /* The split lines are measured once. A toolbar crossing the short-screen
+     breakpoint must not enlarge their text and wrap each line a second time. */
+  .stage .jr-ch__line { max-width:40ch; margin-top:.65em; font-size:clamp(.82rem,3.55vw,.91rem); line-height:1.43 }
   .stage .jr-ch__sub { font-size:1.6rem; margin-top:.15em }
   .stage .jr-ch__ctas { margin-top:.8rem }
 }
 @media(max-width:767px) and (orientation:portrait) and (max-height:715px) {
   .opening .jr-cover { top:calc(103px + env(safe-area-inset-top,0px)); gap:4px }
   .opening .jr-cover__logo-slot { --cover-logo-width:min(67vw,31svh) }
-  .stage .jr-ch__line {font-size:.86rem}
   .stage .jr-ch .jr-btn {min-height:36px}
   .stage__sticky { --jr-copy-top:calc(112px + env(safe-area-inset-top,0px)) }
   .jr-cover__acts .jr-btn {padding-inline:13px; font-size:.79rem}
   .stage .jr-ch__sub {font-size:1.25rem}
+}
+@media(max-height:620px) and (orientation:portrait) {
+  .stage .slot--copy { bottom:50svh }
+  .stage .jr-ch__ctas { margin-top:.55rem }
 }
 @media(prefers-reduced-motion:reduce){
   .opening .jr-cover__mid {animation:none}

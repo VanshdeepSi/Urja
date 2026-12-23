@@ -15,6 +15,7 @@ export function EraIndex() {
   const [active, setActive] = useState(0)
   useLayoutEffect(() => {
     const el = ref.current!
+    const sticky = el.closest<HTMLElement>('.stage__sticky')!
     let lastPosition = -1, lastStep = 0, lastOpacity = -1
     return addSystem('dom', () => {
       const { sRaw, sHeld } = store.stage
@@ -22,6 +23,7 @@ export function EraIndex() {
       const opacity = reduced ? Number(sRaw < 4.55) : 1 - smoothstep(4.05, 4.55, sRaw)
       if (opacity !== lastOpacity) {
         if (!opacity) rescueFocus(el)
+        sticky.toggleAttribute('inert', !opacity)
         el.style.visibility = opacity ? 'visible' : 'hidden'
         el.style.opacity = String(opacity)
         lastOpacity = opacity

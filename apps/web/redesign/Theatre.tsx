@@ -5,7 +5,9 @@ import { clamp, clamp01, smoothstep } from '../src/core/math'
 import { refreshLiveLayers } from '../src/gl/bus'
 import { params } from '../src/core/params'
 import { BACKDROP_URLS } from '../src/gl/StageBackdrops'
-import type { Frame,embers } from './embers'
+import type { Frame } from './embers'
+import { threadedView, type ParticleView } from './particleView'
+import { intro } from './intro'
 
 const names = ['start','aadi','virasat','udaan','vijay']
 const stills = import.meta.glob<string>('./media/figure*.webp',{eager:true,query:'?url',import:'default'})
@@ -52,15 +54,17 @@ function frame(i:number,u:number,w:number,h:number,tall:boolean):Frame{
   if(i===3)return tall
     ? fit(.492+.026*push,.711-.11*follow,.386,.224,-.046)
     : fit(.644+.013*follow,.531+.043*push,.214,.406,.032)
+  // Vijay's torso sits 0.275 units left of the cloud origin. Centre the
+  // athlete with a little space behind the hand for the wind-up.
   return tall
-    ? fit(.408+.019*push,.706-.11*follow,.363,.213,-.037)
-    : fit(.622-.005*follow,.527+.045*push,.223,.377,-.086)
+    ? fit(.566+.025*push,.706-.11*follow,.345,.208,-.037)
+    : fit(.661-.005*follow,.527+.045*push,.223,.377,-.086)
 }
 
 function stage(root:HTMLElement){
   const scenery=Array.from(root.querySelectorAll<HTMLImageElement>('.landscape'))
   const img=root.querySelector<HTMLImageElement>('.embers-still')!
-  const canvas=root.querySelector('canvas')!
+  let canvas=document.createElement('canvas')
   const flare=root.querySelector<HTMLElement>('.aura')!
   const contact=root.querySelector<HTMLElement>('.target-shadow')!
   const crest=document.querySelector<HTMLElement>('.hdr__bar .hdr__logo')!
@@ -72,16 +76,24 @@ function stage(root:HTMLElement){
   mark.className='opening-crest'
   mark.removeAttribute('style')
   flare.after(mark)
-  let w=0,h=0,dx=0,dy=0,ratio=1,tall=false
+  let w=0,h=0,bufferHeight=0,inset=0,dx=0,dy=0,ratio=1,tall=false
   let disposed=false,requested=false,asleep=false,reduced=false,lost=false
-  let previous=-1,previousRaw=-1,last=0,seconds=1.2,slotIndex=0,showingCanvas=false
+  let previous=-1,previousRaw=-1,seconds=1.2,slotIndex=0,showingCanvas=false
   let mx=-1000,my=-1000,aimX=0,aimY=0,pan=0,tilt=0
-  let view:ReturnType<typeof embers>|undefined
+  let view:ParticleView|undefined
+  let useWorker=typeof Worker!=='undefined' && !!canvas.transferControlToOffscreen
   const fine=matchMedia('(hover:hover) and (pointer:fine)')
   function measure(){
     w=root.clientWidth
-    h=root.clientHeight
+    // The fixed backdrop covers Safari with its toolbars retracted. Keep
+    // the framing tied to the smaller, always-visible area with the copy.
+    h=sticky.clientHeight
+    bufferHeight=root.clientHeight
     tall=w/h<.94||(w<=767&&w<=h)
+    // The upper part of the portrait layout is reserved for the headline.
+    // Leave headroom above even the highest point of the throw.
+    inset=tall?Math.floor(.32*h):0
+    canvas.style.height=bufferHeight-inset+'px'
     const start=slot.getBoundingClientRect(),end=brand.getBoundingClientRect()
     dx=start.left-end.left
     dy=start.top-sticky.getBoundingClientRect().top-end.top
@@ -93,7 +105,7 @@ function stage(root:HTMLElement){
   }
   measure()
   const observer=new ResizeObserver(measure)
-  for(const el of [root,slot.parentElement!,brand])observer.observe(el)
+  for(const el of [root,sticky,slot.parentElement!,brand])observer.observe(el)
 
   function move(e:PointerEvent){
     if(!fine.matches||reduced||asleep||e.pointerType==='touch')return
@@ -110,6 +122,17 @@ function stage(root:HTMLElement){
     lost=false
     previous=-1
   }
+  function fallback(){
+    if(disposed)return
+    useWorker=false
+    // A transferred canvas can never have another context on the page.
+    canvas.remove()
+    canvas=document.createElement('canvas')
+    canvas.style.height=bufferHeight-inset+'px'
+    showingCanvas=false
+    img.style.display='block'
+    restored()
+  }
   function suspend(e:Event){
     e.preventDefault()
     lost=true
@@ -117,10 +140,19 @@ function stage(root:HTMLElement){
   }
   async function initialise(){
     requested=true
+    root.append(canvas)
+    const refresh=()=>{previous=-1}
+    if(useWorker){
+      try{view=threadedView(canvas,refresh,fallback)}
+      catch{fallback()}
+      return
+    }
     try{
       const {embers}=await import('./embers')
       if(disposed)return
-      view=embers(canvas,()=>{previous=-1})
+      canvas.addEventListener('webglcontextlost',suspend)
+      canvas.addEventListener('webglcontextrestored',restored)
+      view=embers(canvas,refresh)
       previous=-1
     }catch(e){
       console.warn('Using the still version of the athletes',e)
@@ -133,6 +165,7 @@ function stage(root:HTMLElement){
       if(!asleep){
         root.style.opacity='0'
         root.style.visibility='hidden'
+        root.style.pointerEvents='none'
         crest.style.removeProperty('--follow')
         asleep=true
         previous=-1
@@ -153,14 +186,15 @@ function stage(root:HTMLElement){
     const held=clamp(store.stage.sHeld,0,5)
     const s=reduced?Math.min(4,Math.round(raw)):Math.abs(held-Math.round(held))<.001?Math.round(held):held
     const changed=previous!==s||(raw>4&&previousRaw!==raw)
-    const now=performance.now(),dt=Math.min(124,now-last)
     const live=view&&!reduced&&!lost
-    const minInterval=view?.economy?82:fine.matches?31:54
-    if(!changed&&(!live||dt<minInterval))return
-    seconds+=dt*.001
-    last=now
-    pan+=(aimX-pan)*(1-Math.exp(-dt/197))
-    tilt+=(aimY-tilt)*(1-Math.exp(-dt/197))
+    // Tick visible embers with the same clamped clock as the scroll rig.
+    // While waiting on a cloud, its upload callback invalidates the still.
+    if(!changed&&(!live||!showingCanvas||intro.covering))return
+    const dt=store.time.dt
+    seconds+=dt
+    const ease=1-Math.exp(-dt/.197)
+    pan+=(aimX-pan)*ease
+    tilt+=(aimY-tilt)*ease
     const i=Math.min(4,Math.floor(s))
     const j=Math.min(i+1,4)
     const local=s-i
@@ -173,6 +207,9 @@ function stage(root:HTMLElement){
     if(changed){
       if(root.dataset.scene!==names[index])root.dataset.scene=names[index]
       root.style.opacity=String(1-exit)
+      // Below the sticky controls the extra toolbar area can otherwise
+      // forward taps to a scorecard still hidden behind the track.
+      root.style.pointerEvents=exit>0?'none':'auto'
       previous=s
       previousRaw=raw
       if(i===1||j===1){
@@ -206,14 +243,16 @@ function stage(root:HTMLElement){
       mark.style.visibility=remain>0?'visible':'hidden'
       if(remain>0){
         const drift=tall?smoothstep(.19,.432,s):0
+        // Dip behind the horizontal era controls on the way to the header.
+        mark.style.opacity=String(tall?1-smoothstep(.36,.475,s)+smoothstep(.605,.66,s):1)
         const transform=shift((dx-drift*w*.051)*remain,(dy+drift*h*.036)*remain)+' scale('+(1+(ratio*(1-drift*.18)-1)*remain)+')'
         crest.style.setProperty('--follow',transform)
         mark.style.transform=transform
       }else crest.style.removeProperty('--follow')
     }
-    const maxPixels=view?.economy?1150000:tall?1430000:2290000
-    const dpr=Math.min(devicePixelRatio,tall?2:1.55,Math.sqrt(maxPixels/(w*h)))
-    const rendered=!!(live&&view?.draw(i,seconds,u,travel,exit,w,h,dpr,a,b,mx,my,pan,tilt))
+    const maxPixels=view?.economy?850000:tall?1430000:2290000
+    const dpr=Math.min(devicePixelRatio,tall?2:1.55,Math.sqrt(maxPixels/(w*bufferHeight)))
+    const rendered=!!(live&&view?.draw(i,seconds,u,travel,exit,w,bufferHeight,dpr,a,b,mx,my,pan,tilt,false,inset))
     if(rendered!==showingCanvas){
       showingCanvas=rendered
       canvas.style.visibility=rendered?'visible':'hidden'
@@ -236,8 +275,6 @@ function stage(root:HTMLElement){
   document.addEventListener('visibilitychange',update)
   window.addEventListener('pointermove',move)
   document.addEventListener('pointerleave',reset)
-  canvas.addEventListener('webglcontextlost',suspend)
-  canvas.addEventListener('webglcontextrestored',restored)
   return ()=>{
     disposed=true
     off()
@@ -248,6 +285,7 @@ function stage(root:HTMLElement){
     canvas.removeEventListener('webglcontextrestored',restored)
     observer.disconnect()
     view?.dispose()
+    canvas.remove()
     mark.remove()
     crest.style.removeProperty('--follow')
   }
@@ -265,6 +303,5 @@ export default function Theatre(){
     <div className="target-shadow"/>
     <div className="aura"/>
     <img className="embers-still" src={poster(0)} fetchPriority="high" alt=""/>
-    <canvas width={0} height={0}/>
   </div>
 }

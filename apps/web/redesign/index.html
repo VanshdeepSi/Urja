@@ -43,6 +43,31 @@
     </script>
   </head>
   <body>
+    <dialog id="preloader" aria-label="Loading URJA ’27" autofocus>
+      <div class="tv-set" aria-hidden="true">
+        <div class="tv-case">
+          <div class="tv-screen">
+            <div class="tv-signal">
+              <div class="tv-snow"></div>
+              <div class="tv-display">
+                <div class="tv-row"><span>CH 27 · URJA</span><span id="tv-clock">00:00:00:00</span></div>
+                <div class="tv-meter">
+                  <div class="tv-row"><span id="tv-label">Tuning</span><span id="tv-count">000</span></div>
+                  <div class="tv-ticks"><i></i></div>
+                  <div class="tv-row"><span>Thapar Institute · Patiala</span><span id="tv-status">Weak</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tv-ident" aria-hidden="true">
+        <div class="tv-crest"><img width="1024" height="576" fetchpriority="high" alt="" /></div>
+        <div class="tv-caption">The Evolution of Indian Sports</div>
+      </div>
+      <progress max="100" value="0" aria-label="Loading the festival"></progress>
+      <form method="dialog"><button id="tv-skip" type="submit">Skip</button></form>
+    </dialog>
     <div id="root"></div>
     <noscript>Enable JavaScript for URJA scores and festival information.</noscript>
     <script type="module" src="/entry.ts"></script>

@@ -2,7 +2,7 @@ import { vertex,fragment } from './light.glsl'
 import { Rig } from './rig'
 const clouds=import.meta.glob<string>('./media/embers*.bin',{query:'?url',eager:true,import:'default'})
 export type Frame={x:number,y:number,scale:number,goal?:{x:number,y:number}}
-export function embers(canvas:HTMLCanvasElement,refresh:()=>void){
+export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void){
   const ctx=canvas.getContext('webgl2',{antialias:false,alpha:true,depth:false,stencil:false,powerPreference:'low-power'})
   if(!ctx)throw Error('No WebGL2 context')
   const gl=ctx
@@ -26,12 +26,14 @@ export function embers(canvas:HTMLCanvasElement,refresh:()=>void){
   const uniform=(name:string)=>gl.getUniformLocation(program,name)
   const inputs={view:uniform('viewport'),time:uniform('time'),action:uniform('action'),travel:uniform('travel'),
     exit:uniform('exitMix'),chapter:uniform('chapter'),cursor:uniform('cursor'),look:uniform('look'),
-    pass:uniform('pass'),density:uniform('density'),a:uniform('frameA'),b:uniform('frameB'),still:uniform('still')}
+    pass:uniform('pass'),density:uniform('density'),a:uniform('frameA'),b:uniform('frameB'),still:uniform('still'),
+    radiance:uniform('radiance')}
   const joints=uniform('joints[0]')
   const rig=new Rig()
   // Fewer overlapping glow sprites, with the same integrated radiance.
   // The sharp silhouette still samples every point, including thin strings.
   const layers=[4096,31000,6240,631,3072]
+  const lightLayers=[2048,31000,3120,631,3072]
   const buffers:WebGLBuffer[]=[]
   let bound=-1,boundNext=-1
   const pending=new Set<number>()
@@ -60,13 +62,15 @@ export function embers(canvas:HTMLCanvasElement,refresh:()=>void){
   const economy=navigator.hardwareConcurrency<=4||!!(info&&/SwiftShader|llvmpipe|Software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))
   return {
     preload,economy,
-    draw(i:number,t:number,u:number,mix:number,exit:number,w:number,h:number,dpr:number,a:Frame,b:Frame,mx:number,my:number,dx:number,dy:number,still=false){
+    draw(i:number,t:number,u:number,mix:number,exit:number,w:number,h:number,dpr:number,a:Frame,b:Frame,mx:number,my:number,dx:number,dy:number,still=false,inset=0){
       preload(i)
       if(!buffers[i])return false
       const next=Math.min(i+1,4)
       preload(next)
       if(mix>.01&&!buffers[next])return false
-      const W=Math.round(w*dpr),H=Math.round(h*dpr)
+      // WebGL works up from the bottom. Clip unused space at the top
+      // without changing the full-viewport coordinates of a joint or cursor.
+      const W=Math.round(w*dpr),H=Math.round((h-inset)*dpr)
       if(canvas.width!==W||canvas.height!==H){
         canvas.width=W
         canvas.height=H
@@ -89,9 +93,11 @@ export function embers(canvas:HTMLCanvasElement,refresh:()=>void){
       gl.uniform3f(inputs.a,a.x*dpr,(h-a.y)*dpr,a.scale*dpr)
       gl.uniform3f(inputs.b,b.x*dpr,(h-b.y)*dpr,b.scale*dpr)
       gl.uniform1f(inputs.density,w<620?.85:1.)
-      for(let layer=0;layer<layers.length;layer++){
+      const counts=economy&&!still?lightLayers:layers
+      gl.uniform1f(inputs.radiance,layers[0]/counts[0])
+      for(let layer=0;layer<counts.length;layer++){
         gl.uniform1i(inputs.pass,layer)
-        gl.drawArrays(gl.POINTS,0,layers[layer])
+        gl.drawArrays(gl.POINTS,0,counts[layer])
       }
       return true
     },

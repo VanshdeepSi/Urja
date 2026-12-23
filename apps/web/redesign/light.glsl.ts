@@ -10,7 +10,7 @@ layout(location=3) in vec4 nextBind;
 uniform vec2 viewport;
 uniform vec3 frameA,frameB;
 uniform vec2 cursor,look;
-uniform float time,action,travel,exitMix,density,still;
+uniform float time,action,travel,exitMix,density,still,radiance;
 uniform int chapter,pass;
 uniform vec4 joints[16];
 out vec4 light;
@@ -83,6 +83,9 @@ void main(){
                    float(nextEra==1&&(nextBone==12||nextBone==13)),mixT);
   float ball=mix(float(chapter==2&&bone==15),float(nextEra==2&&nextBone==15),mixT);
   float loose=1.-javelin-.88*target-ball;
+  // The final 5,400 points trace the skinned silhouette and clothing seams
+  // in every era. They join the same transition lanes as the volume.
+  bool rim=gl_VertexID>=25600;
   float wave=sin(3.8*point.x+2.7*point.y+time*1.46);
   float twinkle=sin(time*(1.4+rnd.y*3.1)+seed.x*38.);
   float speck=smoothstep(.945,1.,twinkle)*step(.79,rnd.z);
@@ -92,7 +95,7 @@ void main(){
   float power=.84*intensity+.24*seed.y+.076*wave;
   vec3 pigment=color(chapter,power);
   if(travel>0.)pigment=mix(pigment,color(nextEra,power),mixT);
-  p+=pace*(1.-still)*loose*vec2(sin(drift*1.17),cos(drift*.846))*(.0029+.0033*seed.x);
+  p+=pace*(1.-still)*loose*vec2(sin(drift*1.17),cos(drift*.846))*(rim?.0006:.0029+.0033*seed.x);
   vec2 delta=(p-cursor)/pace;
   float mouse=exp(-dot(delta,delta)*46.)*(1.-still)*loose;
   p+=delta*(mouse*.307)*pace;
@@ -103,11 +106,18 @@ void main(){
   if(pass==0){
     // Lower frequency radiance extends beyond the edge without a full-screen blur.
     size*=7.+5.*seed.y;
-    alpha*=(.043+.023*seed.x)*(6500./4096.);
+    alpha*=(.043+.023*seed.x)*(6500./4096.)*radiance;
     pigment*=vec3(1.,.84,.731);
   }else if(pass==1){
     size*=1.+.89*speck;
     brightness+=.618*speck;
+    if(rim){
+      // Keep the rim legible when a phone's drawing buffer is small.
+      // The wave lights the whole contour while individual points shimmer.
+      float edge=smoothstep(.49,.81,intensity);
+      size=mix(max(2.45,pace*(.008+.004*intensity)),size,free);
+      alpha=mix((.28+.49*edge)*(.96+.09*twinkle+.08*wave),alpha,free);
+    }
     alpha*=1.-free*.61;
   }else if(pass==2){
     // Loose fragments shear off in the wind. Velocity increases toward the
@@ -118,7 +128,7 @@ void main(){
     p+=pace*vec2(d*(1.09+.51*rnd.x),d*(.185+.37*(seed.z-.5))+.089*sin(4.*d+breeze)+.141*age*sin(drift));
     size*=.61+1.394*seed.y;
     streak=vec2(1.6+6.*seed.y,.25+.34*cos(4.*d+breeze));
-    alpha*=1.3*pow(1.-age,1.61);
+    alpha*=.97*pow(1.-age,1.61)*radiance;
     brightness+=.21;
   }else if(pass==3){
     float age=fract(seed.z+.049*time*(1.-still));
@@ -178,9 +188,9 @@ void main(){
       // lacquer bands and cord wrap stay registered throughout the throw.
       float along=(chapter==4?here.x:there.x)/20600.;
       float grip=abs(along-.454);
-      vec3 coat=along<-.58?vec3(.84,.91,1.):vec3(1.,.74,.29);
+      vec3 coat=along<-.41?vec3(.84,.91,1.):vec3(1.,.74,.29);
       if(grip<.083)coat=vec3(.94,.32,.063);
-      if(abs(grip-.106)<.015||abs(along-1.24)<.03||abs(along+.55)<.025)
+      if(abs(grip-.106)<.015||abs(along-.92)<.022||abs(along+.39)<.018)
         coat=vec3(.96,.21,.027);
       pigment=mix(pigment,coat,javelin);
       brightness=mix(brightness,.85+.36*intensity,javelin);

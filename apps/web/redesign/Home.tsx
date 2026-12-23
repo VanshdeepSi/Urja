@@ -29,6 +29,7 @@ import {Icon} from './Icons'
 import {useFavourites} from './Scores'
 import {SCORECARDS} from '../src/data/scorecards'
 import Theatre from './Theatre'
+import {intro} from './intro'
 import './home.css'
 
 function Opening(){
@@ -148,15 +149,25 @@ initView()
 // register fonts and enable the journey controls without fetching unused plates.
 store.flags.webgl=false
 initQuality({webgl2:false,gpu:'',software:false,maxTex:0,floatRT:false})
+// A stalled font must not hold the controls behind the tuning screen.
+const fontRequest=new AbortController()
+const fontTimeout=setTimeout(()=>fontRequest.abort(),3500)
+const arrived:ArrayBuffer[]=[]
+const fonts=Promise.all(FONT_FILES.map(async(f,i)=>{
+  const res=await fetch(f.url,{signal:fontRequest.signal})
+  if(!res.ok)throw Error('Could not load '+f.family)
+  return arrived[i]=await res.arrayBuffer()
+})).finally(()=>clearTimeout(fontTimeout))
 window.__urjaBoot={
   photoQ:'sd', slats:store.quality.slats, nowebgl:false, onContinue:null,
   photos:Promise.resolve([]),
-  fonts:Promise.all(FONT_FILES.map(f=>fetch(f.url).then(r=>r.arrayBuffer()))),
+  fonts, arrived:kind=>kind==='fonts'?arrived:[],
   progress:()=>1, report(){}, attach(){}, setSlats(){}, frame(){},
-  done:()=>new Promise<void>(resolve=>requestAnimationFrame(()=>{
+  done:async()=>{
+    await intro.finish()
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
     getLenis()?.resize()
-    resolve()
-  })), fail:()=>window.__urjaBoot?.onContinue?.()
+  }, fail:()=>window.__urjaBoot?.onContinue?.()
 }
 // Tune the original wheel/drag spring only for this standalone document.
 const frequency=4.35
