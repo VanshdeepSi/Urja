@@ -179,7 +179,7 @@ export function CampusBlueprint({
 }) {
   const focusVenue = hoveredVenue ?? activeVenue
   const focusedMeta = focusVenue ? CAMPUS_VENUES.find(v => v.id === focusVenue) ?? null : null
-  const viewBox = compact ? '126 105 579 322' : '0 0 1200 680'
+  const viewBox = compact ? '146 95 572 327' : '0 0 1200 680'
 
   const onPinKey = (e: KeyboardEvent<SVGGElement>, id: VenueId) => {
     if (!onSelectVenue) return
@@ -202,15 +202,15 @@ export function CampusBlueprint({
 
   // Pin floating Event Badge in top-left open HUD zone so it remains visible even when right drawer opens
   const badgeW = focusedMeta ? Math.min(480, Math.max(240, focusedMeta.badge.length * 7.6 + 26)) : 0
-  const bx = compact ? 142 : 38
-  const by = compact ? 132 : 62
+  const bx = compact ? 156 : 38
+  const by = compact ? 99 : 62
   const gridId = compact ? 'bp-grid-c' : 'bp-grid-f'
 
   return (
     <svg
       className={`tiet-bp ${compact ? 'tiet-bp--compact' : 'tiet-bp--full'} ${className}`.trim()}
       viewBox={viewBox}
-      role="img"
+      role={onSelectVenue ? 'group' : 'img'}
       aria-label="Warm parchment architectural blueprint of the Thapar Institute Patiala campus showing gates, roads, hostels, academic core, and URJA sports venues"
     >
       <defs>
@@ -382,8 +382,8 @@ export function CampusBlueprint({
 
       {/* Compass Header */}
       <g fontFamily="'IBM Plex Mono', monospace" fontSize="12" fontWeight="600" fill="#120E0B" fillOpacity="0.68" letterSpacing="1.2">
-        <text x={compact ? 142 : 38} y={compact ? 124 : 52}>
-          {compact ? 'TIET PATIALA · SPORTS QUADRANT' : 'TIET PATIALA · CAMPUS BLUEPRINT · N ↑'}
+        <text x={compact ? 192 : 38} y={compact ? 140 : 52}>
+          {compact ? 'SPORTS GROUNDS' : 'TIET PATIALA · CAMPUS BLUEPRINT · N ↑'}
         </text>
       </g>
 
@@ -490,7 +490,7 @@ export function CampusBlueprint({
       {CAMPUS_VENUES.map(v => {
         const isOn = focusVenue === v.id
         const filterDim = categoryFilter !== 'all' && categoryFilter !== v.category
-        const interactive = Boolean(onSelectVenue)
+        const interactive = Boolean(onSelectVenue) && !filterDim
         const lines = v.shortLabel.split('\n')
         const maxLen = Math.max(...lines.map(l => l.length))
         const pillW = Math.max(76, maxLen * 6.9 + 14)
@@ -509,7 +509,9 @@ export function CampusBlueprint({
             aria-pressed={interactive ? activeVenue === v.id : undefined}
             onClick={interactive ? () => onSelectVenue?.(v.id) : undefined}
             onKeyDown={interactive ? e => onPinKey(e, v.id) : undefined}
-            onMouseEnter={() => onHoverVenue?.(v.id)}
+            onFocus={() => onHoverVenue?.(v.id)}
+            onBlur={() => onHoverVenue?.(null)}
+            onMouseEnter={interactive ? () => onHoverVenue?.(v.id) : undefined}
             onMouseLeave={() => onHoverVenue?.(null)}
             style={interactive ? { cursor: 'pointer' } : undefined}
           >

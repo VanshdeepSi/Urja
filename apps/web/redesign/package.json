@@ -1,0 +1,11 @@
+{
+  "name": "urja-2027-redesign",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview"
+  }
+}

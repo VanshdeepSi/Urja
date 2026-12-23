@@ -1,0 +1,91 @@
+/* Shared navigation, typography and colour for the new entry only. */
+:root {
+  --bronze:#ffae65; --cream:#fff3de; --night:#0b0908; --signal:#ff624d;
+  --edge:clamp(22px,4.6vw,100px); --header:78px; --site-max:1640px; --margin:var(--edge);
+  --surface-1:#161310; --rim:#ffdbad2b;
+}
+:root[data-theme=light] { --bronze:#a74111; --surface-1:#fffaf2; --rim:#682c102c; --signal:#c3211a }
+:root body[data-page] { --accent:var(--bronze) }
+html:has(dialog[open]) { overflow:hidden }
+html { scroll-padding-top:var(--header) }
+.frame { width:100%; max-width:var(--site-max); margin-inline:auto; padding-inline:var(--edge) }
+.waiting { display:grid; place-content:center; min-height:100svh; color:var(--muted) }
+.mast { position:fixed; inset:0 0 auto; height:var(--header); z-index:100;
+  background:rgb(var(--ink-rgb) / .97); color:var(--paper);
+  transition:background 260ms, color 260ms }
+.mast::after {content:'';position:absolute;inset:100% 0 auto;height:18px;pointer-events:none;background:linear-gradient(rgb(var(--ink-rgb)/.14),transparent)}
+.mast-line,.mast-line nav,.tools,.account,.brand,.tool,.inline-link,.launch,.circle { display:flex; align-items:center }
+.mast-line { justify-content:space-between; height:100%; gap:20px }
+.mast-line a,.inline-link,.launch { text-decoration:none }
+.brand { flex:none; gap:1px; font:800 1.85rem/1 var(--f-display); letter-spacing:-.025em }
+.brand img { width:62px; height:auto; margin-right:-6px; margin-top:-6px; filter:brightness(1.25) }
+.brand span { color:var(--bronze) }
+.mast-line nav { gap:clamp(18px,2.15vw,39px); height:100% }
+.mast-line nav a,.account,.inline-link,.launch { font:700 1.04rem/1 var(--f-display); text-transform:uppercase; letter-spacing:.052em }
+.mast-line nav a { height:100%; display:flex; gap:7px; align-items:center; position:relative; white-space:nowrap; transition:color 180ms }
+.mast-line nav a:after { content:""; position:absolute; height:2px; inset:auto 0 calc(50% - 17px); background:var(--bronze); transform-origin:left; transform:scaleX(0); transition:transform .25s var(--ease-out) }
+.mast-line nav a:is(:hover,[aria-current]),.tool:hover,.inline-link:hover { color:var(--bronze) }
+.mast-line nav a:is(:hover,[aria-current]):after { transform:scaleX(1) }
+.signal,.state-live:before { display:inline-block; width:6px; height:6px; background:var(--signal); border-radius:50%; box-shadow:0 0 9px #ff4a3770 }
+.tools { gap:2px; flex:none }
+.tool,.circle,.play-story,.chapters button { background:none; border:0; padding:0; color:inherit; justify-content:center }
+.tool,.tools .theme-switch { color:inherit; width:41px; height:44px; display:grid; place-items:center }
+.tools .theme-switch :is(.theme-switch__track,.theme-switch__thumb) { display:contents; color:inherit }
+.mast .brand img { margin-right:0 }
+.tools .theme-switch svg { width:20px; height:20px }
+.tools :is(.theme-switch,.tool):hover { color:var(--bronze) }
+.account { border:1px solid currentColor; border-radius:32px; min-height:40px; gap:10px; padding:0 18px; margin-left:13px; font-size:.98rem; transition:.24s }
+.account:hover { background:var(--bronze); color:var(--ink); border-color:var(--bronze) }
+.over-track .account:hover {color:var(--night)}
+.tools .menu-toggle { display:none }
+.nav-drawer { height:100dvh; max-height:100dvh; width:min(100vw,500px); max-width:100vw; margin:0 0 0 auto; padding:0 26px 42px;
+  color:var(--paper); background:var(--ink); border:none; overscroll-behavior:contain; animation:enter .28s var(--ease-out) }
+.nav-drawer::backdrop { background:#000a }
+.nav-drawer div,.nav-drawer a { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-block:12px; border-bottom:1px solid var(--line); font:800 clamp(23px,3svh,32px)/1 var(--f-display); text-transform:uppercase; text-decoration:none }
+.nav-drawer a svg { margin-left:auto }
+.nav-drawer a[aria-current],.nav-drawer div { color:var(--bronze) }
+.micro { font:500 .74rem/1.45 var(--f-mono); text-transform:uppercase; letter-spacing:.12em; color:var(--bronze) }
+.inline-link { min-height:44px; gap:10px; font-size:1.05rem; transition:color .18s }
+.inline-link svg { color:var(--bronze) }
+.circle { width:40px; height:40px; border-radius:50%; border:1px solid var(--rim); transition:color .2s, border-color .2s, background .2s }
+.circle:hover { border-color:var(--bronze); color:var(--bronze); background:rgb(var(--paper-rgb) / .06) }
+.launch { border-radius:50px; gap:11px; min-height:52px; padding:0 31px; justify-content:center; background:var(--bronze); border:1px solid transparent; color:var(--ink); font-size:1.11rem; font-weight:800; white-space:nowrap; transition: transform .25s var(--ease-out), color .2s, background-color .2s, box-shadow .2s }
+.launch.outline { background:transparent; color:inherit; border-color:currentColor }
+.launch:hover { transform:translateY(-3px); background-color:var(--paper); color:var(--ink) }
+.launch:active,.circle:active { transform:scale(.97) }
+@keyframes enter { from { opacity:0; transform:translateY(12px) } }
+@media (max-width:1260px) {
+  .mast-line nav { gap:1.65vw }
+  .mast-line nav a { font-size:.94rem }
+  .mast-line { gap:12px }
+  .brand { font-size:1.65rem }
+  .brand img { width:53px }
+  .account { margin-left:6px }
+}
+@media (max-width:1080px) {
+  :root { --header:68px }
+  .mast-line nav { display:none }
+  .tools .menu-toggle { display:grid; margin-left:6px; margin-right:-8px }
+}
+@media(max-width:740px){
+  :root { --edge:20px; --header:62px }
+  .brand { font-size:1.45rem }
+  .brand img {width:47px; margin-right:-5px}
+  .tool,.tools .theme-switch { width:36px }
+  .account { min-height:36px; padding:0 14px; font-size:.9rem }
+  .account svg { display:none }
+  .tools .menu-toggle { margin-left:4px }
+  .inline-link { font-size:.94rem; gap:6px }
+  .launch { padding:0 22px; font-size:1rem; min-height:48px }
+  .micro { font-size:.68rem }
+}
+@media(max-width:365px) {
+  :root { --edge:14px }
+  .brand img { width:40px }
+  .tools {gap:0}
+  .account {padding:0 10px}
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto }
+  *, *:before, *:after { animation-duration:.01ms !important; animation-delay:0s !important; animation-iteration-count:1 !important; transition-duration:.01ms !important }
+}

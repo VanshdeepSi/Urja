@@ -1,4 +1,4 @@
-name: Deploy website
+name: Build and deploy website
 on:
   push:
     branches: [main]
@@ -15,13 +15,24 @@ jobs:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: npm ci
+      - run: npm test
       - run: npm run build
-      - run: npx wrangler deploy
+      # The urja Worker builds from the repository root via Cloudflare's GitHub integration.
+      # The separate urja-2027 Worker requires its own Cloudflare credentials.
+      - name: Deploy urja-2027 when configured
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -z "$CLOUDFLARE_ACCOUNT_ID" && -z "$CLOUDFLARE_API_TOKEN" && "$GITHUB_EVENT_NAME" == "push" ]]; then
+            echo "::notice::No credentials for urja-2027. See the separate Workers Builds check for urja."
+            exit 0
+          fi
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID for urja-2027}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing Cloudflare API token for urja-2027}"
+          npx wrangler deploy

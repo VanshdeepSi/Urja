@@ -1,0 +1,126 @@
+/* Completed eras collect at the top. The next label moves up from the
+   remaining stack with the athlete, even if the scroll reverses mid-flight. */
+.era-index {
+  --position:0;
+  --interval:clamp(36px,4.6svh,46px);
+  --glint:#ffb571;
+  --label:#fff3e2;
+  --rule:#fff3e252;
+  --shade:0 1px 5px #090706,0 1px 14px #090706;
+  position:absolute;
+  right:clamp(20px,2.65vw,48px);
+  top:calc(var(--header) + env(safe-area-inset-top,0px) + 22px);
+  bottom:clamp(24px,4svh,56px);
+  width:clamp(110px,10vw,160px);
+  z-index:calc(var(--z-copy) + 2);
+  pointer-events:none;
+  color:var(--glint);
+  transition:color .32s;
+}
+.era-index[data-step="2"] { --glint:#95ddff }
+.era-index[data-step="3"] { --glint:#b2cdff }
+.era-index[data-step="4"] { --glint:#ffda7c }
+.era-index button {
+  --up:clamp(0,1 + var(--position) - var(--index),1);
+  --past:clamp(0,var(--position) - var(--index),1);
+  --active:calc(var(--up) - var(--past));
+  position:absolute;
+  top:calc(var(--index) * var(--interval) + (1 - var(--up)) * (100% - 5 * var(--interval)) + var(--active) * 10px);
+  right:0;
+  width:100%;
+  height:var(--interval);
+  display:grid;
+  place-items:center end;
+  padding:0 16px 0 0;
+  border:0;
+  background:none;
+  pointer-events:auto;
+  touch-action:pan-y pinch-zoom;
+  color:var(--label);
+  text-shadow:var(--shade);
+  text-transform:uppercase;
+  font:700 clamp(.92rem,1.07vw,1.12rem)/1 var(--f-display);
+  letter-spacing:.085em;
+}
+.era-index button span,.era-index small {
+  grid-area:1/1;
+  transform-origin:right center;
+  transition:opacity .24s,color .2s;
+}
+.era-index button span {
+  opacity:calc(.71 + .29 * var(--active) - .12 * var(--past));
+  transform:translateY(calc(-6px * var(--active))) scale(calc(1 + .6 * var(--active)));
+}
+.era-index small {
+  opacity:var(--active);
+  font:500 .625rem/1 var(--f-mono);
+  letter-spacing:.13em;
+  transform:translateY(14px);
+}
+.era-index button[aria-current] span {color:var(--glint)}
+.era-index button::after {
+  content:'';
+  position:absolute;
+  right:0;
+  height:3px;
+  width:3px;
+  background:var(--label);
+  border-radius:3px;
+  opacity:.46;
+  transition:height .28s var(--ease-reveal),background-color .2s,opacity .2s;
+}
+.era-index button[aria-current]::after {
+  height:34px;
+  opacity:1;
+  background:var(--glint);
+  box-shadow:0 0 12px var(--glint);
+}
+.era-index button:focus-visible {outline:2px solid var(--glint);outline-offset:1px}
+@media(hover:hover) {
+  .era-index button:hover span {opacity:1;color:var(--glint)}
+  .era-index button:not([aria-current]):hover::after {height:12px;opacity:1}
+}
+/* On small screens all five stops stay directly tappable. */
+@media(max-width:767px), (max-height:560px), (max-aspect-ratio:94/100) {
+  .era-index {
+    inset:calc(var(--header) + env(safe-area-inset-top,0px)) 3vw auto;
+    width:auto;
+    height:44px;
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    max-width:590px;
+    margin:auto;
+    background:linear-gradient(var(--rule),var(--rule)) center bottom/100% 1px no-repeat;
+  }
+  .era-index button {
+    position:relative;
+    top:auto;
+    height:100%;
+    min-width:0;
+    place-items:center;
+    font-size:clamp(.77rem,3.65vw,1rem);
+    padding:0;
+    letter-spacing:.055em;
+  }
+  .era-index button span {transform-origin:center;transform:scale(calc(1 + .14 * var(--active)))}
+  .era-index button small,.era-index button::after {display:none}
+  .era-index::after {
+    content:'';
+    position:absolute;
+    width:14%;
+    height:2px;
+    left:3%;
+    bottom:0;
+    border-radius:3px;
+    background:currentColor;
+    box-shadow:0 0 9px currentColor;
+    transform:translateX(calc(var(--position) * 100% * 10 / 7));
+  }
+}
+@media(max-height:480px) and (orientation:landscape) {
+  .era-index {inset:auto 3vw 10px auto;width:53%;height:34px}
+  .era-index button {font-size:clamp(.7rem,1.7vw,.86rem)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .era-index,.era-index button span,.era-index small,.era-index button::after {transition:none}
+}

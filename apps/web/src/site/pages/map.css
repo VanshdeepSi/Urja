@@ -104,17 +104,24 @@
   overflow: hidden;
 }
 
-/* Slide-over Venue Drawer */
-.map-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 190;
-  border: 0;
-  padding: 0;
-  background: rgb(12 9 8 / .62);
-  cursor: default;
+.map-scales { display: flex; gap: 4px; margin-bottom: 10px; justify-content: center }
+.map-scales button {
+  min-height: 42px; padding: 0 14px; border-radius: 30px; background: none; border: none;
+  color: #49321f; font: 700 1rem/1 var(--f-display); letter-spacing: .055em; text-transform: uppercase;
 }
+.map-scales button[aria-pressed=true] { background: #24180c; color: #fff9ee }
+.map-scales button:focus-visible, .tiet-bp__pin:focus-visible { outline: 2px solid #943b12; outline-offset: 2px }
+.map-board .tiet-bp__pin:not(.is-on) .tiet-bp__pulse { animation: none }
+/* Native modal keeps focus inside the venue, including when the map is scrolled. */
+html:has(.map-drawer[open]) { overflow: hidden }
+.map-drawer::backdrop { background: rgb(12 9 8 / .62) }
+.map-drawer:not([open]) { display: none }
 .map-drawer {
+  margin: 0 0 0 auto;
+  max-width: 100%;
+  max-height: 100dvh;
+  height: calc(100dvh - var(--header));
+  border: none;
   position: fixed;
   top: var(--header);
   right: 0;
@@ -256,6 +263,8 @@
 
 @media (max-width: 767px) {
   .map-drawer {
+    margin-top: auto;
+    height: auto;
     top: auto;
     left: 0;
     width: 100%;

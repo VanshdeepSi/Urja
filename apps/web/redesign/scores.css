@@ -1,0 +1,19 @@
+.game-k,.game-line,.game-k small {display:flex;align-items:center}
+.mini-score { --side:clamp(18px,2.1vw,40px); display:grid; grid-template-columns:minmax(0,1fr); align-content:center; padding:5px var(--side); scroll-snap-align:start; text-decoration:none; border-left:1px solid var(--rim); transition:background-color .22s; min-width:0; gap:6px }
+.mini-score:focus-visible { outline-offset:-2px }
+.mini-score:hover { background:rgb(var(--paper-rgb) / .045) }
+.game-k { gap:8px; font:700 .95rem/1 var(--f-display); letter-spacing:.095em; text-transform:uppercase; margin-bottom:6px; color:var(--bronze) }
+.game-k .starred svg { fill:currentColor }
+.game-k small { font:600 .68rem/1 var(--f-mono); margin-left:auto; letter-spacing:.065em; color:var(--muted); gap:6px }
+.game-k .state-live { color:var(--signal) }
+.game-k .state-live:before { content:'' }
+.game-line { gap:10px; justify-content:space-between; line-height:1.2; font-size:.99rem; font-weight:600 }
+.game-line span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.game-line strong { font:800 1.36rem/1 var(--f-display); white-space:nowrap; animation:enter .26s var(--ease-out) }
+.game-line:last-child { color:rgb(var(--paper-rgb) / .77) }
+@media(max-width:740px) {
+  .game-k { font-size:.83rem; letter-spacing:.04em; gap:4px }
+  .game-k small { font-size:.59rem; gap:4px }
+  .game-line {font-size:.88rem}
+  .game-line strong {font-size:1.18rem}
+}

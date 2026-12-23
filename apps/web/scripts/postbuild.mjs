@@ -1,11 +1,22 @@
-// Clean URLs on static hosting: inner pages serve site.html; deep festival routes (/predictions,
-// /checkin, /campus) serve index.html so Header.tsx scrolls smoothly to that section.
 import fs from 'node:fs'
-const PAGES = ['live', 'move', 'leaderboard', 'goodies', 'admin', 'sports', 'schedule', 'map', 'gallery', 'contact', 'login', 'privacy']
-const HOME_ROUTES = ['predictions', 'checkin', 'check-in', 'campus']
-const siteSrc = fs.readFileSync('dist/site.html', 'utf8')
-const homeSrc = fs.readFileSync('dist/index.html', 'utf8')
-// each page names itself as canonical (site.html carries /sports as a placeholder)
-for (const p of PAGES) fs.writeFileSync(`dist/${p}.html`, siteSrc.replace('https://urja.athrv.dev/sports"', `https://urja.athrv.dev/${p === 'schedule' ? 'sports' : p}"`))
-for (const r of HOME_ROUTES) fs.writeFileSync(`dist/${r}.html`, homeSrc)
-console.log(`postbuild: wrote ${PAGES.length} site entries + ${HOME_ROUTES.length} home deep-routes`)
+
+// Include the font licences alongside the existing public font notices.
+for (const file of fs.readdirSync('redesign/media/fonts')) {
+  if (file.endsWith('-OFL.txt')) fs.copyFileSync(`redesign/media/fonts/${file}`, `dist/fonts/${file}`)
+}
+
+// Cloudflare serves clean URLs from .html files and preserves real 404s.
+// All pages boot through entry.ts, which selects the view from the request path.
+const routes = [
+  'live', 'predictions', 'move', 'leaderboard', 'goodies', 'admin', 'sports',
+  'map', 'gallery', 'contact', 'login', 'privacy', 'campus', 'journey',
+  'schedule', 'checkin', 'check-in',
+]
+const canonical = { schedule: 'sports', checkin: '', 'check-in': '', campus: '', journey: '' }
+const html = fs.readFileSync('dist/index.html', 'utf8')
+for (const route of routes) {
+  const url = 'https://urja.athrv.dev/' + (canonical[route] ?? route)
+  const page = html.replaceAll('="https://urja.athrv.dev/"', `="${url}"`)
+  fs.writeFileSync(`dist/${route}.html`, page)
+}
+console.log(`postbuild: wrote ${routes.length} festival routes`)

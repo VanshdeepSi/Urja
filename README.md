@@ -32,7 +32,8 @@ The contract lives at `GET /v1/openapi.json`. Refresh `packages/contract/openapi
 
 ## Deploy
 
-- Website: `cd apps/web && npm run deploy` (Cloudflare Worker `urja-2027`, custom domain urja.athrv.dev).
+- Website builds use [the redesign](apps/web/redesign/README.md). Cloudflare Workers Builds deploys `urja` from the root `wrangler.jsonc` on `main`. Check **Workers Builds: urja** on the commit for the deployed version.
+- The separate `urja-2027` Worker serves `urja.athrv.dev`. GitHub Actions also deploys it on web changes when both `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` are configured. For a manual deployment from an authenticated machine, run `cd apps/web && npm run deploy`.
 - API: `cd apps/api && npm run deploy:prod`. This is Cloudflare Worker `urja-api` at https://api.urja.athrv.dev, with D1 database `urja-prod`.
   Schema changes go in `apps/api/migrations/` and are applied with `npm run db:migrate:prod`. Seed data lives in `apps/api/seeds/`, never in
   `migrations/`. `SESSION_SECRET` is a Cloudflare secret. `GOOGLE_CLIENT_IDS` is set under `env.production.vars` in `wrangler.jsonc`.

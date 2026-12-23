@@ -237,6 +237,7 @@ export function CampusArena() {
             <div className="arena__mapmini">
               <div className="arena__maphead">
                 <span className="arena__mapk">{(menuOpen && hoveredId ? SPORTS.find(s => s.id === hoveredId)?.venue : null) ?? active.venue}</span>
+                <a className="arena__maplink" href="/map" onClick={handleRouteClick('/map')}>Campus map ↗</a>
               </div>
               <CampusBlueprint
                 compact

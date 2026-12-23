@@ -1,4 +1,4 @@
-// Dedicated /map page: full-screen spatially accurate TIET Patiala architectural blueprint + highlight filter + slide-over drawer.
+// The two map scales share venue IDs and a single set of sport assignments.
 import { handleRouteClick } from '../../chrome/routeTransition'
 import { useEffect, useRef, useState } from 'react'
 import { ALSO, SPORTS, sportHref, type Sport } from '../data'
@@ -9,34 +9,19 @@ export default function MapPage() {
   const [selected, setSelected] = useState<VenueId | null>(null)
   const [hovered, setHovered] = useState<VenueId | null>(null)
   const [filter, setFilter] = useState<VenueCategory>('all')
-  const closeRef = useRef<HTMLButtonElement>(null)
-  const lastTriggerRef = useRef<HTMLElement | null>(null)
+  const [compact, setCompact] = useState(true)
+  const dialog = useRef<HTMLDialogElement>(null)
 
   const venue = selected ? CAMPUS_VENUES.find(v => v.id === selected) ?? null : null
   const venueSports: Sport[] = venue ? SPORTS.filter(s => venue.sportIds.includes(s.id)) : []
   const venueAlso = venue ? ALSO.filter(a => venue.sportIds.includes(a.id)) : []
 
   const openVenue = (id: VenueId) => {
-    lastTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setSelected(id)
   }
 
-  const closeDrawer = () => {
-    setSelected(null)
-    lastTriggerRef.current?.focus({ preventScroll: true })
-  }
-
   useEffect(() => {
-    if (!venue) return
-    closeRef.current?.focus({ preventScroll: true })
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        closeDrawer()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    if (venue) dialog.current?.showModal()
   }, [venue])
 
   return (
@@ -44,13 +29,12 @@ export default function MapPage() {
       <div className="map-shell">
         <header className="map-head">
           <div className="map-head__copy">
-            <h1 className="map-head__title">Campus complex grounds</h1>
+            <h1 className="map-head__title">Campus map</h1>
             <p className="map-head__lede">
-              Explore the Thapar campus venues. Hover or pick a venue to see its sports, Mid Match Madness challenges and start times (URJA ’26 timings).
+              Pick a venue for sports and challenges. Times are from URJA ’26 until the 2027 schedule is announced.
             </p>
           </div>
           <div className="map-filters" role="group" aria-label="Highlight campus venues">
-            <span className="map-filters__k">Highlight:</span>
             {([
               ['all', 'All Venues'],
               ['outdoor', 'Outdoor'],
@@ -61,7 +45,7 @@ export default function MapPage() {
                 type="button"
                 className={'map-filter' + (filter === key ? ' is-on' : '')}
                 aria-pressed={filter === key}
-                onClick={() => setFilter(key)}
+                onClick={() => { setHovered(null); setFilter(key) }}
               >
                 {label}
               </button>
@@ -70,14 +54,15 @@ export default function MapPage() {
         </header>
 
         <div className="map-chips" role="group" aria-label="Select TIET sports venue">
-          {CAMPUS_VENUES.map(v => {
-            const dimmed = filter !== 'all' && filter !== v.category
+          {CAMPUS_VENUES.filter(v => filter === 'all' || filter === v.category).map(v => {
             return (
               <button
                 key={v.id}
                 type="button"
-                className={'map-chip' + (selected === v.id ? ' is-on' : '') + (dimmed ? ' is-dim' : '')}
-                aria-pressed={selected === v.id}
+                className={'map-chip' + (selected === v.id || hovered === v.id ? ' is-on' : '')}
+                aria-haspopup="dialog"
+                onFocus={() => setHovered(v.id)}
+                onBlur={() => setHovered(null)}
                 onMouseEnter={() => setHovered(v.id)}
                 onMouseLeave={() => setHovered(prev => (prev === v.id ? null : prev))}
                 onClick={() => openVenue(v.id)}
@@ -90,7 +75,12 @@ export default function MapPage() {
         </div>
 
         <div className="map-board">
+          <div className="map-scales" role="group" aria-label="Map view">
+            <button type="button" aria-pressed={compact} onClick={() => setCompact(true)}>Sports grounds</button>
+            <button type="button" aria-pressed={!compact} onClick={() => setCompact(false)}>Full campus</button>
+          </div>
           <CampusBlueprint
+            compact={compact}
             activeVenue={selected}
             hoveredVenue={hovered}
             categoryFilter={filter}
@@ -101,16 +91,20 @@ export default function MapPage() {
       </div>
 
       {venue && (
-        <>
-          <button type="button" className="map-drawer-backdrop" onClick={closeDrawer} aria-label="Close venue drawer" />
-          <aside className="map-drawer" role="dialog" aria-modal="true" aria-labelledby="map-drawer-title">
+          <dialog ref={dialog} className="map-drawer" aria-labelledby="map-drawer-title"
+            onClose={() => setSelected(null)}
+            onClick={e => {
+              if (e.target !== e.currentTarget) return
+              const bounds = e.currentTarget.getBoundingClientRect()
+              if (e.clientX < bounds.left || e.clientY < bounds.top) e.currentTarget.close()
+            }}>
             <div className="map-drawer__top">
               <div>
                 <p className="map-drawer__code">{venue.code} · {venue.dims}</p>
                 <h2 id="map-drawer-title" className="map-drawer__title">{venue.name}</h2>
                 <p className="map-drawer__sub">{venue.sector} · URJA ’26 Timings (2027 TBA)</p>
               </div>
-              <button ref={closeRef} type="button" className="map-drawer__close" onClick={closeDrawer} aria-label="Close venue drawer">
+              <button type="button" className="map-drawer__close" onClick={() => dialog.current?.close()} aria-label="Close venue drawer">
                 Close ✕
               </button>
             </div>
@@ -162,8 +156,7 @@ export default function MapPage() {
                 </article>
               ))}
             </div>
-          </aside>
-        </>
+          </dialog>
       )}
     </div>
   )

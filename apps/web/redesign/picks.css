@@ -1,0 +1,39 @@
+.pick-grid { display:grid; grid-template-columns:minmax(0,1.88fr) minmax(300px,1fr); gap:24px }
+.pick-grid>* { padding:clamp(20px,2.5vw,48px) }
+.pick-list { display:grid; gap:9px }
+.pick-time { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:.9rem }
+.pick-grid select { min-width:0; max-width:100%; border:1px solid var(--rim); padding:12px; background:var(--ink); color:var(--paper); font:500 1rem var(--f-body); border-radius:8px }
+.choose-team { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:22px 0; container-type:inline-size }
+.pick-team { display:grid; justify-items:center; align-content:center; gap:8px; padding:32px 8px; color:var(--paper); background:linear-gradient(140deg,#df692128,transparent); border:1px solid var(--rim); border-radius:14px; transition:background-color .2s, border-color .2s }
+.pick-team:last-child { background-image:linear-gradient(220deg,#4a83d62e,transparent) }
+.pick-team b { font:800 clamp(23px,4.8cqw,55px)/1 var(--f-display); text-transform:uppercase; max-width:100%; overflow-wrap:anywhere }
+.pick-team span:last-child { font-size:.9rem }
+.pick-team:hover,.pick-team[aria-pressed=true] { border-color:var(--bronze); background-color:#f183231a; color:var(--bronze) }
+.pick-tail { display:flex; align-items:end; flex-wrap:wrap; gap:16px }
+.pick-tail label,.pick-tail div { display:grid; gap:6px; font-size:.88rem; color:var(--muted) }
+.pick-tail div { margin-right:auto }
+.pick-tail div b { font:800 2rem/46px var(--f-display); color:var(--bronze); animation:enter .2s var(--ease-out) }
+.pick-tail button:disabled { opacity:.5; cursor:default; transform:none }
+.pick-tail button.inline-link { color:var(--bronze); border:0; background:none }
+.pick-grid [role=status],.pick-grid aside p:not(.micro) { color:var(--muted); margin-top:18px; font-size:.94rem }
+.pick-grid aside {
+  background:linear-gradient(165deg,#17120f 15%,#110c08ef 41%,#110c08c2 63%,#110c0826),url(/backdrops/00-hero-bg.webp) 65% bottom/cover;
+  padding-bottom:clamp(94px,10vw,154px); border-radius:16px;
+  color:var(--cream); --bronze:#ffc07f; --muted:#f5e9dade;
+}
+.pick-grid h2 { font:800 2.4rem/1 var(--f-display); text-transform:uppercase; margin-block:22px 0 }
+.pick-grid aside div { display:flex; align-items:center; gap:14px; margin-top:18px; border-top:1px solid #ffe6c338; padding-top:16px }
+.pick-grid aside b { font:800 2.2rem var(--f-display); color:var(--bronze) }
+.pick-grid aside a { margin-top:21px }
+@media(max-width:940px) { .pick-grid { grid-template-columns:100% } }
+@media(max-width:600px) {
+  .picks-page .hub-head { display:grid }
+  .choose-team { gap:8px }
+  .pick-team { padding:22px 4px }
+  .pick-grid>* { padding:16px }
+  .pick-grid aside { padding-bottom:92px }
+  .pick-grid select { font-size:.92rem }
+  .pick-tail { gap:10px }
+  .pick-tail div,.pick-tail label { font-size:.8rem }
+  .pick-tail .launch { flex:1 }
+}
