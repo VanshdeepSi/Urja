@@ -5,12 +5,11 @@ and child joint indices, and child weight. All masks are in bind-pose units.
 """
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw
-from silhouettes import LAYERS
+from PIL import Image
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNT = 31_000
-RIM = 5_400  # Final vertices, after the shuffled volume. See light.glsl.ts.
 SCALE = 20600
 
 
@@ -19,170 +18,89 @@ def ramp(a, b, value):
     return t*t*(3-2*t)
 
 
-def curve(knots, closed):
-    """Cubic Hermite interpolation with shared tangents and chord-length timing."""
-    p = np.asarray(knots, dtype=float) / 1000
-    if closed:
-        p = np.vstack((p, p[0]))
-    step = np.diff(p, axis=0)
-    length = np.linalg.norm(step, axis=1, keepdims=True)
-    direction = step / length
-    ends = (direction[0]+direction[-1])/2
-    tangent = np.vstack((ends if closed else direction[0],
-                         (direction[1:]+direction[:-1])/2,
-                         ends if closed else direction[-1]))
-    u = np.arange(24)[:, None, None]/24
-    xy = p[:-1] + u*u*(3-2*u)*step + length*u*(1-u)*((1-u)*tangent[:-1]-u*tangent[1:])
-    return np.vstack((xy.transpose(1, 0, 2).reshape(-1, 2), p[-1]))
+def refine(body, count, rng):
+    """Smooth only the footprint of the existing cloud, in its original pose."""
+    # Close gaps smaller than the spacing of the source embers. The resulting
+    # field bounds the fill only. Nothing is drawn along its boundary.
+    scale = 500
+    grid = np.full((1152, 1152), -1, dtype=int)
+    origin = len(grid)//2
+    col, row = np.rint(body[:, :2]*scale+origin).astype(int).T
+    grid[row, col] = np.arange(len(body))
+    distance, nearest = distance_transform_edt(grid < 0, return_indices=True)
+    inside = gaussian_filter(distance_transform_edt(distance < 12), 3.5) - 11.3
+
+    # The old photo extraction sampled some bright edges many times. Scatter
+    # those clusters into the material and fill the gaps with nearby samples.
+    # Transfer both joint weights together so the original motion is preserved.
+    xy = body[:, :2] + rng.normal(0, .008, (len(body), 2))
+    col, row = np.rint(xy*scale+origin).astype(int).T
+    keep = np.flatnonzero(inside[row, col] > 0)
+    keep = rng.choice(keep, min(len(keep), int(.68*count)), replace=False)
+    retained = body[keep].copy()
+    retained[:, :2] = xy[keep]
+    # Favour unoccupied patches of the same silhouette, including thin limbs.
+    # This fills small holes without laying a brighter band along either side.
+    vacant = np.ones_like(grid, dtype=bool)
+    vacant[row[keep], col[keep]] = False
+    area = np.flatnonzero(inside > 0)
+    gaps = distance_transform_edt(vacant).ravel()[area].clip(0, 5)
+    cells = rng.choice(area, count-len(keep), replace=False, p=gaps/gaps.sum())
+    row, col = np.unravel_index(cells, grid.shape)
+    fill = body[grid[tuple(nearest[:, row, col])]].copy()
+    fill[:, :2] = (np.column_stack((col, row))-origin+rng.uniform(-.5, .5, (len(fill), 2)))/scale
+    fill[:, 3] = .54*fill[:, 3]+.46*rng.uniform(.42, .94, len(fill))
+    particles = np.vstack((retained, fill))
+    col, row = np.rint(particles[:, :2]*scale+origin).astype(int).T
+    # Give the camera less depth to displace near the silhouette.
+    particles[:, 2] *= ramp(0, 33, inside[row, col])
+    return particles
 
 
-def skin(part, xy):
-    """Use the same continuous skin weights for the edges, seams and interior."""
-    x, y = xy.T
-    anchored = part in ('push_arm', 'stick_arm', 'lower_glove', 'upper_glove', 'throw', 'guide')
-    joint = np.full_like(x, 1 if anchored else 0)
-    weight = np.ones_like(x)
-
-    def blend(parent, child, amount):
-        active = amount > 0
-        joint[active] = parent*16 + child
-        weight[active] = amount[active]
-
-    if part == 'run':
-        blend(0, 8, ramp(.16, -.13, y))
-        blend(8, 9, ramp(-.135, -.34, y))
-        blend(9, 10, ramp(.24, .36, x-.29*(y+.56))*ramp(-.34, -.42, y))
-    elif part == 'stride':
-        blend(0, 11, ramp(.14, -.17, y))
-        blend(11, 12, ramp(.36, .57, x-.41*(y+.35)))
-        blend(12, 13, ramp(.745, .898, x+1.45*np.maximum(0, -y-.584)))
-    elif part == 'reach':
-        reach = x+.33*(y-.147)
-        blend(0, 2, ramp(-.33, -.552, reach))
-        blend(2, 3, ramp(-.56, -.706, reach))
-    elif part == 'swing':
-        blend(0, 5, ramp(-.276, -.07, x))
-        blend(5, 6, ramp(.085, .259, x))
-    elif part == 'bow':
-        blend(0, 2, ramp(-.055, -.205, x))
-    elif part == 'draw':
-        blend(0, 5, ramp(.213, .398, x))
-    elif part == 'string':
-        blend(0, 6, np.ones_like(x))
-        blend(6, 7, ramp(.17, .083, x))
-    elif part == 'hockey':
-        blend(0, 1, ramp(-.03, .193, y))
-    elif part == 'stick_arm':
-        blend(1, 2, ramp(.254, .139, y))
-        blend(2, 3, ramp(.044, -.209, y+.52*(x+.17)))
-        blend(3, 4, ramp(-.343, -.422, x))
-    elif part == 'push_arm':
-        blend(1, 5, ramp(.3, .136, y))
-        blend(5, 6, ramp(.02, -.149, y+.37*(x-.112)))
-        blend(6, 7, ramp(-.177, -.241, y))
-    elif part == 'batter':
-        blend(0, 1, ramp(.02, .325, y))
-    elif part == 'upper_glove':
-        # Measure all three transitions along the bent arm. Using only
-        # height for the wrist slices through the inside of the elbow.
-        reach = x+.75*(y-.344)
-        blend(1, 2, ramp(-.12, -.314, reach))
-        blend(2, 3, ramp(-.328, -.508, reach))
-        blend(3, 4, ramp(-.51, -.571, reach))
-    elif part == 'lower_glove':
-        blend(1, 5, ramp(.41, .299, y))
-        blend(5, 6, ramp(-.147, -.277, x+.6*(y-.165)))
-        blend(6, 7, ramp(-.414, -.524, x))
-    elif part == 'blade':
-        joint[:] = 8
-    elif part == 'thrower':
-        blend(0, 1, ramp(.012, .324, y))
-        blend(1, 9, ramp(.43, .61, y))
-    elif part == 'guide':
-        blend(1, 2, ramp(-.339, -.488, x))
-        blend(2, 3, ramp(-.596, -.733, x))
-        blend(3, 4, ramp(-.827, -.936, x))
-    elif part == 'throw':
-        blend(1, 5, ramp(-.148, .072, x))
-        blend(5, 6, ramp(.077, .237, x))
-        blend(6, 7, ramp(.31, .406, x))
-    elif part != 'archer':
-        raise ValueError(part)
-    return np.column_stack((joint, weight))
-
-
-def sculpt(era, source, count, rng):
-    # The maps are used only during export. Each layer gets its own interior
-    # under overlaps, e.g. the hockey player's knee behind the moving wrist.
-    layers = LAYERS[era]
-    size = 2304
-    def pixel(xy):
-        return np.rint(xy*1000+size//2).astype(int)
-
-    masks, paths = [], []
-    for part, outline, *details in layers:
-        for index, knots in enumerate([outline, *details]):
-            line = curve(knots, index == 0)
-            arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
-            paths.append((part, line, arc, index == 0))
-            if not index:
-                mask = Image.new('L', (size, size))
-                pen = ImageDraw.Draw(mask)
-                route = list(map(tuple, pixel(line)))
-                pen.polygon(route, fill=255)
-                inside = np.asarray(mask) != 0
-                # Taper the available depth near the surface. Even at maximum
-                # camera parallax a point stays inside its limb.
-                for depth in (200, 150, 100, 70, 45, 25, 12, 5):
-                    pen.line(route, fill=depth, width=depth, joint='curve')
-                masks.append(np.where(inside, np.asarray(mask), 0))
-
-    # Preserve the photograph's light and shadows. Retire the old, ragged
-    # edge samples and distribute the recovered vertices across thin spots.
-    pool = []
-    x, y = pixel(source[:, :2]).T
-    coverage = sum(mask[y, x] > 0 for mask in masks)
-    for (part, *_), mask in zip(layers, masks):
-        depth = mask[y, x]
-        take = (depth > 0) & (rng.random(len(depth))*coverage < .12+.88*ramp(0, 25, depth))
-        points = source[take].copy()
-        points[:, 2] *= depth[take]/255
-        points[:, 3] *= .83+.17*ramp(0, 25, depth[take])
-        pool.append(np.column_stack((points, skin(part, points[:, :2]))))
-    volume = np.vstack(pool)
-    target = count-RIM
-    if len(volume) > target*.83:
-        volume = volume[rng.choice(len(volume), int(target*.83), replace=False)]
-    # Sample the new fingers, shoe tips and areas hidden in the bind pose
-    # as real volume. Don't duplicate a particle at the same coordinates.
-    missing = target-len(volume)
-    areas = np.array([np.count_nonzero(mask) for mask in masks])
-    fill = []
-    for (part, *_), mask, n in zip(layers, masks, rng.multinomial(missing, areas/areas.sum())):
-        y, x = np.unravel_index(rng.choice(np.flatnonzero(mask), n, replace=False), mask.shape)
-        xy = (np.column_stack((x, y))-size//2)/1000
-        z = rng.uniform(-.32, .32, n)*mask[y, x]/255
-        fill.append(np.column_stack((xy, z, rng.uniform(.29, .73, n), skin(part, xy))))
-
-    # Uniform arc-length samples prevent dark gaps at long spans and bright
-    # clumps at bends. Details have a lighter touch than the outside rim.
-    lengths = np.array([arc[-1]*(1 if outer else .58) for _, _, arc, outer in paths])
-    counts = np.diff(np.r_[0, np.round(RIM*np.cumsum(lengths)/lengths.sum()).astype(int)])
-    rim = []
-    for (part, line, arc, outer), n in zip(paths, counts):
-        d = (np.arange(n)+.5)*arc[-1]/n
-        xy = np.column_stack([np.interp(d, arc, axis) for axis in line.T])
-        x, y = pixel(xy).T
-        overlap = sum(mask[y, x] > 0 for mask in masks) > 1
-        power = rng.uniform(.67, .98, n) if outer else rng.uniform(.61, .79, n)
-        power[overlap] *= .54
-        rim.append(np.column_stack((xy, np.zeros(n), power, skin(part, xy))))
-    return np.vstack([volume, *fill]), np.vstack(rim)
+def profile(rng):
+    # Left and right limits of the head and neck from 04-vijay-start.PNG.
+    # Use the area between them, with soft light from the front of the face.
+    height = [.53,.558,.576,.588,.596,.607,.62,.634,.642,.652,.665,
+              .673,.682,.691,.709,.731,.755,.772,.785,.802,.816,.827,.832]
+    left = [-.335,-.335,-.315,-.237,-.274,-.296,-.298,-.29,-.298,-.29,-.284,
+            -.299,-.311,-.3,-.264,-.265,-.245,-.225,-.239,-.231,-.215,-.188,-.166]
+    right = [-.086,-.105,-.111,-.113,-.107,-.097,-.085,-.073,-.066,-.059,-.05,
+             -.045,-.041,-.037,-.035,-.039,-.047,-.058,-.071,-.093,-.121,-.148,-.166]
+    x = rng.uniform(min(left), max(right), 4100)
+    y = rng.uniform(height[0], height[-1], len(x))
+    keep = (x > np.interp(y, height, left)) & (x < np.interp(y, height, right))
+    x, y = x[keep], y[keep]
+    z = rng.normal(0, .015, len(x))
+    # Use just the broad light and shade of the source, sampled at each ember.
+    source = ROOT.parents[2]/'assets/flow-keyframes/04-vijay-start.PNG'
+    with Image.open(source) as frame:
+        light = np.asarray(frame.convert('L').resize((1440, 804)), dtype=float)/255
+    lit = gaussian_filter(light, 1.4)[np.rint(432-324*y).astype(int), np.rint(1098+324*x).astype(int)]
+    power = rng.uniform(.22, .59, len(x)) + .52*np.sqrt(lit)
+    return np.column_stack((x, y, z, power, np.full(len(x), 16+9), ramp(.49,.607,y)))
 
 
 def prepare(era, file):
     rng = np.random.default_rng(2027 + era)
+    x, y, z, value = np.fromfile(file, dtype='<f4').reshape(-1, 4).T
+    joint = np.zeros_like(x)
+    weight = np.ones_like(x)
+    keep = np.ones(len(x), dtype=bool)
     extras = []
+    limbs = []
+
+    def bind(mask, child, parent=0, amount=1):
+        joint[mask] = parent*16 + child
+        weight[mask] = np.broadcast_to(amount, x.shape)[mask]
+
+    def polygon(*vertices):
+        inside = np.zeros_like(keep)
+        a, b = vertices[-1]
+        for c, d in vertices:
+            if b != d:
+                inside ^= ((y > b) != (y > d)) & (x < a + (c-a)*(y-b)/(d-b))
+            a, b = c, d
+        return inside
 
     def add(points, bone, power=1, parent=0, amount=1, depth=.005):
         n = len(points)
@@ -204,7 +122,49 @@ def prepare(era, file):
         r = rng.normal(1, .018, n) if rim else np.sqrt(rng.random(n))
         add(centre + np.column_stack([r*rx*np.cos(a), r*ry*np.sin(a)]), bone, power)
 
+    if era == 0:
+        # Separate the fingers and the point of the elbow from the head and hips.
+        front = polygon((-1.2,.65),(-.76,.56),(-.57,.465),(-.38,.326),
+                        (-.49,.032),(-.86,.072),(-1.2,.28))
+        bind(front, 2, 0, ramp(.46, .31, y))
+        bind(front & (x < -.565) & ((x < -.731) | (y < .28)), 3, 2, ramp(-.565, -.702, x))
+        back = (y > .556 - .32*np.minimum(x, 0) - .05*(x > .44)) & ((x > -.275) | (y > .737))
+        bind(back, 5, 0, ramp(-.276, -.07, x)*ramp(.568,.704,y))
+        bind(back & (x > .085), 6, 5, ramp(.085, .259, x))
+        # Follow the negative space between the legs instead of splitting on
+        # a diagonal through the rear thigh. Blend at the hip, knee and ankle.
+        lead = polygon((-.48,.17),(.165,.17),(.129,-.175),(.311,-.402),
+                       (.504,-.523),(.52,-1),(-.48,-1))
+        trail = (y < .17) & ~lead & (x > .10)
+        bind(lead, 8, 0, ramp(.156, -.135, y)*ramp(.185, -.015, x))
+        bind(lead & (y < -.135) & (x < .12), 9, 8, ramp(-.14, -.33, y))
+        bind(lead & (x >= .12) & (y < -.286), 9)
+        bind(lead & (y < -.42) & (x > .2), 10, 9, ramp(.24, .36, x-.29*(y+.56)))
+        bind(trail, 11, 0, ramp(.148, -.187, y)*ramp(.114, .292, x))
+        bind(trail & (x > .336) & (y < -.236), 12, 11, ramp(.36, .57, x-.41*(y+.35)))
+        bind(trail & (x > .727), 13, 12, ramp(.745, .898, x))
+        # Rebuild the trailing spike below the Achilles. Preserve the ankle
+        # width, narrow the instep and round the toe.
+        keep &= ~((x > .645) & (y < -.584))
+        down = np.array([.584,.616,.655,.686,.737,.784,.823,.866,.907,.929,.941,.946])
+        front = [.654,.72,.784,.806,.816,.808,.789,.765,.743,.746,.76,.788]
+        back  = [.941,.977,.996,.992,.966,.953,.944,.922,.875,.836,.812,.788]
+        h = rng.uniform(down[0], down[-1], 1160)
+        px = rng.uniform(np.interp(h, down, front), np.interp(h, down, back))
+        add(np.column_stack((px, -h)), 13, 1.08, parent=12, amount=ramp(.745,.898,px+1.45*(h-.584)))
+        limbs, extras = extras, []
+
     if era == 1:
+        # Replace every fragment of the traced bow, including the gaps in the
+        # lower recurve and the stray arrow points between the string and face.
+        keep &= (x > -.484) & ((x > -.135) | ((y < .362) & (y > .18)) | (y < -.31))
+        keep &= ~((x < -.01) & (y > .4) & (y < .45))
+        bind((x < -.055) & (y > .17), 2, 0, ramp(-.055, -.205, x))
+        bind((x > .213) & (y > .269), 5, 0, ramp(.213, .398, x))
+        oval(370, (-.508,.345), .056, .056, 2)
+        oval(212, (.058,.412), .048, .032, 7)
+        stroke(510, [(.063,.411),(.21,.406),(.477,.42)], 6, .018, .81)
+        limbs, extras = extras, []
         # Limbs flex from the riser. Each string end has exactly the same
         # displacement as its tip. The middle follows the nock until release.
         stroke(420, [(-.528,.22),(-.506,.35),(-.528,.479)], 2, .011)
@@ -246,6 +206,35 @@ def prepare(era, file):
         stroke(108, [(-1.479,.17),(-1.31,.16)], 13, .004, .92)
 
     if era == 2:
+        # The old shaft was double-traced, including a gap at the heel.
+        keep &= (x > -.12) | ((x > -.21) & (y < -.41)) | (y > -.244 + .258*(x+.1))
+        keep &= (x > -.53) | (y > -.2)
+        keep &= ~((x < -.127) & (x > -.287) & (y < -.196) & (y > -.391))
+        keep &= ~((x < .044) & (x > -.24) & (y < -.238) & (y > -.37))
+        # Soften the rectangular cut where the old stick met the far wrist.
+        keep &= ~((y < -.19) & (y > -.315) & (x < -.26) & (x > -.213+1.26*(y+.19)))
+        wrist = rng.uniform(-.255, -.185, 135)
+        side = -.213+1.26*(wrist+.19)
+        add(np.column_stack((side-rng.uniform(0, .056, len(side)), wrist)), 3, .86)
+        bind(y > -.03, 1, 0, ramp(-.03,.193,y))
+        far = polygon((-.32,.254),(-.105,.258),(-.041,.092),(-.19,-.205),
+                      (-.332,-.368),(-.6,-.39),(-.55,-.16))
+        near = polygon((.135,.091),(.253,.048),(.056,-.19),(.015,-.26),
+                       (-.153,-.275),(-.127,-.054))
+        bind(far, 2, 1, ramp(.254,.139,y))
+        bind(far & (y < .018), 3, 2, ramp(.018,-.166,y-.52*(-x-.17)))
+        bind(far & (x < -.343), 4, 3, ramp(-.343,-.422,x))
+        bind(near, 5, 1, ramp(.17,.07,y))
+        bind(near & (y < .03), 6, 5, ramp(.03,-.101,y))
+        bind(near & (y < -.177), 7, 6, ramp(-.177,-.241,y))
+        # Reconstruct the occluded contours behind the wrists and front knee.
+        stroke(364, [(.147,.152),(.117,-.002),(.112,-.082)], 5, .026, .65)
+        stroke(391, [(.112,-.082),(.002,-.18),(-.079,-.258)], 6, .024, .74)
+        stroke(533, [(.123,-.1),(.129,.017),(.257,.11)], 0, .044, .68)
+        stroke(350, [(.109,-.145),(.114,-.314)], 0, .034, .78)
+        oval(325, (-.442,-.348), .061, .042, 4)
+        oval(302, (-.079,-.258), .052, .049, 7)
+        limbs, extras = extras, []
         stroke(1010, [(-.017,-.243),(-.908,-.463)], 8, np.linspace(.005,.009,1010))
         for s in (-1, 1):
             stroke(488, [(-.017,-.243+s*.012),(-.908,-.463+s*.017)], 8, .0023)
@@ -257,7 +246,31 @@ def prepare(era, file):
             stroke(19, [(a,b-.012),(a-.012,b+.012)], 8, .002)
 
     if era == 3:
-        # Both gloves are already in the silhouette. Only fill the short
+        # The edge of the source frame left a narrow spur behind the heel.
+        keep &= (x < 1.004) | (y > -.43)
+        bind(y > .02, 1, 0, ramp(.02,.325,y))
+        far = polygon((-.33,.568),(-.188,.375),(-.425,.285),(-.475,.206),
+                      (-.572,.183),(-.648,.308),(-.6,.435))
+        near = polygon((-.711,.246),(-.357,.218),(-.23,.261),(-.062,.445),
+                       (.067,.29),(-.131,.115),(-.292,.044),(-.62,.02))
+        # Keep the lip of the lower glove with its own wrist. The contour
+        # at the top of the forearm used to lift off into the gap on backlift.
+        far |= (x < -.41) & (y > .212) & (y < .29)
+        keep &= ~polygon((-.46,.211),(-.292,.348),(-.208,.362),
+                         (-.173,.306),(-.22,.25),(-.357,.213))
+        bind(far, 2, 1, ramp(-.213,-.351,x))
+        # Blend along the elbow crease instead of a horizontal cut through
+        # the inner contour, which left a row of disconnected dots.
+        forearm = x+.29*(y-.344)
+        bind(far & (forearm < -.386), 3, 2, ramp(-.386,-.501,forearm))
+        bind(far & (forearm < -.501) & (y < .312), 4, 3, ramp(.312,.265,y))
+        near |= (x < -.39) & (y < .212)
+        bind(near, 5, 1, ramp(.41,.299,y))
+        bind(near & (x < -.147), 6, 5, ramp(-.147,-.277,x+.6*(y-.165)))
+        bind(near & (x < -.414), 7, 6, ramp(-.414,-.524,x))
+        blade = (x < -.539) & (y < .157) & (x + .78*y < -.538)
+        bind(blade, 8)
+        # Both gloves are already in the source cloud. Only fill the short
         # exposed part of the handle between them.
         stroke(45, [(-.528,.217),(-.553,.182)], 8, .004, .7)
 
@@ -269,6 +282,29 @@ def prepare(era, file):
         extras[-1][:,2] = ball[:,2]
 
     if era == 4:
+        # Discard the entire old spear, keeping the head behind it intact.
+        shaft = (np.abs(y-(.649-.445*x)) < .069) & ((x < -.302) | (x > -.045))
+        keep &= ~shaft & ~((x < -.251) & (x > -.36) & (y > .709))
+        keep &= ~((x > -.048) & (y > .519) & (y < .685))
+        # The original segmentation joined the shaft to the forehead.
+        # Refill the profile separately, retaining the existing neck pivot.
+        keep &= ~((x > -.335) & (x < .02) & (y > .53))
+        keep &= ~((x > -.392) & (x <= -.335) & (y > .593-.64*(x+.335)))
+        bind(y > .012, 1, 0, ramp(.012,.324,y))
+        # Let the head tuck forward away from the raised throwing hand.
+        neck = (x > -.326) & (x < -.023) & (y > .486)
+        bind(neck, 9, 1, ramp(.49,.607,y))
+        front = (x < -.339) & (y > .395)
+        rear = (x > -.076) & (y > .286) & ~neck
+        bind(front, 2, 1, ramp(-.339,-.488,x))
+        bind(front & (x < -.596), 3, 2, ramp(-.596,-.733,x))
+        bind(front & (x < -.827), 4, 3, ramp(-.827,-.936,x))
+        bind(rear, 5, 1, ramp(-.076,.043,x))
+        bind(rear & (x > .077), 6, 5, ramp(.077,.237,x))
+        bind(rear & (x > .31), 7, 6, ramp(.31,.406,x))
+        oval(257, (.454,.427), .056,.043, 7)
+        stroke(415, [(.29,.371),(.414,.425)], 6, .018, .84)
+        limbs, extras = extras, []
         # One straight, double-tapered competition javelin. The short metal
         # point continues the shaft profile. No flared blade or separate barb.
         axis = np.array([1., -.45])
@@ -288,12 +324,12 @@ def prepare(era, file):
         # A close-wound cord grip around the throwing hand.
         shaft_points(np.linspace(.371,.537,360), .014, np.linspace(0,32*np.pi,360))
 
-    source = np.fromfile(file, dtype='<f4').reshape(-1, 4)
-    body, rim = sculpt(era, source, COUNT-sum(map(len, extras)), rng)
+    body = np.vstack([np.column_stack([x,y,z,value,joint,weight])[keep], *limbs])
+    if era == 4:
+        extras.append(profile(rng))
+    body = refine(body, COUNT-sum(map(len, extras)), rng)
     points = np.vstack([body, *extras])
     rng.shuffle(points)
-    rng.shuffle(rim)
-    points = np.vstack((points, rim))
     assert len(points) == COUNT
     xy = (points[:,:2]*SCALE).round()
     assert np.abs(xy).max() < 32768

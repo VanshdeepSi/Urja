@@ -14,7 +14,7 @@ This folder contains the deployed website entry. It shares the React components,
 ## The five particle scenes
 
 - `Theatre.tsx` maps the original journey to the crest, camera positions, background changes and particle transitions. It also handles reversing, context loss and reduced motion.
-- `light.glsl.ts` animates the five silhouettes. Each point carries its depth, brightness and motion group. The last 5,400 points in each 31,000-point cloud trace the body and clothing. They move with the same joints as the interior, with less idle drift to keep the edges clear. The same scroll position controls the gestures, flying equipment, colour and transitions.
+- `light.glsl.ts` animates the five athletes. Each of the 31,000 points carries its depth, brightness and motion group. All body particles use the same lighting and movement rules. The same scroll position controls the gestures, flying equipment, colour and transitions.
 - `embers.ts` loads the current and next athlete on demand. Each cloud uses 248 KB. Visible particles follow the page’s animation clock even at rest. On supported browsers `particleWorker.ts` renders to an OffscreenCanvas and `particleView.ts` keeps only the newest pending pose. Other browsers draw on the main thread. Rendering pauses after the journey and on hidden tabs.
 - [The still view](http://127.0.0.1:5400/?nowebgl) displays renders of the same five athletes. Browsers without WebGL2 and people who prefer reduced motion get these stills automatically.
 - Match Desk and Live Hub use the same local `media/score-arena.webp` background for all sports. The arena combines a generated atmospheric backdrop with rendered lighting and stands.
@@ -22,7 +22,7 @@ This folder contains the deployed website entry. It shares the React components,
 
 ## Regenerating the artwork
 
-All assets needed at runtime are included. Edit `tools/silhouettes.py` to change a contour or seam. Coordinates are in thousandths of a bind-pose unit with Y pointing up. Each layer starts with a closed body or equipment outline followed by open detail lines. The exporter in `tools/embers.py` samples the curves at even intervals and assigns joint weights. Run these commands from the repository root with the local redesign running. The scripts require NumPy, Pillow and Playwright Chromium. The original point clouds and backdrops stay untouched.
+All assets needed at runtime are included. The exporter in `tools/embers.py` smooths the footprint of each original cloud, spreads clustered points into gaps and limits depth near the surface. Vijay’s face uses the light and shade from `assets/flow-keyframes/04-vijay-start.PNG`. Run these commands from the repository root with the local redesign running. The scripts require NumPy, SciPy, Pillow and Playwright Chromium. The original point clouds and backdrops stay untouched.
 
 ```powershell
 .venv/Scripts/python.exe apps/web/redesign/tools/embers.py

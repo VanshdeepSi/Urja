@@ -83,10 +83,8 @@ void main(){
                    float(nextEra==1&&(nextBone==12||nextBone==13)),mixT);
   float ball=mix(float(chapter==2&&bone==15),float(nextEra==2&&nextBone==15),mixT);
   float loose=1.-javelin-.88*target-ball;
-  // The final 5,400 points trace the skinned silhouette and clothing seams
-  // in every era. They join the same transition lanes as the volume.
-  bool rim=gl_VertexID>=25600;
-  float wave=sin(3.8*point.x+2.7*point.y+time*1.46);
+  // Keep the low end of the shimmer visible on the shaded side of a limb.
+  float wave=.24+.76*sin(3.8*point.x+2.7*point.y+time*1.46);
   float twinkle=sin(time*(1.4+rnd.y*3.1)+seed.x*38.);
   float speck=smoothstep(.945,1.,twinkle)*step(.79,rnd.z);
   float size=pace*(.0049+.0048*rnd.x+.0031*intensity);
@@ -95,7 +93,7 @@ void main(){
   float power=.84*intensity+.24*seed.y+.076*wave;
   vec3 pigment=color(chapter,power);
   if(travel>0.)pigment=mix(pigment,color(nextEra,power),mixT);
-  p+=pace*(1.-still)*loose*vec2(sin(drift*1.17),cos(drift*.846))*(rim?.0006:.0029+.0033*seed.x);
+  p+=pace*(1.-still)*loose*vec2(sin(drift*1.17),cos(drift*.846))*(.0017+.0024*seed.x);
   vec2 delta=(p-cursor)/pace;
   float mouse=exp(-dot(delta,delta)*46.)*(1.-still)*loose;
   p+=delta*(mouse*.307)*pace;
@@ -111,13 +109,6 @@ void main(){
   }else if(pass==1){
     size*=1.+.89*speck;
     brightness+=.618*speck;
-    if(rim){
-      // Keep the rim legible when a phone's drawing buffer is small.
-      // The wave lights the whole contour while individual points shimmer.
-      float edge=smoothstep(.49,.81,intensity);
-      size=mix(max(2.45,pace*(.008+.004*intensity)),size,free);
-      alpha=mix((.28+.49*edge)*(.96+.09*twinkle+.08*wave),alpha,free);
-    }
     alpha*=1.-free*.61;
   }else if(pass==2){
     // Loose fragments shear off in the wind. Velocity increases toward the
@@ -180,10 +171,6 @@ void main(){
       pigment=mix(pigment,vec3(1.,.39,.062),.43*target);
     }
     if(javelin>0.){
-      // The shaft passes behind the temple in the wind-up.
-      vec4 m=chapter==4?joints[9]:vec4(1.,0.,0.,0.);
-      vec2 head=mat2(m.x,m.y,-m.y,m.x)*vec2(-.177,.711)+m.zw;
-      float outside=smoothstep(.094,.126,length(point.xy-head));
       // Finish the implement in its own coordinates, so the steel tip,
       // lacquer bands and cord wrap stay registered throughout the throw.
       float along=(chapter==4?here.x:there.x)/20600.;
@@ -195,7 +182,18 @@ void main(){
       pigment=mix(pigment,coat,javelin);
       brightness=mix(brightness,.85+.36*intensity,javelin);
       if(pass==1)alpha=mix(alpha,.43+.29*intensity,javelin);
-      alpha*=mix(1.,outside,javelin);
+    }
+    // The shaft passes behind the temple. Keep the face readable when
+    // sparks from the raised arm drift past during the wind-up.
+    if(javelin>0. || (pass==2 && nextEra==4)){
+      vec4 m=chapter==4?joints[9]:vec4(1.,0.,0.,0.);
+      vec2 head=mat2(m.x,m.y,-m.y,m.x)*vec2(-.149,.719)+m.zw;
+      if(pass==2){
+        vec2 centre=mix(frameA.xy,frameB.xy,mixT)+pace*head;
+        float clear=smoothstep(.13,.23,length(p-centre)/pace);
+        alpha*=mix(1.,clear,chapter==4?1.:mixT);
+      }
+      alpha*=mix(1.,smoothstep(.095,.12,length(point.xy-head)),javelin);
     }
     if(chapter==2&&bone==8)alpha*=.76+.24*mixT;
     if(chapter==0&&bone==13)brightness+=.12*(1.-mixT);

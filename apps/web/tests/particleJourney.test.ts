@@ -5,28 +5,56 @@ import { Rig, RELEASE } from '../redesign/rig.ts'
 import { threadedView } from '../redesign/particleView.ts'
 import type { Draw, Reply } from '../redesign/particleWorker.ts'
 
-test('each athlete keeps a continuous outline through the gesture and back',()=>{
+function athlete(era:number){
+  const cloud=readFileSync(new URL(`../redesign/media/embers${era}.bin`,import.meta.url))
+  assert.equal(cloud.length,31000*8)
+  const points=[]
+  for(let offset=0;offset<cloud.length;offset+=8){
+    const pair=cloud[offset+6],child=pair&15
+    // Only the runner uses joints 8–13 for legs. Vijay's head uses joint 9.
+    if(era!==0 && child>=8 && !(era===4 && child===9))continue
+    points.push({x:cloud.readInt16LE(offset)/20600,y:cloud.readInt16LE(offset+2)/20600,
+      parent:pair>>4,child,w:cloud[offset+7]/255})
+  }
+  return points
+}
+
+test('arm and leg thickness stays close to the original particle poses',()=>{
+  // Vertical arm and horizontal leg cross sections in bind-pose coordinates.
+  // Each triple is the cut position followed by the two original limits.
+  const cuts=[
+    [[.35,.696,.832],[-.22,-.294,.044]],
+    [[-.30,.248,.36],[-.44,-.186,-.032]],
+    [[-.35,-.306,-.18],[-.44,-.056,.118]],
+    [[-.35,.11,.212],[-.44,-.2,.024]],
+    [[-.55,.534,.66],[-.44,-.77,-.62]],
+  ]
+  for(const [era,sections] of cuts.entries()){
+    const points=athlete(era)
+    for(const [axis,[cut,lo,hi]] of sections.entries()){
+      const band=points.filter(({x,y})=>Math.abs((axis?y:x)-cut)<.008)
+        .map(({x,y})=>axis?x:y).filter(v=>v>lo-.05 && v<hi+.05)
+      assert.ok(Math.abs(Math.min(...band)-lo)<.025 && Math.abs(Math.max(...band)-hi)<.025,
+        `scene ${era} changed ${axis?'leg':'arm'} dimensions`)
+    }
+  }
+})
+
+test('each particle body stays connected through the gesture and back',()=>{
   const rig=new Rig()
   for(let era=0;era<5;era++){
-    const cloud=readFileSync(new URL(`../redesign/media/embers${era}.bin`,import.meta.url))
-    assert.equal(cloud.length,31000*8)
-    const rim=cloud.subarray(25600*8)
+    const points=athlete(era)
     for(const t of [0,.22,.43,.5,RELEASE,.7,.92,1,.43,0]){
       rig.update(era,t)
-      // Apply the shader's two-joint blend, then rasterise just the rim
-      // at roughly the scale of the smallest phone layout.
+      // Apply the shader's two-joint blend and check the whole volume.
       const cells=new Map<number,number>()
-      for(let offset=0;offset<rim.length;offset+=8){
-        assert.equal(rim[offset+4],128,'rim must stay on the silhouette plane')
-        const x=rim.readInt16LE(offset)/20600,y=rim.readInt16LE(offset+2)/20600
-        const parent=rim[offset+6]>>4,child=rim[offset+6]&15,w=rim[offset+7]/255
+      for(const {x,y,parent,child,w} of points){
         const px=(1-w)*rig.x(parent,x,y)+w*rig.x(child,x,y)
         const py=(1-w)*rig.y(parent,x,y)+w*rig.y(child,x,y)
-        const cell=Math.round(px*100)+512*Math.round(py*100)
+        const cell=Math.round(px*60)+512*Math.round(py*60)
         cells.set(cell,(cells.get(cell)??0)+1)
       }
-      // The clothing seams can be isolated. The hands, feet and head
-      // must all remain part of the same eight-connected silhouette.
+      // Count eight-connected particles, allowing isolated sparks.
       let largest=0
       for(const start of cells.keys()){
         const stack=[start]
@@ -43,7 +71,7 @@ test('each athlete keeps a continuous outline through the gesture and back',()=>
         }
         largest=Math.max(largest,size)
       }
-      assert.ok(largest>=.95*rim.length/8,`split outline for scene ${era} at ${t} (${largest} points)`)
+      assert.ok(largest>=.99*points.length,`split body for scene ${era} at ${t} (${largest} points)`)
     }
   }
 })
