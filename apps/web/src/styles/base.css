@@ -36,11 +36,12 @@ ul, ol { padding: 0 }
 main, #root > footer { position: relative; z-index: 1 }
 
 /* Lenis */
-html.lenis, html.lenis body { height: auto }
 .lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip }
-.lenis [data-lenis-prevent], .lenis [data-lenis-prevent-wheel], .lenis [data-lenis-prevent-touch],
-.lenis [data-lenis-prevent-vertical], .lenis [data-lenis-prevent-horizontal] { overscroll-behavior: contain }
-.lenis.lenis-smooth iframe { pointer-events: none }
+/* Avoid invalidating the body and every nested scroller when Lenis
+   refreshes its root classes during a snap. */
+[data-lenis-prevent], [data-lenis-prevent-wheel], [data-lenis-prevent-touch],
+[data-lenis-prevent-vertical], [data-lenis-prevent-horizontal] { overscroll-behavior: contain }
+.lenis-smooth iframe { pointer-events: none }
 
 /* ---- Official DAASTAN-E URJA'27 Crest Logo ---- */
 .sr-only {

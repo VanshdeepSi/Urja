@@ -21,7 +21,7 @@ function tune(){
   }
 
   const logo=panel.querySelector<HTMLImageElement>('img')!
-  logo.src='/images/urja27-official-logo.png'
+  logo.src='/images/urja27-crest.webp'
   const clock=panel.querySelector<HTMLElement>('#tv-clock')!
   const label=panel.querySelector<HTMLElement>('#tv-label')!
   const count=panel.querySelector<HTMLElement>('#tv-count')!

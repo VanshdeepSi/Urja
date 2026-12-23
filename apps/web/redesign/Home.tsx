@@ -36,6 +36,7 @@ function Opening(){
   const el=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
     const root=el.current!
+    const mid=root.querySelector<HTMLElement>('.jr-cover__mid')!
     let last=-1
     return addSystem('dom',()=>{
       const k=smoothstep(.01,store.view.w<768?.315:.432,store.stage.sHeld)
@@ -44,7 +45,7 @@ function Opening(){
       root.inert=k>.62
       root.style.opacity=String(1-k)
       root.style.visibility=k===1?'hidden':''
-      root.style.setProperty('--retreat',store.flags.reduced?'0px':(-k*42)+'px')
+      mid.style.translate=store.flags.reduced?'none':'0 '+(-k*42)+'px'
     },'opening')
   },[])
   return <>
@@ -119,7 +120,7 @@ function Festival(){
     void assets.ready.then(()=>measureSlots())
   },[])
   return <HomeFixtures.Provider value={feed}>
-    <Header/>
+    <Header animateLogo={false}/>
     <main id="main">
       <section className="stage" id="journey" aria-label="The evolution of Indian sports">
         <div className="stage__sticky">
@@ -149,19 +150,19 @@ initView()
 // register fonts and enable the journey controls without fetching unused plates.
 store.flags.webgl=false
 initQuality({webgl2:false,gpu:'',software:false,maxTex:0,floatRT:false})
-// A stalled font must not hold the controls behind the tuning screen.
-const fontRequest=new AbortController()
-const fontTimeout=setTimeout(()=>fontRequest.abort(),3500)
-const arrived:ArrayBuffer[]=[]
-const fonts=Promise.all(FONT_FILES.map(async(f,i)=>{
-  const res=await fetch(f.url,{signal:fontRequest.signal})
-  if(!res.ok)throw Error('Could not load '+f.family)
-  return arrived[i]=await res.arrayBuffer()
-})).finally(()=>clearTimeout(fontTimeout))
+// Register before the first layout. URL-backed faces reuse the font preloads
+// and do not need a second fetch or a later registration by the shared boot.
+const faces=FONT_FILES.map(f=>{
+  const face=new FontFace(f.family,'url('+f.url+')',{weight:f.weight,style:f.style,display:'swap'})
+  document.fonts.add(face)
+  return face.load()
+})
+const fonts=Promise.race([Promise.allSettled(faces),new Promise(r=>setTimeout(r,3500))])
+  .then(()=>[])
 window.__urjaBoot={
   photoQ:'sd', slats:store.quality.slats, nowebgl:false, onContinue:null,
   photos:Promise.resolve([]),
-  fonts, arrived:kind=>kind==='fonts'?arrived:[],
+  fonts,
   progress:()=>1, report(){}, attach(){}, setSlats(){}, frame(){},
   done:async()=>{
     await intro.finish()
@@ -170,10 +171,10 @@ window.__urjaBoot={
   }, fail:()=>window.__urjaBoot?.onContinue?.()
 }
 // Tune the original wheel/drag spring only for this standalone document.
-const frequency=4.35
+const frequency=store.view.coarse?9:6.5
 Object.assign(SPRING.SCROLL,{w:frequency,k:frequency**2,c:frequency*2})
 registerEases()
-startLoop(initScroll())
+startLoop(initScroll(),'theatre')
 window.__urja={...window.__urja,store,goto,debug:debugSnapshot}
 createRoot(document.getElementById('root')!).render(<Festival/>)
 requestAnimationFrame(playArrivalWipe)

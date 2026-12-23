@@ -357,13 +357,17 @@
 
 /* TIET Architectural SVG Blueprint */
 .tiet-bp { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid rgb(18 14 11 / .22) }
-.arena__mapmini .tiet-bp { flex: 1; min-height: 0; height: 100%; background: #F1E6D2 }
+/* Reserve the SVG viewBox while skipping its paths until the map is near. */
+.arena__diagram { flex: 1; min-height: 0; content-visibility: auto }
+.arena__mapmini .tiet-bp { height: 100%; background: #F1E6D2 }
 .tiet-bp__zone { transition: opacity .22s ease }
 .tiet-bp__zone.is-dim,
 .tiet-bp__pin.is-dim { opacity: .28 }
 .tiet-bp__zone.is-active > :first-child { stroke: #A8481C; stroke-width: 2.5; stroke-opacity: 1 }
 .tiet-bp__pulse { transform-box: fill-box; transform-origin: center; animation: tiet-pulse 2.2s ease-out infinite }
 .tiet-bp__pin.is-on .tiet-bp__pulse { animation-duration: 1.35s }
+.tiet-bp.is-offscreen .tiet-bp__pulse { animation-play-state: paused }
+.tiet-bp__pin:not(.is-on) .tiet-bp__pulse { animation: none }
 @keyframes tiet-pulse {
   0% { transform: scale(.85); opacity: .95 }
   70% { transform: scale(1.65); opacity: 0 }
@@ -410,7 +414,7 @@
   .arena__grid { grid-template-columns: 1fr; gap: 16px }
   .arena__navcol, .arena__card { height: auto }
   .arena__mapmini { flex: none }
-  .arena__mapmini .tiet-bp { flex: none; height: auto }
+  .arena__diagram { flex: none; aspect-ratio: 572 / 327 }
 }
 @media (max-width: 420px) {
   .arena-popover { grid-template-columns: 1fr }
@@ -859,7 +863,11 @@
 .sec--relive { padding-bottom: 96px; overflow: clip }
 .rl__head { display: grid; gap: 18px; padding-bottom: 48px }
 .rl__ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px }
-.rl__row { overflow: hidden; padding-block: 6px }
+.rl__row {
+  --photo-h: clamp(150px, 22vw, 280px);
+  overflow: hidden; padding-block: 6px;
+  content-visibility: auto; contain-intrinsic-block-size: auto var(--photo-h);
+}
 .rl__row + .rl__row { margin-top: 6px }
 .rl__track { display: flex; gap: 12px; width: max-content; will-change: transform }
 .rl__btn {
@@ -868,7 +876,7 @@
 }
 .rl__btn:focus-visible { outline: var(--ring); outline-offset: 3px }
 .rl__track img {
-  height: clamp(150px, 22vw, 280px); width: auto; display: block; object-fit: cover;
+  height: var(--photo-h); width: auto; display: block; object-fit: cover;
   filter: grayscale(30%) brightness(.85);
   transition: filter .35s var(--ease-reveal), transform .5s cubic-bezier(.34, 1.4, .64, 1);
 }

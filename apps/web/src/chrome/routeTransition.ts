@@ -63,7 +63,7 @@ function createShutterEl(meta: { title: string; accent: string; home?: boolean }
 
     const crest = document.createElement('img')
     crest.className = 'slat-shutter__letters'
-    crest.src = '/images/urja27-official-logo.png'
+    crest.src = '/images/urja27-crest.webp'
     crest.width = 1024
     crest.height = 576
     crest.decoding = 'sync'
@@ -82,7 +82,7 @@ function createShutterEl(meta: { title: string; accent: string; home?: boolean }
 
     const crest = document.createElement('img')
     crest.className = 'slat-shutter__arrow'
-    crest.src = '/images/urja27-official-logo.png'
+    crest.src = '/images/urja27-crest.webp'
     crest.width = 1024
     crest.height = 576
     crest.decoding = 'sync'

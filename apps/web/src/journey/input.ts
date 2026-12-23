@@ -17,9 +17,8 @@
 // gesture; a gesture of mouse notches commits a chapter at .04 (one notch = one chapter), trackpads at .25. While a snap
 // runs, the hook takes the wheel away from Lenis: a new gesture past its commit moves the spring's target on (same
 // direction) or back (against it); the spring keeps its velocity, so a notch mid-snap never brakes it.
-// Touch: 120 ms after touchend the snap takes over from the native scroll at its velocity, aiming where it would land
-// (s + vPx·.3 s / U); a fling still pushing is absorbed into the spring. Keys that scroll natively (Space, PgDn, an
-// arrow below the stage) let the browser's animation run out first; it is absorbed too if a snap starts meanwhile.
+// Touch: leave vertical momentum to the browser until scrolling goes quiet, then settle on a chapter.
+// Keys that scroll natively (Space, PgDn, an arrow below the stage) let the browser's animation run out first.
 // No auto-snapping under reduced motion, with ?snap=0, past sRaw 5, or while a finger / button is held. Under
 // reduced motion every explicit navigation (rail, keys, drag release, deep link) is an instant jump instead.
 import gsap from 'gsap'
@@ -226,14 +225,14 @@ function replaceHash(k: number) {
 }
 
 // ---- navigation API -------------------------------------------------------------------------------------------
-/** Go to rest k (0 cover … 4 VIJAY, 5 end of the stage). Sprung and velocity-continuous; instant under reduced motion. */
+/** Go to rest k (0 cover … 4 VIJAY, 5 end of the stage). Skip the automatic tween on very slow or reduced-motion displays. */
 export function navigate(k: number, source: Source = 'api') {
   const l = lenisOk()
   if (!jr.ready || !l) { st.pendingNav = k; return }
   if (st.mode === 'dragging') return
   const target = clamp(Math.round(k), 0, 5)
   if (target >= 1 && target <= 4 && jr.value !== target) { jr.value = target; jr.valueSeq++ }
-  if (store.flags.reduced) {
+  if (store.flags.reduced || store.stage.onDemand) {
     st.over.x = st.over.v = 0
     store.stage.overshoot = 0
     write(yOf(target))
@@ -491,7 +490,7 @@ function lock(e: PointerEvent) {
   st.mode = 'dragging'
   st.source = 'drag'
   try { hitEl?.setPointerCapture(e.pointerId) } catch { /* not capturable (already released) */ }
-  document.documentElement.classList.add('jr-grabbing')
+  if (!drag.touch) document.documentElement.classList.add('jr-grabbing')
 }
 
 function onPointerMove(e: PointerEvent) {
@@ -594,7 +593,13 @@ function inputSystem(_t: number, dt: number) {
   if (grab !== ptr.grab && hitEl) { ptr.grab = grab; hitEl.classList.toggle('is-grab', grab) }
 }
 
-function fsmSystem(_t: number, dt: number) {
+let previousTick = 0
+function fsmSystem(t: number, dt: number) {
+  // A busy compositor may miss several ticks. Give the navigation spring
+  // up to eight 1/60 s substeps, without replaying time spent in a hidden tab.
+  const elapsed = t - previousTick
+  const snapDt = elapsed > .5 ? dt : Math.min(8 / 60, Math.max(dt, elapsed))
+  previousTick = t
   const l = lenisOk()
   if (!l) return
   const flags = store.flags
@@ -613,14 +618,15 @@ function fsmSystem(_t: number, dt: number) {
   const ext = Math.abs(y - st.lastY)
   const smooth = l.isScrolling === 'smooth', glided = smooth || st.lenisSmooth
   st.lenisSmooth = smooth
-  // A native scroll that follows a touchend or a scrolling key is that input's own fling or animation: while a snap runs
-  // it is absorbed, never a reason to cancel. Before the snap: a touch fling is taken over 120 ms after the touchend
-  // (J2), but a key's animation (Space, PgDn: the browser knows where it lands) and any other native scroll (a
-  // scrollbar) count as input while they move, so the snap waits for them to run out.
+  // Don't race native momentum with scrollTo writes. The browser can keep
+  // moving long after touchend, especially on iOS. Each native movement
+  // restarts the quiet period before an automatic snap can take over.
   const ownerAge = clock() - st.nativeOwnerT
   const owned = (st.lastKind === 'touch' || st.lastKind === 'key') && ownerAge < OWN_S
-  if (ext > 0.5 && !glided) st.keyAwaitT = -1e9 // the key's scroll has begun: from here on it is waited out as it moves
-  if (ext > 0.5 && !glided && !(st.lastKind === 'touch' && ownerAge < OWN_S)) st.lastNativeT = clock()
+  if (ext > 0.5 && !glided) {
+    st.keyAwaitT = -1e9
+    st.lastNativeT = clock()
+  }
   if (st.mode === 'snapping') {
     if (smooth) toScrolling() // another module's smooth scroll (an anchor travel): it wins
     else if (ext > 1) {
@@ -641,14 +647,14 @@ function fsmSystem(_t: number, dt: number) {
     }
     case 'snapping': {
       const yT = yOf(st.target), x0 = st.spring.x
-      springTo(st.spring, yT, SPRING.SCROLL, dt)
+      springTo(st.spring, yT, SPRING.SCROLL, snapDt)
       // a jump of two chapters or more (rail, digit keys, links, a retarget) travels at most SWEEP.vmax chapters/s: the
       // pace the wall's prisms sweep at (M2 slew-limits its input to the same speed), so page and wall move together.
       // A flick's own release speed is left alone (the wall limits itself; braking the page would read as a snag).
       const vmax = SWEEP.vmax * store.view.U
       if (st.source !== 'drag' && Math.abs(st.target - store.stage.rest) >= 2 && Math.abs(st.spring.v) > vmax) {
         st.spring.v = Math.sign(st.spring.v) * vmax
-        st.spring.x = x0 + st.spring.v * dt
+        st.spring.x = x0 + st.spring.v * snapDt
       }
       const overRest = Math.abs(st.over.x) < 1e-4 && Math.abs(st.over.v) < 2e-3
       if (springAtRestPx(yT - st.spring.x, st.spring.v) && overRest) {

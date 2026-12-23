@@ -1,5 +1,5 @@
 // Diagram of the Thapar Institute (TIET) Patiala campus. Venue assignments should be checked on the ground before launch.
-import type { KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
 
 export type VenueId =
   | 'track'
@@ -178,6 +178,18 @@ export function CampusBlueprint({
   className?: string
 }) {
   const focusVenue = hoveredVenue ?? activeVenue
+  const map = useRef<SVGSVGElement>(null)
+  // A transformed SVG circle can invalidate the entire document's layout,
+  // even when the campus map is several screens below the current scene.
+  useEffect(() => {
+    const el = map.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => {
+      el.classList.toggle('is-offscreen', !entry.isIntersecting)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   const focusedMeta = focusVenue ? CAMPUS_VENUES.find(v => v.id === focusVenue) ?? null : null
   const viewBox = compact ? '146 95 572 327' : '0 0 1200 680'
 
@@ -208,6 +220,7 @@ export function CampusBlueprint({
 
   return (
     <svg
+      ref={map}
       className={`tiet-bp ${compact ? 'tiet-bp--compact' : 'tiet-bp--full'} ${className}`.trim()}
       viewBox={viewBox}
       role={onSelectVenue ? 'group' : 'img'}

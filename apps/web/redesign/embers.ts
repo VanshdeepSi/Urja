@@ -1,5 +1,6 @@
 import { vertex,fragment } from './light.glsl'
 import { Rig } from './rig'
+import { detail, particleBudget } from './particleBudget'
 const clouds=import.meta.glob<string>('./media/embers*.bin',{query:'?url',eager:true,import:'default'})
 export type Frame={x:number,y:number,scale:number,goal?:{x:number,y:number}}
 export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void){
@@ -27,13 +28,9 @@ export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void
   const inputs={view:uniform('viewport'),time:uniform('time'),action:uniform('action'),travel:uniform('travel'),
     exit:uniform('exitMix'),chapter:uniform('chapter'),cursor:uniform('cursor'),look:uniform('look'),
     pass:uniform('pass'),density:uniform('density'),a:uniform('frameA'),b:uniform('frameB'),still:uniform('still'),
-    radiance:uniform('radiance')}
+    radiance:uniform('radiance'),pointScale:uniform('pointScale')}
   const joints=uniform('joints[0]')
   const rig=new Rig()
-  // Fewer overlapping glow sprites, with the same integrated radiance.
-  // The sharp silhouette still samples every point, including thin strings.
-  const layers=[4096,31000,6240,631,3072]
-  const lightLayers=[2048,31000,3120,631,3072]
   const buffers:WebGLBuffer[]=[]
   let bound=-1,boundNext=-1
   const pending=new Set<number>()
@@ -60,6 +57,7 @@ export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void
   }
   const info=gl.getExtension('WEBGL_debug_renderer_info')
   const economy=navigator.hardwareConcurrency<=4||!!(info&&/SwiftShader|llvmpipe|Software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))
+  const budget=particleBudget(economy)
   return {
     preload,economy,
     draw(i:number,t:number,u:number,mix:number,exit:number,w:number,h:number,dpr:number,a:Frame,b:Frame,mx:number,my:number,dx:number,dy:number,still=false,inset=0){
@@ -70,6 +68,8 @@ export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void
       if(mix>.01&&!buffers[next])return false
       // WebGL works up from the bottom. Clip unused space at the top
       // without changing the full-viewport coordinates of a joint or cursor.
+      const {counts,pixels,dpr:limit}=still?detail[0]:budget(t)
+      if(!still)dpr=Math.min(dpr,limit,Math.sqrt(pixels/(w*(h-inset))))
       const W=Math.round(w*dpr),H=Math.round((h-inset)*dpr)
       if(canvas.width!==W||canvas.height!==H){
         canvas.width=W
@@ -93,8 +93,10 @@ export function embers(canvas:HTMLCanvasElement|OffscreenCanvas,refresh:()=>void
       gl.uniform3f(inputs.a,a.x*dpr,(h-a.y)*dpr,a.scale*dpr)
       gl.uniform3f(inputs.b,b.x*dpr,(h-b.y)*dpr,b.scale*dpr)
       gl.uniform1f(inputs.density,w<620?.85:1.)
-      const counts=economy&&!still?lightLayers:layers
-      gl.uniform1f(inputs.radiance,layers[0]/counts[0])
+      // Preserve the apparent fill and brightness as the number of samples
+      // drops. Both glow and wind counts use the same sampling fraction.
+      gl.uniform1f(inputs.radiance,detail[0].counts[0]/counts[0])
+      gl.uniform1f(inputs.pointScale,Math.sqrt(detail[0].counts[1]/counts[1]))
       for(let layer=0;layer<counts.length;layer++){
         gl.uniform1i(inputs.pass,layer)
         gl.drawArrays(gl.POINTS,0,counts[layer])

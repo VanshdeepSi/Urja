@@ -15,7 +15,22 @@ export const getLenis = () => lenis
 export function initScroll(): Lenis {
   gsap.registerPlugin(ScrollTrigger)
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
-  lenis = new Lenis({ autoRaf: false, lerp: .085, wheelMultiplier: .9, smoothWheel: true, syncTouch: false, respectReducedMotion: true })
+  // Lenis uses non-passive listeners even with syncTouch disabled. Its
+  // eventsTarget only subscribes/unsubscribes listeners. Forward the actual
+  // events so wheel cancellation and nested scrollers keep their native path.
+  const eventsTarget = {
+    addEventListener(type: string, listener: EventListener, options?: AddEventListenerOptions) {
+      window.addEventListener(type, listener, type.startsWith('touch') ? { ...options, passive: true } : options)
+    },
+    removeEventListener: window.removeEventListener.bind(window),
+  } as Window
+  lenis = new Lenis({
+    eventsTarget, autoRaf: false, lerp: .085, wheelMultiplier: .9, smoothWheel: true,
+    syncTouch: false, respectReducedMotion: true,
+    // The stopped state already locks the root via CSS. A passive touch
+    // listener must never take Lenis's preventDefault path.
+    virtualScroll: ({ event }) => event.type === 'wheel' || !(lenis?.isStopped || lenis?.isLocked),
+  })
   window.__lenis = lenis
   ScrollTrigger.config({ ignoreMobileResize: true })
   if (typeof document !== 'undefined' && document.fonts?.ready) {
@@ -64,7 +79,9 @@ export function readStage(_t: number, dt: number) {
   st.sRaw = sRaw; st.s = sRaw + st.overshoot; st.exit = clamp01(sRaw - 4)
   const reduced = store.flags.reduced
   st.sDamped = reduced ? st.s : damp(st.sDamped, st.s, DAMP.s, dt)
-  st.sHeld = reduced ? sRaw : damp(st.sHeld, sRaw, DAMP.s, dt)
+  // Touch already follows native inertia. A second long ease made the art
+  // trail the finger, then rush to catch up at the end of a swipe.
+  st.sHeld = reduced || st.onDemand ? sRaw : damp(st.sHeld, sRaw, v.coarse || st.mode === 'dragging' ? .035 : .065, dt)
   st.sPal = damp(st.sPal, sRaw, reduced ? REDUCED.palette : DAMP.palette, dt)
   // land exactly (1e-5 of a chapter is invisible) so downstream change detection goes quiet at rest
   if (Math.abs(st.sDamped - st.s) < 1e-5) st.sDamped = st.s

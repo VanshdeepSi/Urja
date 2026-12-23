@@ -93,7 +93,7 @@
 .tv-crest { position:relative; width:min(calc(var(--tube-w) * .51),calc(var(--tube-h) * .72)); animation:sync .56s .42s both }
 .tv-crest img { display:block; width:100%; height:auto; transform-origin:0 0 }
 .tv-crest::before,.tv-crest::after {
-  content:''; position:absolute; inset:0; background:url(/images/urja27-official-logo.png) center/contain no-repeat;
+  content:''; position:absolute; inset:0; background:url(/images/urja27-crest.webp) center/contain no-repeat;
   filter:sepia(1) saturate(6) hue-rotate(-43deg);
   animation:converge .51s .43s both;
 }

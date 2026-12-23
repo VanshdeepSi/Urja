@@ -20,7 +20,7 @@
 .theatre .landscape:not(:first-child) { display:none }
 .theatre .landscape:nth-child(2) {object-position:67% 81%;transform-origin:67% 81%}
 .theatre .target-shadow {
-  position:absolute; top:0; left:0; aspect-ratio:5.5; opacity:0;
+  position:absolute; top:0; left:0; width:100px; aspect-ratio:5.5; opacity:0;
   background:radial-gradient(ellipse closest-side,#090604d9 18%,#100804a6 47%,transparent 88%),
              radial-gradient(ellipse closest-side,#f58b3244,transparent);
 }
@@ -29,8 +29,8 @@
 .theatre .shade {inset:0; background:linear-gradient(90deg,#080607e6,#09070991 34%,#0806094a 57%,#08060966 85%,#0806098f),linear-gradient(0deg,#060506ae,transparent 19%,transparent 77%,#0706096b)}
 /* The shared palette blends with scroll, including while reversing. Let the
    same wash show through the translucent header all the way to the top. */
-.theatre .shade::after {
-  content:''; position:absolute; inset:0;
+.theatre .wash {
+  position:absolute; inset:0;
   background:radial-gradient(ellipse 50% 89% at 0 32%,rgb(var(--accent-rgb)/.094),rgb(var(--accent-rgb)/.046) 48%,transparent),
              linear-gradient(90deg,rgb(var(--ink-rgb)/.95),rgb(var(--ink-rgb)/.75) 18%,rgb(var(--ink-rgb)/.32) 34%,transparent 52%);
 }
@@ -48,19 +48,20 @@
   mask-image:linear-gradient(black 88%,transparent);
 }
 .sec .sc-stage .sc-score.is-trail {opacity:.88}
-.hdr__bar .hdr__logo[style*="--follow"] {visibility:hidden;transform:var(--follow)!important}
+.theatre .embers-still {width:1600px;transform-origin:0 0}
+.theatre.is-limited :is(.wash,.aura) { display:none }
+.theatre.is-limited .shade { will-change:transform }
+.gl.theatre.is-limited :is(.landscape,.opening-crest) { mask-image:none; filter:none }
 @media(max-aspect-ratio:94/100),(max-width:767px) and (orientation:portrait){
   .theatre .landscape {inset:28svh 0 auto; height:72svh; object-position:72% bottom;mask-image:linear-gradient(transparent,black 39% 89%,transparent)}
   .theatre .landscape:nth-child(2) {object-position:72% bottom}
   .theatre .landscape:nth-child(3) {mask-image:linear-gradient(transparent,black 41% 87%,transparent)}
   .theatre .shade {background:linear-gradient(#08070ae6 12%,#0907088c 54%,#06060954 83%,#060504cb)}
-  .theatre .shade::after {
+  .theatre .wash {
     background:radial-gradient(ellipse 99% 52% at 0 16%,rgb(var(--accent-rgb)/.115),transparent),
                linear-gradient(rgb(var(--ink-rgb)/.92),rgb(var(--ink-rgb)/.65) 29%,transparent 62%);
   }
 }
-.opening .jr-cover__mid {translate:0 var(--retreat,0)}
-.stage .jr-ch { opacity:var(--enter,1) }
 .stage .jr-ch .chapter-title {
   --glow:255 130 59;
   color:#ffc78b; letter-spacing:-.014em; line-height:.98; font-size:calc(min(9.4vw,17svh)*var(--jr-fit));
@@ -226,7 +227,7 @@
   background:linear-gradient(96deg,#fff9ee 1%,#f4efe6 22%,#f4efe6f5 29%,#f9e0c6b0 38%,#efba883d 47%,#a4542317 56%,#100e0e30 76%,#100e0e99),
     linear-gradient(0deg,#100e0ed9,transparent 25%,transparent 75%,#ffd9ad38 82%,#f4efe6 95%);
 }
-:root[data-theme=light] .theatre .shade::after {
+:root[data-theme=light] .theatre .wash {
   background:radial-gradient(ellipse 54% 83% at 0 24%,rgb(var(--accent-rgb)/.23),transparent);
 }
 :root[data-theme=light] .theatre .opening-crest { filter:drop-shadow(0 7px 12px #54290c29) }
@@ -246,14 +247,14 @@
 :root[data-theme=light] .stage .jr-btn:hover {box-shadow:0 5px 22px #653b1629}
 @media(max-aspect-ratio:94/100),(max-width:767px) and (orientation:portrait) {
   :root[data-theme=light] .theatre .shade {background:linear-gradient(#fff9ee,#f4efe6 28%,#f4efe6ee 38%,#eacdb384 46%,#100e0e42 56%,#100e0e22 80%,#100e0eab)}
-  :root[data-theme=light] .theatre .shade::after {background:radial-gradient(ellipse 95% 50% at 0 12%,rgb(var(--accent-rgb)/.22),transparent)}
+  :root[data-theme=light] .theatre .wash {background:radial-gradient(ellipse 95% 50% at 0 12%,rgb(var(--accent-rgb)/.22),transparent)}
   :root[data-theme=light] .opening .jr-hint--hero {color:#fff9ee}
   :root[data-theme=light] .jr-hint__rule {background:#fff9ee66}
 }
 @media(max-aspect-ratio:94/100),(max-width:767px),(max-height:560px) {
   :root[data-theme=light] .era-index {--shade:none;--glint:#943b12;--label:#24180c;--rule:#943b1255}
   :root[data-theme=light] .hdr::before {bottom:0;background:#f4efe6}
-  :root[data-theme=light] .era-index button:not([aria-current]) span {opacity:.82}
+  :root[data-theme=light] .era-index button:not([aria-current]) span {opacity:.82!important}
 }
 @media(max-height:480px) and (orientation:landscape) {
   :root[data-theme=light] .era-index {--glint:#ffb571;--label:#fff9ee;--rule:#ffffff50;--shade:0 1px 5px #090706}
@@ -282,7 +283,6 @@
 .sec .scboard .sc-score.is-lead {color:var(--sc-gold)}
 .sec .sc-row {transition:background .22s}
 .sec--campus .arena__grid {gap:clamp(16px,2.25vw,36px)}
-.arena__mapmini .tiet-bp__pin:not(.is-on) .tiet-bp__pulse {animation:none}
 .sec--campus :is(.arena__card,.arena__mapmini) {border-radius:16px;overflow:hidden}
 .sec .arena__stats {align-self:center}
 .sec .arena__head {align-items:center}

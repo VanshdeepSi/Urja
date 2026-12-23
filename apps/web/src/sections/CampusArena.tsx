@@ -239,24 +239,26 @@ export function CampusArena() {
                 <span className="arena__mapk">{(menuOpen && hoveredId ? SPORTS.find(s => s.id === hoveredId)?.venue : null) ?? active.venue}</span>
                 <a className="arena__maplink" href="/map" onClick={handleRouteClick('/map')}>Campus map ↗</a>
               </div>
-              <CampusBlueprint
-                compact
-                categoryFilter={filter === 'outdoor' ? 'outdoor' : filter === 'indoor' ? 'indoor' : 'all'}
-                activeVenue={venueForSport(active.id)}
-                hoveredVenue={hoveredVenue ?? (menuOpen && hoveredId ? venueForSport(hoveredId) : null)}
-                onHoverVenue={setHoveredVenue}
-                onSelectVenue={vId => {
-                  const v = CAMPUS_VENUES.find(item => item.id === vId)
-                  const matching = v?.sportIds.filter(id => SPORTS.some(s => s.id === id)) ?? []
-                  if (matching.length === 0) return
-                  const curIdx = matching.indexOf(active.id)
-                  const next = curIdx >= 0 ? matching[(curIdx + 1) % matching.length] : (matching.find(id => filteredSports.some(s => s.id === id)) ?? matching[0])
-                  if (!filteredSports.some(s => s.id === next)) setFilter('all')
-                  setSelectedId(next)
-                  setHoveredId(null)
-                  setMenuOpen(false)
-                }}
-              />
+              <div className="arena__diagram">
+                <CampusBlueprint
+                  compact
+                  categoryFilter={filter === 'outdoor' ? 'outdoor' : filter === 'indoor' ? 'indoor' : 'all'}
+                  activeVenue={venueForSport(active.id)}
+                  hoveredVenue={hoveredVenue ?? (menuOpen && hoveredId ? venueForSport(hoveredId) : null)}
+                  onHoverVenue={setHoveredVenue}
+                  onSelectVenue={vId => {
+                    const v = CAMPUS_VENUES.find(item => item.id === vId)
+                    const matching = v?.sportIds.filter(id => SPORTS.some(s => s.id === id)) ?? []
+                    if (matching.length === 0) return
+                    const curIdx = matching.indexOf(active.id)
+                    const next = curIdx >= 0 ? matching[(curIdx + 1) % matching.length] : (matching.find(id => filteredSports.some(s => s.id === id)) ?? matching[0])
+                    if (!filteredSports.some(s => s.id === next)) setFilter('all')
+                    setSelectedId(next)
+                    setHoveredId(null)
+                    setMenuOpen(false)
+                  }}
+                />
+              </div>
             </div>
           </div>
 

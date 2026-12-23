@@ -1,7 +1,6 @@
 /* Completed eras collect at the top. The next label moves up from the
    remaining stack with the athlete, even if the scroll reverses mid-flight. */
 .era-index {
-  --position:0;
   --interval:clamp(36px,4.6svh,46px);
   --glint:#ffb571;
   --label:#fff3e2;
@@ -21,11 +20,8 @@
 .era-index[data-step="3"] { --glint:#b2cdff }
 .era-index[data-step="4"] { --glint:#ffda7c }
 .era-index button {
-  --up:clamp(0,1 + var(--position) - var(--index),1);
-  --past:clamp(0,var(--position) - var(--index),1);
-  --active:calc(var(--up) - var(--past));
   position:absolute;
-  top:calc(var(--index) * var(--interval) + (1 - var(--up)) * (100% - 5 * var(--interval)) + var(--active) * 10px);
+  top:calc(var(--index) * var(--interval));
   right:0;
   width:100%;
   height:var(--interval);
@@ -45,14 +41,11 @@
 .era-index button span,.era-index small {
   grid-area:1/1;
   transform-origin:right center;
-  transition:opacity .24s,color .2s;
-}
-.era-index button span {
-  opacity:calc(.71 + .29 * var(--active) - .12 * var(--past));
-  transform:translateY(calc(-6px * var(--active))) scale(calc(1 + .6 * var(--active)));
+  transition:color .2s;
+  will-change:transform,opacity;
 }
 .era-index small {
-  opacity:var(--active);
+  opacity:0;
   font:500 .625rem/1 var(--f-mono);
   letter-spacing:.13em;
   transform:translateY(14px);
@@ -77,9 +70,10 @@
 }
 .era-index button:focus-visible {outline:2px solid var(--glint);outline-offset:1px}
 @media(hover:hover) {
-  .era-index button:hover span {opacity:1;color:var(--glint)}
+  .era-index button:hover span {opacity:1!important;color:var(--glint)}
   .era-index button:not([aria-current]):hover::after {height:12px;opacity:1}
 }
+.era-rule {display:none}
 /* On small screens all five stops stay directly tappable. */
 @media(max-width:767px), (max-height:560px), (max-aspect-ratio:94/100) {
   .era-index {
@@ -102,10 +96,10 @@
     padding:0;
     letter-spacing:.055em;
   }
-  .era-index button span {transform-origin:center;transform:scale(calc(1 + .14 * var(--active)))}
+  .era-index button span {transform-origin:center}
   .era-index button small,.era-index button::after {display:none}
-  .era-index::after {
-    content:'';
+  .era-rule {
+    display:block;
     position:absolute;
     width:14%;
     height:2px;
@@ -114,7 +108,6 @@
     border-radius:3px;
     background:currentColor;
     box-shadow:0 0 9px currentColor;
-    transform:translateX(calc(var(--position) * 100% * 10 / 7));
   }
 }
 @media(max-height:480px) and (orientation:landscape) {

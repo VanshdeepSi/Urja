@@ -10,7 +10,7 @@ export interface UrjaLogoProps {
   lazy?: boolean
 }
 
-const SRC = '/images/urja27-official-logo.png'
+const SRC = '/images/urja27-crest.webp'
 
 export function UrjaLogo({ mode = 'full', className = '', alt = "DAASTAN-E URJA'27", replayKey = 0, lazy = false }: UrjaLogoProps) {
   const [bump, setBump] = useState(0)

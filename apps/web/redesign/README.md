@@ -16,9 +16,14 @@ This folder contains the deployed website entry. It shares the React components,
 - `Theatre.tsx` maps the original journey to the crest, camera positions, background changes and particle transitions. It also handles reversing, context loss and reduced motion.
 - `light.glsl.ts` animates the five athletes. Each of the 31,000 points carries its depth, brightness and motion group. All body particles use the same lighting and movement rules. The same scroll position controls the gestures, flying equipment, colour and transitions.
 - `embers.ts` loads the current and next athlete on demand. Each cloud uses 248 KB. Visible particles follow the page’s animation clock even at rest. On supported browsers `particleWorker.ts` renders to an OffscreenCanvas and `particleView.ts` keeps only the newest pending pose. Other browsers draw on the main thread. Rendering pauses after the journey and on hidden tabs.
+- `particleBudget.ts` adjusts particle count and resolution to the rate of completed poses. The renderer restores detail after sustained smooth frames. Repeated compositor stalls also simplify the background for the rest of the visit. If the page still runs below 12 FPS for five consecutive frames, it pauses idle particles and jumps directly to a tapped chapter. Swiping still animates the athletes.
 - [The still view](http://127.0.0.1:5400/?nowebgl) displays renders of the same five athletes. Browsers without WebGL2 and people who prefer reduced motion get these stills automatically.
 - Match Desk and Live Hub use the same local `media/score-arena.webp` background for all sports. The arena combines a generated atmospheric backdrop with rendered lighting and stands.
 - The opening uses Cinzel. The four titles use Almendra, Yatra One, Saira Italic and Cinzel Decorative. The local Latin subsets from Fontsource and their SIL Open Font Licenses are in `media/fonts/`.
+
+## Checking scroll performance
+
+Run `npm --prefix apps/web run build`, then `npm --prefix apps/web run preview`. With the preview running, use `node apps/web/redesign/tools/phone.mjs` from the repository root. It checks for blocking touch listeners and sweeps through the five scenes in both directions at 390 × 844, 3× pixel density and 4× CPU throttling. To measure without CPU throttling, run `node apps/web/redesign/tools/phone.mjs http://127.0.0.1:4173/ 1`. Compare frame rates and 95th-percentile frame intervals on the same machine.
 
 ## Regenerating the artwork
 

@@ -20,7 +20,6 @@
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { CustomEase } from 'gsap/CustomEase'
-import { advance } from '@react-three/fiber'
 import type Lenis from 'lenis'
 import { store } from './store.ts'
 import { on } from './events.ts'
@@ -92,7 +91,7 @@ function renderGL() {
   const st = get()
   if (!st.internal.active || !st.gl) return
   gl.info.reset()
-  try { advance(glTime, true, st) } catch (err) {
+  try { st.advance(glTime, true) } catch (err) {
     if (advanceErrors++ < 3) console.error('[render crashed]', err)
     const now = performance.now()
     if (failRun++ === 0) failSince = now
@@ -158,14 +157,18 @@ export function registerEases() {
   CustomEase.create(EASE.travel.ease, EASE.travel.path)
 }
 
-export function startLoop(lenis: Lenis) {
+export function startLoop(lenis: Lenis, stage: 'world' | 'theatre' = 'world') {
   if (started) return
   started = true
   lenisRef = lenis
   addSystem('input', layoutSystem, 'layout')
   addSystem('stage', readStage, 'stage')
-  addSystem('world', busSystem, 'bus')
-  addSystem('dom', cssVarsSystem, 'css')
+  // The particle theatre has its own renderer and composited colour washes.
+  // Only the original stage needs the Three uniforms and live CSS palette.
+  if (stage === 'world') {
+    addSystem('world', busSystem, 'bus')
+    addSystem('dom', cssVarsSystem, 'css')
+  }
   gsap.ticker.lagSmoothing(0) // the page's only rAF
   gsap.ticker.add(tick)
   const vis = () => { store.flags.visible = !document.hidden; if (!document.hidden) requestRedraw() }

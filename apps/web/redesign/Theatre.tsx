@@ -2,14 +2,22 @@ import { useLayoutEffect, useRef } from 'react'
 import { addSystem } from '../src/core/loop'
 import { store } from '../src/core/store'
 import { clamp, clamp01, smoothstep } from '../src/core/math'
-import { refreshLiveLayers } from '../src/gl/bus'
+import { PALETTES } from '../src/core/palette'
 import { params } from '../src/core/params'
 import { BACKDROP_URLS } from '../src/gl/StageBackdrops'
 import type { Frame } from './embers'
+import { backdropPressure } from './particleBudget'
 import { threadedView, type ParticleView } from './particleView'
 import { intro } from './intro'
 
 const names = ['start','aadi','virasat','udaan','vijay']
+const rgb=(hex:string)=>hex.slice(1).match(/../g)!.map(pair=>parseInt(pair,16)).join(' ')
+const colours=PALETTES.map(p=>({
+  '--ink-rgb':rgb(p.ink),'--accent-rgb':rgb(p.accent),'--paper-rgb':rgb(p.paper)
+}))
+// The sections below the journey always enter on Vijay. Set their theme
+// once before mounting, so it never invalidates the whole page on scroll.
+for(const [key,value] of Object.entries(colours[4]))document.documentElement.style.setProperty(key,value)
 const stills = import.meta.glob<string>('./media/figure*.webp',{eager:true,query:'?url',import:'default'})
 const poster=(i:number)=>stills['./media/figure'+i+'.webp']
 const shift=(x:number,y:number)=>'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)'
@@ -63,12 +71,14 @@ function frame(i:number,u:number,w:number,h:number,tall:boolean):Frame{
 
 function stage(root:HTMLElement){
   const scenery=Array.from(root.querySelectorAll<HTMLImageElement>('.landscape'))
+  const washes=[...root.querySelectorAll<HTMLElement>('.wash')]
   const img=root.querySelector<HTMLImageElement>('.embers-still')!
   let canvas=document.createElement('canvas')
   const flare=root.querySelector<HTMLElement>('.aura')!
   const contact=root.querySelector<HTMLElement>('.target-shadow')!
   const crest=document.querySelector<HTMLElement>('.hdr__bar .hdr__logo')!
   const brand=crest.parentElement!
+  const header=brand.closest<HTMLElement>('.hdr')!
   const slot=document.querySelector<HTMLElement>('.jr-cover__logo-slot')!
   const sticky=document.querySelector<HTMLElement>('.stage__sticky')!
   const chapters=[...sticky.querySelectorAll<HTMLElement>('.jr-ch')]
@@ -79,6 +89,7 @@ function stage(root:HTMLElement){
   let w=0,h=0,bufferHeight=0,inset=0,dx=0,dy=0,ratio=1,tall=false
   let disposed=false,requested=false,asleep=false,reduced=false,lost=false
   let previous=-1,previousRaw=-1,seconds=1.2,slotIndex=0,showingCanvas=false
+  let lastTick=0,pressure=0,stalls=0,limited=false
   let mx=-1000,my=-1000,aimX=0,aimY=0,pan=0,tilt=0
   let view:ParticleView|undefined
   let useWorker=typeof Worker!=='undefined' && !!canvas.transferControlToOffscreen
@@ -93,11 +104,12 @@ function stage(root:HTMLElement){
     // The upper part of the portrait layout is reserved for the headline.
     // Leave headroom above even the highest point of the throw.
     inset=tall?Math.floor(.32*h):0
-    canvas.style.height=bufferHeight-inset+'px'
     const start=slot.getBoundingClientRect(),end=brand.getBoundingClientRect()
     dx=start.left-end.left
     dy=start.top-sticky.getBoundingClientRect().top-end.top
     ratio=start.width/end.width
+    canvas.style.height=bufferHeight-inset+'px'
+    flare.style.width=Math.min(h*.94,tall?w*1.29:w*.63)+'px'
     mark.style.width=end.width+'px'
     mark.style.left=end.left+'px'
     mark.style.top=end.top+'px'
@@ -166,8 +178,9 @@ function stage(root:HTMLElement){
         root.style.opacity='0'
         root.style.visibility='hidden'
         root.style.pointerEvents='none'
-        crest.style.removeProperty('--follow')
+        crest.style.visibility=''
         asleep=true
+        lastTick=pressure=stalls=0
         previous=-1
         reset()
       }
@@ -181,6 +194,22 @@ function stage(root:HTMLElement){
       reset()
     }
     if(!requested&&!params.nowebgl&&!reduced)void initialise()
+    // On software compositors even the static full-screen masks can cost
+    // more than the particles. Drop those effects only after repeated stalls.
+    const elapsed=store.time.t-lastTick
+    lastTick=store.time.t
+    if(store.flags.preloaderDone&&!reduced&&!store.stage.onDemand){
+      pressure=backdropPressure(pressure,elapsed)
+      // If even the lighter background cannot sustain 12 fps, keep the
+      // live gestures but release the GPU at rest and jump directly on taps.
+      stalls=limited&&elapsed>1/12&&elapsed<1?stalls+1:0
+      if(stalls>=5)store.stage.onDemand=true
+      if(!limited&&pressure>=20){
+        limited=true
+        root.classList.add('is-limited')
+        previous=-1
+      }
+    }
     // A whole-pixel scroll can settle just short of an integer stop.
     // Resolve the new rig and backdrop together, even at e.g. 2.9998.
     const held=clamp(store.stage.sHeld,0,5)
@@ -189,7 +218,8 @@ function stage(root:HTMLElement){
     const live=view&&!reduced&&!lost
     // Tick visible embers with the same clamped clock as the scroll rig.
     // While waiting on a cloud, its upload callback invalidates the still.
-    if(!changed&&(!live||!showingCanvas||intro.covering))return
+    const resting=store.stage.onDemand&&Math.abs(aimX-pan)+Math.abs(aimY-tilt)<.001
+    if(!changed&&(!live||!showingCanvas||intro.covering||resting))return
     const dt=store.time.dt
     seconds+=dt
     const ease=1-Math.exp(-dt/.197)
@@ -205,7 +235,13 @@ function stage(root:HTMLElement){
     const a=frame(i,u,w,h,tall),b=frame(j,0,w,h,tall)
     const x=a.x+(b.x-a.x)*travel,y=a.y+(b.y-a.y)*travel
     if(changed){
-      if(root.dataset.scene!==names[index])root.dataset.scene=names[index]
+      if(root.dataset.scene!==names[index]){
+        root.dataset.scene=names[index]
+        for(const [key,value] of Object.entries(colours[index])){
+          header.style.setProperty(key,value)
+          sticky.style.setProperty(key,value)
+        }
+      }
       root.style.opacity=String(1-exit)
       // Below the sticky controls the extra toolbar area can otherwise
       // forward taps to a scorecard still hidden behind the track.
@@ -214,44 +250,53 @@ function stage(root:HTMLElement){
       previousRaw=raw
       if(i===1||j===1){
         const target=i===1?a:b
-        contact.style.width=.68*target.scale+'px'
-        contact.style.transform=shift(target.x-1.396*target.scale,target.y+.943*target.scale)+' translate(-50%,-50%)'
+        contact.style.transform=shift(target.x-1.396*target.scale,target.y+.943*target.scale)+' translate(-50%,-50%) scale('+(.68*target.scale/100)+')'
         contact.style.opacity=String(smoothstep(.65,1,i===1?1-travel:travel))
       }else contact.style.opacity='0'
+      // Only opacity changes on the pre-painted gradients. Rebuilding a
+      // viewport-sized gradient with interpolated colours forced a repaint.
+      const wash=smoothstep(.15,.85,local)
       for(let k=0;k<5;k++){
-        if(k>0)chapters[k-1].style.setProperty('--enter',String(reduced?1:smoothstep(k-.299,k-.064,s)*(k===4?1-smoothstep(4.07,4.36,raw):1)))
+        if(!limited)washes[k].style.opacity=String(k===i?(i===j?1:1-wash):k===j?wash:0)
+        if(k>0&&!reduced)chapters[k-1].style.opacity=String(smoothstep(k-.299,k-.064,s)*(k===4?1-smoothstep(4.07,4.36,raw):1))
         const scene=scenery[k]
-        if(Math.abs(index-k)<=1&&!scene.hasAttribute('src'))scene.src=BACKDROP_URLS[k]
+        if(Math.abs(index-k)<=1&&!scene.hasAttribute('src')){
+          scene.src=BACKDROP_URLS[k]
+          void scene.decode().catch(()=>{})
+        }
         scene.style.display=k===i||(k===j&&travel>0)?'block':'none'
         if(k!==i&&k!==j)continue
         const enter=k===j&&j!==i
         const cam=enter?1-travel:u
-        scene.style.opacity=String(enter?travel:1-smoothstep(.65,1,travel))
+        // Dim the final two plates against the dark stage without a filter
+        // pass when the compositor is already struggling.
+        const exposure=limited&&k>=3?.57:1
+        scene.style.opacity=String(exposure*(enter?travel:1-smoothstep(.65,1,travel)))
         if(k===2){
           const net=pitch(w,h,tall,cam)
           scene.style.transform=shift(net.x-.44*net.width,net.y-.74*net.width*9/16)+' scale('+net.width/w+')'
           continue
         }
         const zoom=1+.111*cam
-        scene.style.transform=shift(cam*(enter?.024:-.019)*w,tall?-.023*h*cam:0)+' scale('+zoom+')'
+        scene.style.transform=limited?'none':shift(cam*(enter?.024:-.019)*w,tall?-.023*h*cam:0)+' scale('+zoom+')'
       }
-      const dim=Math.min(h*.94,tall?w*1.29:w*.63)
-      flare.style.width=dim+'px'
-      flare.style.transform=shift(x-dim/2,y-dim/2)
-      flare.style.opacity=String(.64+.24*Math.sin(u*Math.PI)+.22*Math.sin(travel*Math.PI))
+      if(!limited){
+        const dim=Math.min(h*.94,tall?w*1.29:w*.63)
+        flare.style.transform=shift(x-dim/2,y-dim/2)
+        flare.style.opacity=String(.64+.24*Math.sin(u*Math.PI)+.22*Math.sin(travel*Math.PI))
+      }
       const remain=reduced?Number(s===0):1-smoothstep(tall?.36:.45,tall?.66:.794,s)
       mark.style.visibility=remain>0?'visible':'hidden'
+      crest.style.visibility=remain>0?'hidden':''
       if(remain>0){
         const drift=tall?smoothstep(.19,.432,s):0
         // Dip behind the horizontal era controls on the way to the header.
         mark.style.opacity=String(tall?1-smoothstep(.36,.475,s)+smoothstep(.605,.66,s):1)
         const transform=shift((dx-drift*w*.051)*remain,(dy+drift*h*.036)*remain)+' scale('+(1+(ratio*(1-drift*.18)-1)*remain)+')'
-        crest.style.setProperty('--follow',transform)
         mark.style.transform=transform
-      }else crest.style.removeProperty('--follow')
+      }
     }
-    const maxPixels=view?.economy?850000:tall?1430000:2290000
-    const dpr=Math.min(devicePixelRatio,tall?2:1.55,Math.sqrt(maxPixels/(w*bufferHeight)))
+    const dpr=Math.min(store.view.dpr,tall?2:1.55)
     const rendered=!!(live&&view?.draw(i,seconds,u,travel,exit,w,bufferHeight,dpr,a,b,mx,my,pan,tilt,false,inset))
     if(rendered!==showingCanvas){
       showingCanvas=rendered
@@ -265,8 +310,7 @@ function stage(root:HTMLElement){
       }
       const pos=index===i?a:b
       const unit=pos.scale/412
-      img.style.width=1600*unit+'px'
-      img.style.transform=shift(pos.x-800*unit,pos.y-500*unit)
+      img.style.transform=shift(pos.x-800*unit,pos.y-500*unit)+' scale('+unit+')'
       img.style.opacity=String(1-.988*Math.sin(travel*Math.PI))
     }
   }
@@ -277,6 +321,7 @@ function stage(root:HTMLElement){
   document.addEventListener('pointerleave',reset)
   return ()=>{
     disposed=true
+    store.stage.onDemand=false
     off()
     document.removeEventListener('visibilitychange',update)
     window.removeEventListener('pointermove',move)
@@ -287,19 +332,19 @@ function stage(root:HTMLElement){
     view?.dispose()
     canvas.remove()
     mark.remove()
-    crest.style.removeProperty('--follow')
+    crest.style.visibility=''
+    for(const key of Object.keys(colours[4])){
+      for(const el of [header,sticky])el.style.removeProperty(key)
+    }
   }
 }
 
 export default function Theatre(){
   const root=useRef<HTMLDivElement>(null)
-  useLayoutEffect(()=>{
-    refreshLiveLayers()
-    return stage(root.current!)
-  },[])
+  useLayoutEffect(()=>stage(root.current!),[])
   return <div className="gl theatre" aria-hidden="true" ref={root}>
-    {BACKDROP_URLS.map((src,i)=><img key={src} src={i===0?src:undefined} className="landscape" alt="" fetchPriority={i===0?'high':'low'}/>)}
-    <div className="shade"/>
+    {BACKDROP_URLS.map((src,i)=><img key={src} src={i===0?src:undefined} className="landscape" alt="" decoding="async" fetchPriority={i===0?'high':'low'}/>)}
+    <div className="shade">{colours.map((vars,i)=><div className="wash" key={names[i]} style={{...vars,opacity:Number(i===0)}}/>)}</div>
     <div className="target-shadow"/>
     <div className="aura"/>
     <img className="embers-still" src={poster(0)} fetchPriority="high" alt=""/>

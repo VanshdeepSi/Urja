@@ -3,7 +3,53 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Rig, RELEASE } from '../redesign/rig.ts'
 import { threadedView } from '../redesign/particleView.ts'
+import { backdropPressure, detail, particleBudget } from '../redesign/particleBudget.ts'
 import type { Draw, Reply } from '../redesign/particleWorker.ts'
+
+test('slow compositing needs sustained pressure, not one dropped frame or a suspended tab',()=>{
+  const pressure=(times:number[])=>times.reduce(backdropPressure,0)
+  assert.equal(pressure([.1,.017,.017,.017,.017]),0)
+  assert.equal(pressure([.1,.1,3]),0)
+  assert.equal(pressure(Array(20).fill(1/30)),20)
+  assert.equal(pressure(Array(5).fill(.12)),20)
+})
+
+test('the renderer ignores one-off stalls, sheds sustained load and recovers gradually',()=>{
+  const sample=particleBudget(false)
+  let t=0
+  const tick=(frames:number,step:number)=>{
+    let level
+    for(let i=0;i<frames;i++)level=sample(t+=step)
+    return level
+  }
+  assert.equal(sample(t),detail[0])
+  assert.equal(tick(90,1/120),detail[0])
+  assert.equal(tick(1,.05),detail[0])
+  assert.equal(tick(70,1/60),detail[0])
+  assert.equal(tick(1,3),detail[0]) // e.g. tab was hidden
+  assert.equal(tick(24,1/30),detail[1])
+  assert.equal(tick(50,1/30),detail[3])
+  assert.equal(tick(90,1/60),detail[3])
+  assert.equal(tick(540,1/60),detail[2])
+  const economy=particleBudget(true)
+  for(let i=0;i<1200;i++)assert.equal(economy(i/60),detail[1])
+})
+
+test('each particle budget preserves all five gestures and their equipment',()=>{
+  for(let era=0;era<5;era++){
+    const cloud=readFileSync(new URL(`../redesign/media/embers${era}.bin`,import.meta.url))
+    const bones=(count:number)=>{
+      const used=new Set<number>()
+      for(let i=0;i<count;i++)used.add(cloud[8*i+6]&15)
+      return used
+    }
+    for(const {counts} of detail){
+      assert.deepEqual(bones(counts[1]),bones(cloud.length/8))
+      assert.ok(counts.every(count=>count>0&&count<=cloud.length/8))
+      assert.equal(counts[0]/4096,counts[2]/6240)
+    }
+  }
+})
 
 function athlete(era:number){
   const cloud=readFileSync(new URL(`../redesign/media/embers${era}.bin`,import.meta.url))

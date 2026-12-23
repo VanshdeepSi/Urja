@@ -101,7 +101,7 @@ const PAGE_TABS: readonly { href: string; label: string; hash?: string; current?
   ...siteNav.slice(1),
 ]
 
-export function Header() {
+export function Header({ animateLogo = true }: { animateLogo?: boolean }) {
   const accountLabel = useSession() ? 'Account' : LOGIN.label
   const root = useRef<HTMLElement>(null)
   const nav = useRef<HTMLElement>(null)
@@ -111,7 +111,6 @@ export function Header() {
   const menuBtn = useRef<HTMLButtonElement>(null)
   const items = useRef<(HTMLElement | null)[]>([])
   const tiles = useRef<(HTMLAnchorElement | null)[]>([])
-  const tileImgs = useRef<(HTMLImageElement | null)[]>([])
   const [open, setOpen] = useState(false)
   const [spotOpen, setSpotOpen] = useState(false)
   const [dockVisible, setDockVisible] = useState(false)
@@ -119,6 +118,7 @@ export function Header() {
   const menu = useRef<{ sp: DomSpring; lenisWasRunning: boolean; after: (() => void) | null } | null>(null)
 
   useLayoutEffect(() => {
+    if (!animateLogo) return
     const brand = root.current?.querySelector<HTMLElement>('.hdr__bar > .hdr__brand')
     const logo = brand?.querySelector<HTMLImageElement>('.hdr__logo')
     const slot = document.querySelector<HTMLElement>('.jr-cover__logo-slot')
@@ -159,7 +159,7 @@ export function Header() {
       offFrame()
       logo.style.transform = ''
     }
-  }, [])
+  }, [animateLogo])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -250,29 +250,6 @@ export function Header() {
   }, [])
 
   useEffect(() => {
-    let asked = false
-    const want = () => {
-      if (asked || !phoneWidth(window.innerWidth)) return
-      asked = true
-      void assets.ready.then(() => setPhotos(ERAS.map(e => photoURL(e.id))))
-    }
-    want()
-    const offResize = on('resize', want)
-    const offReady = on('ready', want)
-    return () => { offResize(); offReady() }
-  }, [])
-  useEffect(() => {
-    if (!photos) return
-    const warm = () => { for (const im of tileImgs.current) im?.decode().catch(() => { /* painted on open */ }) }
-    if (typeof requestIdleCallback === 'function') {
-      const id = requestIdleCallback(warm, { timeout: 2500 })
-      return () => cancelIdleCallback(id)
-    }
-    const id = window.setTimeout(warm, 600)
-    return () => clearTimeout(id)
-  }, [photos])
-
-  useEffect(() => {
     const d = dlg.current
     if (!d) return
     const finishClose = () => {
@@ -313,6 +290,7 @@ export function Header() {
   function openMenu() {
     const d = dlg.current, m = menu.current
     if (!d || !m) return
+    if (!photos) setPhotos(ERAS.map(e => photoURL(e.id)))
     if (!d.open) d.showModal()
     const lenis = getLenis()
     if (!m.lenisWasRunning && lenis && !lenis.isStopped) { lenis.stop(); m.lenisWasRunning = true }
@@ -429,7 +407,6 @@ export function Header() {
                     style={{ '--era': PALETTES[e.n].accent } as CSSProperties} aria-label={`Chapter ${e.n}: ${e.name}, ${e.subtitle}`}>
                     {photos && (
                       <img className="menu__img" src={photos[i]} width={480} height={565} alt="" decoding="async" draggable={false}
-                        ref={el => { tileImgs.current[i] = el }}
                         style={{ objectPosition: `${(e.focus[0] * 100).toFixed(1)}% ${(e.focus[1] * 100).toFixed(1)}%` }} />
                     )}
                     <span className="menu__name">{e.name}</span>

@@ -23,9 +23,11 @@ export const store = {
   // F (layout): CSS px relative to the sticky stage layer (= viewport while pinned). wall = blend(hero → chapter)
   slots: { wallHero: r(), wallChapter: r(), wall: r(), copy: r() },
   // F (scroll.readStage): s = sRaw + overshoot (the rubber band past either end); sDamped = damp(s, .12);
-  // sHeld = damp(sRaw, .12), the same without the rubber band: the cover / exit progression (--cover, --out, the copy,
+  // sHeld follows sRaw without the rubber band, with a shorter delay on touch: the cover / exit progression (--cover, --out, the copy,
   // rail and labels leaving, the fan glow) reads it, so pulling past VIJAY or the cover never plays the exit.
   stage: { sRaw: 0, s: 0, sDamped: 0, sHeld: 0, sPal: 0, velocity: 0, exit: 0,
+    // On severely constrained compositors draw only in response to input.
+    onDemand: false,
     // M1: overshoot, mode, settled, rest, origin; target = the rest a snap is heading for (NaN unless snapping)
     overshoot: 0, mode: 'idle' as Mode, settled: true, rest: 0, origin: 1, target: NaN },
   wall: { n: 28, turn: new Float32Array(N_MAX).fill(1), omega: new Float32Array(N_MAX), // M2 (driver.ts)

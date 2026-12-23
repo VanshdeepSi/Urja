@@ -30,14 +30,15 @@ export function Relive() {
     if (!sec) return
 
     let xa = 0, xb = 0, boost = 0
-    let wa = (trackA?.scrollWidth ?? 2) / 2 || 1
-    let wb = (trackB?.scrollWidth ?? 2) / 2 || 1
-    let inView = true
+    let wa = 1, wb = 1
+    let inView = typeof IntersectionObserver === 'undefined'
 
     const measure = () => {
+      if (!inView) return
       if (trackA) wa = (trackA.scrollWidth / 2) || 1
       if (trackB) wb = (trackB.scrollWidth / 2) || 1
     }
+    measure()
 
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
     if (ro) {
@@ -49,7 +50,10 @@ export function Relive() {
       ? new IntersectionObserver(
           (entries) => {
             const e = entries[0]
-            if (e) inView = e.isIntersecting
+            if (e) {
+              inView = e.isIntersecting
+              measure()
+            }
           },
           { rootMargin: '120px 0px' }
         )

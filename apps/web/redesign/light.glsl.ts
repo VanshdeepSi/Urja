@@ -10,7 +10,7 @@ layout(location=3) in vec4 nextBind;
 uniform vec2 viewport;
 uniform vec3 frameA,frameB;
 uniform vec2 cursor,look;
-uniform float time,action,travel,exitMix,density,still,radiance;
+uniform float time,action,travel,exitMix,density,still,radiance,pointScale;
 uniform int chapter,pass;
 uniform vec4 joints[16];
 out vec4 light;
@@ -94,10 +94,12 @@ void main(){
   vec3 pigment=color(chapter,power);
   if(travel>0.)pigment=mix(pigment,color(nextEra,power),mixT);
   p+=pace*(1.-still)*loose*vec2(sin(drift*1.17),cos(drift*.846))*(.0017+.0024*seed.x);
-  vec2 delta=(p-cursor)/pace;
-  float mouse=exp(-dot(delta,delta)*46.)*(1.-still)*loose;
-  p+=delta*(mouse*.307)*pace;
-  brightness+=mouse*.42;
+  if(cursor.x>=0.){
+    vec2 delta=(p-cursor)/pace;
+    float mouse=exp(-dot(delta,delta)*46.)*(1.-still)*loose;
+    p+=delta*(mouse*.307)*pace;
+    brightness+=mouse*.42;
+  }
   float alpha=(.311+.52*intensity+.256*rnd.x)*(.76+.228*twinkle+.18*wave);
   alpha*=density;
   streak=vec2(0.);
@@ -107,7 +109,7 @@ void main(){
     alpha*=(.043+.023*seed.x)*(6500./4096.)*radiance;
     pigment*=vec3(1.,.84,.731);
   }else if(pass==1){
-    size*=1.+.89*speck;
+    size*=pointScale*(1.+.89*speck);
     brightness+=.618*speck;
     alpha*=1.-free*.61;
   }else if(pass==2){
